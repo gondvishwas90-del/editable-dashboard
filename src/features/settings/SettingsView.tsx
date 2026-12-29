@@ -62,8 +62,8 @@ const SETTINGS_CATEGORIES: CategoryMeta[] = [
   {
     id: "appearance",
     label: "Appearance",
-    description: "UI design theme, accent colour & glass frost",
-    keywords: "appearance theme ui design accent colour frost glass sidebar card contrast",
+    description: "UI design theme, glass frost & surface contrast",
+    keywords: "appearance theme ui design frost glass sidebar card contrast",
     icon: Palette,
   },
   {
@@ -578,52 +578,27 @@ export function SettingsView() {
           </section>
         )}
 
-        {/* 2. APPEARANCE (Clean: Accent colour, Frost sliders, Surface contrast, UI Design Theme) */}
+        {/* 2. APPEARANCE (Clean: Frost sliders, Surface contrast, UI Design Theme) */}
         {activeSettingsCategory === "appearance" && (
           <div className="space-y-5">
             <section className="glass-card p-6">
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--line)] pb-6">
-                <div className="flex items-center gap-3">
-                  <div>
-                    <h2 className="text-[18px] font-semibold text-[var(--ink)]">
-                      Accent &amp; Frost
-                    </h2>
-                    <p className="text-[12px] text-[var(--muted)]">
-                      Brand accent colour and glass blur intensities
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={resetAppearance}
-                    className="glass-pill flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium text-[var(--ink)] hover:bg-white"
-                  >
-                    <RotateCcw className="h-3 w-3" />
-                    <span>Reset appearance</span>
-                  </button>
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--line)] pb-5">
+                <div>
+                  <h2 className="text-[18px] font-semibold text-[var(--ink)]">
+                    Frost &amp; Surface
+                  </h2>
+                  <p className="text-[12px] text-[var(--muted)]">
+                    Tune stage, sidebar &amp; card glass blur intensities
+                  </p>
                 </div>
-
-                <div className="flex items-center gap-2.5">
-                  {ACCENT_ORDER.map((id) => {
-                    const theme = ACCENT_THEMES[id];
-                    const active = settings.accentId === id;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        data-no-btn-override="true"
-                        onClick={() => setAccentId(id)}
-                        aria-label={`Select ${theme.label} accent`}
-                        title={theme.label}
-                        className={cn(
-                          "h-8 w-8 cursor-pointer rounded-full transition-transform hover:scale-108",
-                          active &&
-                            "ring-2 ring-[var(--ink)] ring-offset-2 ring-offset-transparent"
-                        )}
-                        style={{ backgroundColor: theme.swatch }}
-                      />
-                    );
-                  })}
-                </div>
+                <button
+                  type="button"
+                  onClick={resetAppearance}
+                  className="glass-pill flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium text-[var(--ink)] hover:bg-white"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span>Reset appearance</span>
+                </button>
               </div>
 
               <div className="grid grid-cols-1 gap-6 border-b border-[var(--line)] py-6 md:grid-cols-3">
@@ -1102,13 +1077,41 @@ export function SettingsView() {
             </section>
 
             <section className="glass-card p-6">
-              <div className="mb-4">
-                <h2 className="text-[18px] font-semibold text-[var(--ink)]">
-                  Component colours &amp; density
-                </h2>
-                <p className="text-[12px] text-[var(--muted)]">
-                  Customize Background card, Cards, Button and Icon colours with live density sliders
-                </p>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-[18px] font-semibold text-[var(--ink)]">
+                    Component colours &amp; density
+                  </h2>
+                  <p className="text-[12px] text-[var(--muted)]">
+                    Customize Highlight accent, Background card, Cards, Button and Icon colours
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="mr-1 text-[11.5px] font-medium text-[var(--muted)]">
+                    Highlight:
+                  </span>
+                  {ACCENT_ORDER.map((id) => {
+                    const theme = ACCENT_THEMES[id];
+                    const active = settings.accentId === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        data-no-btn-override="true"
+                        onClick={() => setAccentId(id)}
+                        aria-label={`Select ${theme.label} highlight`}
+                        title={theme.label}
+                        className={cn(
+                          "h-6 w-6 cursor-pointer rounded-full transition-transform hover:scale-110",
+                          active &&
+                            "ring-2 ring-[var(--ink)] ring-offset-2 ring-offset-transparent"
+                        )}
+                        style={{ backgroundColor: theme.swatch }}
+                      />
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
