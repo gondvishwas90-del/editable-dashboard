@@ -1,0 +1,253 @@
+export type NavItemId =
+  | "dashboard"
+  | "analytics"
+  | "projects"
+  | "clients"
+  | "invoices"
+  | "team"
+  | "schedule"
+  | "inbox"
+  | "media"
+  | "activity"
+  | "settings";
+
+export interface NavItem {
+  id: NavItemId;
+  label: string;
+  badge?: number;
+  badgeTone?: "amber" | "red";
+}
+
+export interface NavSection {
+  title: string;
+  items: NavItem[];
+}
+
+export type AccentId =
+  | "burgundy"
+  | "coral"
+  | "emerald"
+  | "blue"
+  | "amber"
+  | "violet";
+
+export interface AccentTheme {
+  id: AccentId;
+  label: string;
+  swatch: string;
+  accent: string;
+  accent2: string;
+  accentDeep: string;
+  chromeTint: string;
+  cardTint: string;
+  heroStart: string;
+  heroEnd: string;
+  proStart: string;
+  proEnd: string;
+}
+
+export interface StudioProfile {
+  displayName: string;
+  email: string;
+  role: string;
+  avatarInitials: string;
+  avatarColor: string;
+}
+
+export type SidebarPosition = "left" | "right" | "header";
+
+export interface StudioSettings {
+  accentId: AccentId;
+  glassFrost: number; // 0 - 100
+  sidebarFrost: number; // 0 - 100
+  reduceMotion: boolean;
+  sidebarMode: "open" | "dock";
+  sidebarPosition: SidebarPosition;
+  profile: StudioProfile;
+}
+
+export interface ScheduleEvent {
+  id: string;
+  time: string;
+  title: string;
+  location: string;
+  accentColor: string;
+  isNext?: boolean;
+  attendee?: string;
+  minutesUntil?: number;
+}
+
+export interface DayStripItem {
+  dayLetter: string;
+  dateNumber: number;
+  hasEvent: boolean;
+  isToday?: boolean;
+}
+
+export interface KpiCardData {
+  id: string;
+  label: string;
+  value: string;
+  subtitle: string;
+  trend: string;
+  trendDirection: "up" | "down";
+  highlighted?: boolean;
+  sparkline: number[];
+  icon: "briefcase" | "check" | "dollar" | "clock";
+}
+
+export interface QuickActionItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  icon: "layers" | "send" | "mail" | "clock" | "briefcase" | "download";
+}
+
+export type RevenueTimeframe = "3m" | "6m" | "12m";
+
+export interface RevenueMonthPoint {
+  month: string;
+  cost: number; // in thousands ($K)
+  profit: number; // in thousands ($K)
+  isCurrent?: boolean;
+}
+
+export interface ClientRevenueSlice {
+  id: string;
+  client: string;
+  amountK: number;
+  color: string;
+}
+
+export interface TeamAvatar {
+  id: string;
+  name: string;
+  initials: string;
+  bg: string;
+  fg: string;
+  photoTint: string;
+}
+
+export interface FlightProject {
+  id: string;
+  monogram: string;
+  monogramColor: string;
+  name: string;
+  client: string;
+  status: "In review" | "In progress";
+  tasksDone: number;
+  tasksTotal: number;
+  dueLabel: string;
+  dueDays: number;
+  assignees: string[];
+}
+
+export interface TimeLogEntry {
+  id: string;
+  project: string;
+  person: string;
+  time: string;
+  duration: string;
+  avatarId: string;
+}
+
+export interface TeamMember {
+  id: string;
+  name: string;
+  role: string;
+  online: boolean;
+  avatarId: string;
+}
+
+export interface FocusBreakdownItem {
+  id: string;
+  label: string;
+  duration: string;
+  percent: number;
+  color: string;
+}
+
+export interface HealthMetric {
+  id: string;
+  label: string;
+  percent: number;
+  delta: string;
+  deltaDirection: "up" | "down";
+  color: string;
+}
+
+export interface HeatmapCell {
+  intensity: 0 | 1 | 2 | 3 | 4;
+  day: string;
+  count: number;
+}
+
+export interface InvoiceItem {
+  id: string;
+  monogram: string;
+  monogramColor: string;
+  client: string;
+  invoiceNumber: string;
+  dueLabel: string;
+  amount: number;
+  paid?: boolean;
+}
+
+export type NotificationFilter = "all" | "mentions" | "files";
+
+export interface NotificationItem {
+  id: string;
+  actor: string;
+  avatarId: string;
+  text: string;
+  category: "Mention" | "File" | "Comment" | "Payment";
+  filterGroup: "mentions" | "files";
+  timeLabel: string;
+  badgeColor: string;
+  unread: boolean;
+}
+
+export interface MediaVideoItem {
+  id: string;
+  title: string;
+  duration: string;
+  dateLabel?: string;
+  views: number;
+  comments: number;
+  featured?: boolean;
+  thumbnailBg: string;
+  imageUrl?: string;
+}
+
+export interface ActivityItem {
+  id: string;
+  actor: string;
+  action: string;
+  timeLabel: string;
+  iconBg: string;
+  iconType: "comment" | "upload" | "star" | "check";
+}
+
+export interface PipelineStage {
+  id: string;
+  label: string;
+  count: number;
+  budgetK: number;
+  color: string;
+  percent: number;
+}
+
+export interface PerformerItem {
+  id: string;
+  rank: number;
+  name: string;
+  roleSummary: string;
+  tasks: number;
+  avatarId: string;
+}
+
+export interface ToastMessage {
+  id: string;
+  title: string;
+  detail?: string;
+}

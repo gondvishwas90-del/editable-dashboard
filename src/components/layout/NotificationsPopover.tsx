@@ -1,0 +1,79 @@
+"use client";
+
+import React from "react";
+import { useStudio } from "@/contexts/StudioContext";
+import { cn } from "@/lib/cn";
+import { AvatarBadge } from "@/components/ui/AvatarBadge";
+
+export function NotificationsPopover() {
+  const {
+    settings,
+    notifications,
+    markAllNotificationsRead,
+    setNotificationsPopoverOpen,
+    setActiveNav,
+  } = useStudio();
+
+  const positionClass =
+    settings.sidebarPosition === "header"
+      ? "top-full right-0 mt-2.5"
+      : settings.sidebarPosition === "right"
+        ? "bottom-14 right-0"
+        : "bottom-14 left-0";
+
+  return (
+    <div
+      className={cn(
+        "absolute z-40 w-[300px] rounded-[22px] border border-white/65 bg-[#f8eae3]/95 p-3.5 text-[var(--ink)] shadow-2xl backdrop-blur-xl",
+        positionClass
+      )}
+      role="dialog"
+      aria-label="Notifications"
+    >
+      <div className="mb-2.5 flex items-center justify-between">
+        <span className="text-[13.5px] font-semibold">Notifications</span>
+        <button
+          type="button"
+          onClick={markAllNotificationsRead}
+          className="cursor-pointer text-[11.5px] font-medium text-[var(--accent)] hover:underline"
+        >
+          Mark all as read
+        </button>
+      </div>
+
+      <div className="space-y-2">
+        {notifications.slice(0, 4).map((item) => (
+          <div
+            key={item.id}
+            className="flex items-start gap-2.5 rounded-[14px] bg-white/65 p-2.5 text-[12px]"
+          >
+            <AvatarBadge avatarId={item.avatarId} size={28} />
+            <div className="min-w-0 flex-1">
+              <p className="leading-snug text-[var(--ink-2)]">
+                <span className="font-semibold text-[var(--ink)]">{item.actor}</span>{" "}
+                {item.text}
+              </p>
+              <p className="mt-0.5 text-[11px] text-[var(--faint)]">{item.timeLabel}</p>
+            </div>
+          </div>
+        ))}
+        {notifications.length === 0 && (
+          <div className="rounded-[14px] bg-white/55 p-4 text-center text-[12px] text-[var(--muted)]">
+            You&apos;re all caught up.
+          </div>
+        )}
+      </div>
+
+      <button
+        type="button"
+        onClick={() => {
+          setNotificationsPopoverOpen(false);
+          setActiveNav("activity");
+        }}
+        className="mt-2.5 w-full cursor-pointer rounded-full bg-white/75 py-1.5 text-center text-[12px] font-medium text-[var(--ink)] hover:bg-white"
+      >
+        View all activity →
+      </button>
+    </div>
+  );
+}
