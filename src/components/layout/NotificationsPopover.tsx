@@ -19,7 +19,9 @@ export function NotificationsPopover() {
       ? "top-full right-0 mt-2.5"
       : settings.sidebarPosition === "right"
         ? "bottom-14 right-0"
-        : "bottom-14 left-0";
+        : settings.sidebarPosition === "floating"
+          ? "bottom-14 left-0"
+          : "bottom-14 left-0";
 
   return (
     <div

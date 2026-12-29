@@ -43,7 +43,9 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
       ? "flex-col items-stretch"
       : settings.sidebarPosition === "right"
         ? "flex-row-reverse items-start"
-        : "flex-row items-start";
+        : settings.sidebarPosition === "floating"
+          ? "flex-col items-stretch"
+          : "flex-row items-start";
 
   return (
     <div className="relative min-h-screen w-full overflow-x-clip px-4 py-4 md:px-10 md:py-6">

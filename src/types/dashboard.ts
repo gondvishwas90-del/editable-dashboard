@@ -54,13 +54,20 @@ export interface StudioProfile {
   avatarColor: string;
 }
 
-export type SidebarPosition = "left" | "right" | "header";
+export type SidebarPosition = "left" | "right" | "header" | "floating";
+
+export interface BackgroundPreset {
+  id: string;
+  label: string;
+  url: string;
+}
 
 export interface StudioSettings {
   accentId: AccentId;
   glassFrost: number; // 0 - 100
   sidebarFrost: number; // 0 - 100
   cardFrost: number; // 0 - 100
+  backgroundImage: string;
   reduceMotion: boolean;
   sidebarMode: "open" | "dock";
   sidebarPosition: SidebarPosition;

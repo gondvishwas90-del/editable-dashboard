@@ -30,6 +30,7 @@ interface StudioContextValue {
   setGlassFrost: (frost: number) => void;
   setSidebarFrost: (frost: number) => void;
   setCardFrost: (frost: number) => void;
+  setBackgroundImage: (url: string) => void;
   setReduceMotion: (reduce: boolean) => void;
   setSidebarMode: (mode: "open" | "dock") => void;
   setSidebarPosition: (position: SidebarPosition) => void;
@@ -78,6 +79,7 @@ const DEFAULT_SETTINGS: StudioSettings = {
   glassFrost: 85,
   sidebarFrost: 85,
   cardFrost: 85,
+  backgroundImage: "/images/room-backdrop.jpg",
   reduceMotion: false,
   sidebarMode: "open",
   sidebarPosition: "left",
@@ -153,6 +155,10 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       cardFrost: Math.max(0, Math.min(100, cardFrost)),
     }));
+  }, []);
+
+  const setBackgroundImage = useCallback((backgroundImage: string) => {
+    setSettings((prev) => ({ ...prev, backgroundImage }));
   }, []);
 
   const setReduceMotion = useCallback((reduceMotion: boolean) => {
@@ -303,6 +309,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       setGlassFrost,
       setSidebarFrost,
       setCardFrost,
+      setBackgroundImage,
       setReduceMotion,
       setSidebarMode,
       setSidebarPosition,
@@ -349,6 +356,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       setGlassFrost,
       setSidebarFrost,
       setCardFrost,
+      setBackgroundImage,
       setReduceMotion,
       setSidebarMode,
       setSidebarPosition,

@@ -1,4 +1,4 @@
-import type { AccentId, AccentTheme } from "@/types/dashboard";
+import type { AccentId, AccentTheme, BackgroundPreset } from "@/types/dashboard";
 
 export const ACCENT_THEMES: Record<AccentId, AccentTheme> = {
   burgundy: {
@@ -94,4 +94,13 @@ export const ACCENT_ORDER: AccentId[] = [
   "blue",
   "amber",
   "violet",
+];
+
+export const BACKGROUND_PRESETS: BackgroundPreset[] = [
+  { id: "daylight-loft", label: "Daylight Loft", url: "/images/room-backdrop.jpg" },
+  { id: "terracotta-studio", label: "Terracotta Studio", url: "/images/media-3.jpg" },
+  { id: "beige-gallery", label: "Beige Gallery", url: "/images/media-2.jpg" },
+  { id: "oak-lounge", label: "Oak Lounge", url: "/images/media-4.jpg" },
+  { id: "concrete-lounge", label: "Concrete Lounge", url: "/images/media-featured.jpg" },
+  { id: "shoji-wood", label: "Shoji Wood", url: "/images/room-warm.jpg" },
 ];
