@@ -42,6 +42,7 @@ interface StudioContextValue {
   updateSettings: (patch: Partial<StudioSettings>) => void;
   resetSettings: () => void;
   resetAppearance: () => void;
+  resetTheme: () => void;
   setAccentId: (id: AccentId) => void;
   setUiTheme: (theme: UiThemeId) => void;
   setGlassFrost: (frost: number) => void;
@@ -280,6 +281,15 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       backgroundImage: DEFAULT_SETTINGS.backgroundImage,
     }));
     pushToast("Appearance reset", "Colours, frost, theme and background restored.");
+  }, [pushToast]);
+
+  const resetTheme = useCallback(() => {
+    setSettings((prev) => ({
+      ...prev,
+      uiTheme: DEFAULT_SETTINGS.uiTheme,
+      accentId: DEFAULT_SETTINGS.accentId,
+    }));
+    pushToast("Theme reset", "Restored Glassmorphism theme and Coral accent.");
   }, [pushToast]);
 
   const setAccentId = useCallback((accentId: AccentId) => {
@@ -598,10 +608,34 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
 
     if (settings.highContrast && !settings.textColor) {
       root.style.setProperty("--ink", "#0a0908");
+      root.style.setProperty("--ink-2", "#1c1917");
       root.style.setProperty("--muted", "#2f2a25");
       root.style.setProperty("--faint", "#4f4942");
+    } else if (hasTextOverride) {
+      const resolvedText = settings.textColor || defaultTextBase;
+      const density = settings.textDensity;
+      root.style.setProperty(
+        "--ink",
+        `color-mix(in srgb, ${resolvedText} ${density}%, transparent)`
+      );
+      root.style.setProperty(
+        "--ink-2",
+        `color-mix(in srgb, ${resolvedText} ${Math.round(density * 0.86)}%, transparent)`
+      );
+      root.style.setProperty(
+        "--muted",
+        `color-mix(in srgb, ${resolvedText} ${Math.round(density * 0.72)}%, transparent)`
+      );
+      root.style.setProperty(
+        "--faint",
+        `color-mix(in srgb, ${resolvedText} ${Math.round(density * 0.56)}%, transparent)`
+      );
     } else {
       root.style.setProperty("--ink", uiThemeMeta?.isDark ? "#f4f7ff" : "#161412");
+      root.style.setProperty(
+        "--ink-2",
+        uiThemeMeta?.isDark ? "#d6def5" : "#2f2b27"
+      );
       root.style.setProperty(
         "--muted",
         uiThemeMeta?.isDark ? "rgba(244,247,255,0.72)" : "#554f48"
@@ -630,6 +664,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       updateSettings,
       resetSettings,
       resetAppearance,
+      resetTheme,
       setAccentId,
       setUiTheme,
       setGlassFrost,
@@ -693,6 +728,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       updateSettings,
       resetSettings,
       resetAppearance,
+      resetTheme,
       setAccentId,
       setUiTheme,
       setGlassFrost,

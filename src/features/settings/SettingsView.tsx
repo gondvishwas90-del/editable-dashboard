@@ -16,6 +16,7 @@ import {
   RotateCcw,
   Search,
   SlidersVertical,
+  Sparkles,
   Type,
   User,
 } from "lucide-react";
@@ -23,13 +24,13 @@ import {
   ACCENT_ORDER,
   ACCENT_THEMES,
   BACKGROUND_PRESETS,
-  UI_THEMES,
 } from "@/config/themes";
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
 import type { SettingsCategoryId, SidebarPosition } from "@/types/dashboard";
 import { AvatarBadge } from "@/components/ui/AvatarBadge";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { ThemeGalleryCard } from "@/features/themes/ThemeGalleryCard";
 
 interface CategoryMeta {
   id: SettingsCategoryId;
@@ -50,9 +51,16 @@ const SETTINGS_CATEGORIES: CategoryMeta[] = [
   {
     id: "appearance",
     label: "Appearance",
-    description: "Theme, accent colour, frost sliders & custom colours",
-    keywords: "appearance accent colour frost glass sidebar card density theme dark light",
+    description: "Accent colour, frost sliders & custom colours",
+    keywords: "appearance accent colour frost glass sidebar card density custom",
     icon: Palette,
+  },
+  {
+    id: "theme",
+    label: "Theme",
+    description: "12 UI design systems & theme reset",
+    keywords: "theme minimalism skeuomorphism neumorphism glassmorphism claymorphism soft liquid glass aurora gradient bento neomorphic",
+    icon: Sparkles,
   },
   {
     id: "layout",
@@ -139,7 +147,6 @@ export function SettingsView() {
     resetSettings,
     resetAppearance,
     setAccentId,
-    setUiTheme,
     setGlassFrost,
     setSidebarFrost,
     setCardFrost,
@@ -296,7 +303,7 @@ export function SettingsView() {
               <button
                 key={cat.id}
                 type="button"
-                data-no-btn-override="true"
+                data-btn={active ? "accent" : undefined}
                 onClick={() => setActiveSettingsCategory(cat.id)}
                 className={cn(
                   "flex w-full cursor-pointer items-center gap-3 rounded-full px-4 py-2.5 text-left text-[13.5px] transition-all",
@@ -343,7 +350,7 @@ export function SettingsView() {
             <div className="mt-1 space-y-1">
               <button
                 type="button"
-                data-no-btn-override="true"
+                data-btn={activeSettingsCategory === "more" ? "accent" : undefined}
                 onClick={() => setActiveSettingsCategory("more")}
                 className={cn(
                   "flex w-full cursor-pointer items-center gap-3 rounded-full px-4 py-2 text-left text-[13px] transition-all",
@@ -718,101 +725,11 @@ export function SettingsView() {
                 </div>
               </div>
             </section>
-
-            {/* 12 UI Design Themes */}
-            <section className="glass-card p-6">
-              <div className="mb-4">
-                <h2 className="text-[18px] font-semibold text-[var(--ink)]">
-                  UI Design Theme
-                </h2>
-                <p className="text-[12px] text-[var(--muted)]">
-                  Switch the visual design system across Dashboard and Settings
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4">
-                {UI_THEMES.map((theme) => {
-                  const active = settings.uiTheme === theme.id;
-                  return (
-                    <button
-                      key={theme.id}
-                      type="button"
-                      data-no-btn-override="true"
-                      onClick={() => {
-                        setUiTheme(theme.id);
-                        pushToast("Theme applied", theme.label);
-                      }}
-                      className={cn(
-                        "glass-inset group relative flex cursor-pointer flex-col overflow-hidden rounded-[20px] p-2.5 text-left transition-transform hover:-translate-y-0.5",
-                        active &&
-                          "ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-transparent"
-                      )}
-                    >
-                      <div
-                        className="relative flex h-18 w-full gap-1.5 overflow-hidden rounded-[12px] p-2"
-                        style={{ background: theme.previewBg }}
-                      >
-                        <div
-                          className="flex w-4.5 shrink-0 flex-col gap-1 rounded-[6px] p-1"
-                          style={{
-                            background: theme.previewSidebar,
-                            border: theme.previewBorder,
-                          }}
-                        >
-                          <span
-                            className="h-1.5 w-full rounded-full"
-                            style={{ backgroundColor: "var(--accent)" }}
-                          />
-                        </div>
-                        <div className="grid flex-1 grid-cols-2 gap-1">
-                          <div
-                            className="col-span-2 rounded-[6px]"
-                            style={{
-                              background: theme.previewCard,
-                              border: theme.previewBorder,
-                            }}
-                          />
-                          <div
-                            className="rounded-[6px]"
-                            style={{
-                              background: theme.previewCard,
-                              border: theme.previewBorder,
-                            }}
-                          />
-                          <div
-                            className="rounded-[6px]"
-                            style={{
-                              background: theme.previewCard,
-                              border: theme.previewBorder,
-                            }}
-                          />
-                        </div>
-
-                        {active && (
-                          <span
-                            className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full text-white shadow"
-                            style={{ backgroundColor: "var(--accent)" }}
-                          >
-                            <Check className="h-3 w-3" />
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="mt-2 px-1">
-                        <div className="truncate text-[13px] font-semibold text-[var(--ink)]">
-                          {theme.label}
-                        </div>
-                        <div className="truncate text-[11px] text-[var(--muted)]">
-                          {theme.tagline}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
           </div>
         )}
+
+        {/* 2B. THEME (Separate Category) */}
+        {activeSettingsCategory === "theme" && <ThemeGalleryCard />}
 
         {/* 3. LAYOUT & NAVIGATION */}
         {activeSettingsCategory === "layout" && (

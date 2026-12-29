@@ -416,23 +416,45 @@ html[data-ui-theme="neomorphic-ui"] .glass-card {
 }
 
 /* Custom User Overrides from Settings */
-html[data-has-bg-card-color="true"] .studio-stage {
+html[data-has-bg-card-color="true"] .studio-stage,
+html[data-has-bg-card-density="true"] .studio-stage {
   background: color-mix(in srgb, var(--custom-bg-card-color) var(--custom-bg-card-density), transparent) !important;
 }
-html[data-has-card-color="true"] .glass-card {
+html[data-has-card-color="true"] .glass-card,
+html[data-has-card-density="true"] .glass-card {
   background: color-mix(in srgb, var(--custom-card-color) var(--custom-card-density), transparent) !important;
 }
 html[data-has-button-color="true"] button[data-btn="primary"],
-html[data-has-button-color="true"] button[data-btn="accent"] {
+html[data-has-button-color="true"] button[data-btn="accent"],
+html[data-has-button-density="true"] button[data-btn="primary"],
+html[data-has-button-density="true"] button[data-btn="accent"] {
   background: color-mix(in srgb, var(--custom-btn-color) var(--custom-btn-density), transparent) !important;
   color: var(--custom-btn-ink) !important;
+  border-color: color-mix(in srgb, var(--custom-btn-color) 65%, rgba(255, 255, 255, 0.4)) !important;
+}
+html[data-has-button-color="true"] button.glass-pill:not([data-no-btn-override="true"]):not([data-btn]),
+html[data-has-button-color="true"] button.quick-action-pill,
+html[data-has-button-density="true"] button.glass-pill:not([data-no-btn-override="true"]):not([data-btn]),
+html[data-has-button-density="true"] button.quick-action-pill {
+  background: color-mix(
+    in srgb,
+    var(--custom-btn-color) calc(var(--custom-btn-density) * 0.24),
+    rgba(255, 255, 255, 0.46)
+  ) !important;
+  border-color: color-mix(
+    in srgb,
+    var(--custom-btn-color) 42%,
+    rgba(255, 255, 255, 0.65)
+  ) !important;
 }
 html[data-has-icon-color="true"] svg:not([data-no-icon-override="true"]) {
   color: var(--custom-icon-color);
   opacity: var(--icon-opacity, 1);
 }
-html[data-has-text-override="true"] .studio-stage {
-  --ink: color-mix(in srgb, var(--custom-text-color) var(--custom-text-density), transparent);
+html[data-has-text-override="true"] button:not([data-btn="primary"]):not([data-btn="accent"]):not([data-no-text-override="true"]),
+html[data-has-text-override="true"] input,
+html[data-has-text-override="true"] select {
+  color: var(--ink);
 }
 
 /* Striped profit bar pattern matching v63 Revenue chart */
