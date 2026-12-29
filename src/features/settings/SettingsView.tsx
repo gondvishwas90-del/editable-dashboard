@@ -35,6 +35,7 @@ import type { SettingsCategoryId, SidebarPosition } from "@/types/dashboard";
 import { AvatarBadge } from "@/components/ui/AvatarBadge";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { ThemeGalleryCard } from "@/features/themes/ThemeGalleryCard";
+import { WidgetDockSurface } from "@/components/layout/WidgetDock";
 
 interface CategoryMeta {
   id: SettingsCategoryId;
@@ -128,6 +129,12 @@ const SETTINGS_CATEGORIES: CategoryMeta[] = [
     icon: Globe,
   },
 ];
+
+function sliderTrackBg(value: number, min: number, max: number, color = "var(--accent)"): string {
+  const ratio = Math.max(0, Math.min(1, (value - min) / Math.max(1, max - min)));
+  const stop = `calc(11px + (100% - 22px) * ${ratio.toFixed(4)})`;
+  return `linear-gradient(to right, ${color} 0%, ${color} ${stop}, rgba(40,24,20,0.16) ${stop}, rgba(40,24,20,0.16) 100%)`;
+}
 
 function ToggleSwitch({
   checked,
@@ -242,7 +249,7 @@ function ColorDensityCard({ ctrl }: { ctrl: ColorDensityConfig }) {
           aria-label={`${ctrl.label} density`}
           className="frost-slider"
           style={{
-            background: `linear-gradient(to right, ${activeColor} 0%, ${activeColor} ${ctrl.density}%, rgba(40,24,20,0.16) ${ctrl.density}%, rgba(40,24,20,0.16) 100%)`,
+            background: sliderTrackBg(ctrl.density, 0, 100, activeColor),
           }}
         />
       </div>
@@ -639,7 +646,7 @@ export function SettingsView() {
                     onChange={(e) => setGlassFrost(Number(e.target.value))}
                     className="frost-slider mt-3.5"
                     style={{
-                      background: `linear-gradient(to right, var(--accent) 0%, var(--accent) ${settings.glassFrost}%, rgba(40,24,20,0.16) ${settings.glassFrost}%, rgba(40,24,20,0.16) 100%)`,
+                      background: sliderTrackBg(settings.glassFrost, 0, 100),
                     }}
                   />
                 </div>
@@ -659,7 +666,7 @@ export function SettingsView() {
                     onChange={(e) => setSidebarFrost(Number(e.target.value))}
                     className="frost-slider mt-3.5"
                     style={{
-                      background: `linear-gradient(to right, var(--accent) 0%, var(--accent) ${settings.sidebarFrost}%, rgba(40,24,20,0.16) ${settings.sidebarFrost}%, rgba(40,24,20,0.16) 100%)`,
+                      background: sliderTrackBg(settings.sidebarFrost, 0, 100),
                     }}
                   />
                 </div>
@@ -679,7 +686,7 @@ export function SettingsView() {
                     onChange={(e) => setCardFrost(Number(e.target.value))}
                     className="frost-slider mt-3.5"
                     style={{
-                      background: `linear-gradient(to right, var(--accent) 0%, var(--accent) ${settings.cardFrost}%, rgba(40,24,20,0.16) ${settings.cardFrost}%, rgba(40,24,20,0.16) 100%)`,
+                      background: sliderTrackBg(settings.cardFrost, 0, 100),
                     }}
                   />
                 </div>
@@ -715,6 +722,48 @@ export function SettingsView() {
         {/* 2C. WIDGETS (Dedicated Widget Dock Setup) */}
         {activeSettingsCategory === "widgets" && (
           <div className="space-y-5">
+            {/* Live Preview inside Settings so changes are visible immediately */}
+            <section className="glass-card p-6">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-[18px] font-semibold text-[var(--ink)]">
+                    Live preview
+                  </h2>
+                  <p className="mt-0.5 text-[12px] text-[var(--muted)]">
+                    Every change below updates this preview and the floating dock live
+                  </p>
+                </div>
+                <span className="glass-pill rounded-full px-3 py-1 text-[11px] font-semibold text-[var(--ink)]">
+                  {!settings.widgetDock.visible
+                    ? "Hidden"
+                    : settings.widgetDock.collapsed
+                      ? "Circle"
+                      : settings.widgetDock.displayMode === "icons-names"
+                        ? "Icons & names"
+                        : "Icons"}
+                </span>
+              </div>
+
+              <div className="relative flex min-h-[126px] items-center justify-center overflow-hidden rounded-[22px] border border-white/40 p-5">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={settings.backgroundImage || "/images/room-backdrop.jpg"}
+                  alt=""
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                  style={{ filter: "brightness(0.88) saturate(1.1)" }}
+                />
+                <div className="relative z-10 flex max-w-full items-center justify-center">
+                  {settings.widgetDock.visible ? (
+                    <WidgetDockSurface preview />
+                  ) : (
+                    <div className="rounded-full border border-white/30 bg-black/45 px-4 py-2 text-[12.5px] font-medium text-white backdrop-blur-md">
+                      Widget dock is hidden — turn on &ldquo;Show widget dock&rdquo; below
+                    </div>
+                  )}
+                </div>
+              </div>
+            </section>
+
             <section className="glass-card divide-y divide-[var(--line)] p-6">
               <div className="flex flex-wrap items-center justify-between gap-4 pb-5">
                 <div>
@@ -872,7 +921,7 @@ export function SettingsView() {
                 </div>
                 <input
                   type="range"
-                  min={15}
+                  min={0}
                   max={100}
                   value={settings.widgetDock.density}
                   onChange={(e) =>
@@ -881,11 +930,12 @@ export function SettingsView() {
                   aria-label="Widget dock density"
                   className="frost-slider"
                   style={{
-                    background: `linear-gradient(to right, ${
+                    background: sliderTrackBg(
+                      settings.widgetDock.density,
+                      0,
+                      100,
                       settings.widgetDock.color || "var(--accent)"
-                    } 0%, ${settings.widgetDock.color || "var(--accent)"} ${
-                      settings.widgetDock.density
-                    }%, rgba(40,24,20,0.16) ${settings.widgetDock.density}%, rgba(40,24,20,0.16) 100%)`,
+                    ),
                   }}
                 />
               </div>
@@ -1408,7 +1458,7 @@ export function SettingsView() {
                   }
                   className="frost-slider mt-3.5"
                   style={{
-                    background: `linear-gradient(to right, var(--accent) 0%, var(--accent) ${((settings.backdropBrightness - 70) / 50) * 100}%, rgba(40,24,20,0.16) ${((settings.backdropBrightness - 70) / 50) * 100}%, rgba(40,24,20,0.16) 100%)`,
+                    background: sliderTrackBg(settings.backdropBrightness, 70, 120),
                   }}
                 />
               </div>

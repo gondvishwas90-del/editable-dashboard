@@ -44,7 +44,7 @@ const DOCK_ICONS: Record<NavItemId, React.ComponentType<{ className?: string }>>
   settings: Settings,
 };
 
-export function WidgetDock() {
+export function WidgetDockSurface({ preview = false }: { preview?: boolean }) {
   const {
     activeNav,
     setActiveNav,
@@ -61,9 +61,266 @@ export function WidgetDock() {
   } = useStudio();
 
   const dock = settings.widgetDock;
+  const usesBlur = UI_THEME_MAP[settings.uiTheme].usesBlur;
+  const dockBaseColor = dock.color || "#3d3026";
+  const dockBg = `color-mix(in srgb, ${dockBaseColor} ${dock.density}%, transparent)`;
+  const dockBlur = usesBlur ? "blur(26px) saturate(1.3)" : undefined;
+
+  const activeApps = dock.apps
+    .map((id) => WIDGET_APP_CATALOG.find((item) => item.id === id))
+    .filter((item): item is NonNullable<typeof item> => Boolean(item));
+
+  const totalBadge = activeApps.reduce((sum, app) => sum + (app.badge ?? 0), 0);
+  const showNames = dock.displayMode === "icons-names";
+
+  // Collapsed Circle State
+  if (dock.collapsed) {
+    return (
+      <button
+        type="button"
+        data-no-btn-override="true"
+        onClick={() => updateWidgetDock({ collapsed: false })}
+        title={preview ? "Click to expand preview" : "Drag anywhere · Click to expand widget dock"}
+        aria-label="Expand widget dock"
+        className={cn(
+          "relative flex h-14 w-14 items-center justify-center rounded-full border border-white/40 text-white shadow-2xl transition-transform hover:scale-105 active:scale-95",
+          preview ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"
+        )}
+        style={{
+          background: dockBg,
+          backdropFilter: dockBlur,
+          WebkitBackdropFilter: dockBlur,
+        }}
+      >
+        <span
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-white/18 text-white"
+          data-studio-icon="true"
+        >
+          <Layers className="h-5 w-5" />
+        </span>
+        {totalBadge > 0 && (
+          <span className="absolute -top-0.5 -right-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-white/80 bg-[#e0484d] px-1 text-[10px] font-bold text-white">
+            {totalBadge}
+          </span>
+        )}
+      </button>
+    );
+  }
+
+  return (
+    <div
+      className={cn(
+        "flex max-w-full items-center gap-2 overflow-x-auto border border-white/35 px-2.5 py-2 text-white shadow-[0_22px_50px_-14px_rgba(16,10,8,0.62)] transition-shadow",
+        preview ? "cursor-default" : "cursor-grab active:cursor-grabbing",
+        showNames ? "rounded-[28px]" : "rounded-full"
+      )}
+      style={{
+        background: dockBg,
+        backdropFilter: dockBlur,
+        WebkitBackdropFilter: dockBlur,
+      }}
+    >
+      {!preview && (
+        <span
+          className="flex shrink-0 cursor-grab items-center pl-1 text-white/55 hover:text-white/85 active:cursor-grabbing"
+          title="Drag anywhere to move dock"
+        >
+          <GripVertical className="h-4 w-4" />
+        </span>
+      )}
+
+      {/* Left Studio Launcher Orb */}
+      <button
+        type="button"
+        data-no-btn-override="true"
+        onClick={() => !preview && setCommandOpen(true)}
+        title="Quick search (⌘K)"
+        className="flex shrink-0 cursor-pointer flex-col items-center gap-1"
+      >
+        <span className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-white/40 shadow-sm transition-transform hover:scale-108">
+          <span
+            className="absolute inset-y-0 left-0 w-1/2"
+            style={{
+              background: "linear-gradient(160deg, #5ea8ff 0%, #2468e8 100%)",
+            }}
+          />
+          <span className="absolute inset-y-0 right-0 w-1/2 bg-white" />
+          <svg
+            viewBox="0 0 24 24"
+            className="relative z-10 h-4 w-4"
+            fill="none"
+            stroke="#1d4ed8"
+            strokeWidth="2.8"
+            strokeLinecap="round"
+          >
+            <line x1="9" y1="6" x2="6" y2="18" />
+            <line x1="15" y1="6" x2="12" y2="18" />
+          </svg>
+        </span>
+        {showNames && (
+          <span className="text-[10px] font-medium text-white/85">Search</span>
+        )}
+      </button>
+
+      <span className="mx-0.5 h-6 w-px shrink-0 bg-white/22" aria-hidden="true" />
+
+      {/* Dynamic Dock Apps */}
+      {activeApps.map((app) => {
+        const Icon = DOCK_ICONS[app.id];
+        const isActive = activeNav === app.id;
+        return (
+          <button
+            key={app.id}
+            type="button"
+            data-no-btn-override="true"
+            onClick={() => !preview && setActiveNav(app.id)}
+            title={app.label}
+            className="group relative flex shrink-0 cursor-pointer flex-col items-center gap-1"
+          >
+            <span
+              className={cn(
+                "relative flex h-10 w-10 items-center justify-center rounded-full shadow-md transition-transform group-hover:-translate-y-0.5 group-hover:scale-106",
+                isActive && "ring-2 ring-white ring-offset-2 ring-offset-transparent"
+              )}
+              style={{ background: app.gradient }}
+            >
+              <Icon
+                className={cn(
+                  "h-[18px] w-[18px]",
+                  app.lightSurface ? "text-[#e0484d]" : "text-white"
+                )}
+              />
+              {app.badge !== undefined && (
+                <span className="absolute -top-1 -right-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full border border-white/80 bg-[#e0484d] px-1 text-[10px] font-bold text-white shadow">
+                  {app.badge}
+                </span>
+              )}
+            </span>
+
+            {showNames && (
+              <span className="max-w-[56px] truncate text-[10px] font-medium text-white/90">
+                {app.label}
+              </span>
+            )}
+
+            {!showNames && isActive && (
+              <span
+                className="absolute -bottom-1 h-1 w-1 rounded-full bg-white"
+                aria-hidden="true"
+              />
+            )}
+          </button>
+        );
+      })}
+
+      {/* Live Mini Widget Pill (Timer & Call) */}
+      {dock.showLiveWidget && (
+        <>
+          <span className="mx-0.5 h-6 w-px shrink-0 bg-white/22" aria-hidden="true" />
+
+          <div className="flex shrink-0 items-center gap-2.5 rounded-full border border-white/18 bg-black/32 py-1 pr-2.5 pl-1.5">
+            <button
+              type="button"
+              data-no-btn-override="true"
+              onClick={() => !preview && toggleTimer()}
+              title={timerRunning ? "Stop & log timer" : "Start live timer"}
+              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#ef5350] text-white shadow-sm transition-transform hover:scale-105"
+            >
+              {timerRunning ? (
+                <Square className="h-3.5 w-3.5 fill-current" />
+              ) : (
+                <Phone className="h-3.5 w-3.5" />
+              )}
+            </button>
+
+            <div className="min-w-[105px] max-w-[138px] text-left">
+              <div className="truncate text-[11.5px] font-semibold leading-tight text-white">
+                {timerRunning
+                  ? formatClock(timerSeconds)
+                  : upNextDismissed
+                    ? "Weekly team retro"
+                    : "Client call · Globex"}
+              </div>
+              <div className="truncate text-[10px] text-white/70">
+                {timerRunning
+                  ? selectedTimerProject
+                  : upNextDismissed
+                    ? "15:00 · Lounge"
+                    : "13:15 · Meeting room"}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1 text-white/85">
+              <button
+                type="button"
+                data-no-btn-override="true"
+                onClick={() => !preview && toggleTimer()}
+                title={timerRunning ? "Stop timer" : "Start timer"}
+                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full hover:bg-white/15 hover:text-white"
+              >
+                {timerRunning ? (
+                  <Square className="h-3 w-3 fill-current" />
+                ) : (
+                  <Play className="h-3 w-3 fill-current" />
+                )}
+              </button>
+              <button
+                type="button"
+                data-no-btn-override="true"
+                onClick={() =>
+                  !preview &&
+                  pushToast(
+                    "Joining call",
+                    upNextDismissed ? "Weekly team retro" : "Client call · Globex"
+                  )
+                }
+                title="Join call"
+                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full hover:bg-white/15 hover:text-white"
+              >
+                <Phone className="h-3 w-3" />
+              </button>
+              <button
+                type="button"
+                data-no-btn-override="true"
+                onClick={() => {
+                  if (preview) return;
+                  if (!upNextDismissed) {
+                    dismissUpNext();
+                  } else {
+                    setActiveNav("schedule");
+                  }
+                }}
+                title="Next / Schedule"
+                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full hover:bg-white/15 hover:text-white"
+              >
+                <SkipForward className="h-3 w-3" />
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Right Collapse to Circle Button */}
+      <button
+        type="button"
+        data-no-btn-override="true"
+        onClick={() => updateWidgetDock({ collapsed: true })}
+        title="Collapse widget dock into a circle"
+        aria-label="Collapse widget dock into a circle"
+        className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-[#1e2129]/90 text-white shadow-md transition-transform hover:scale-106"
+      >
+        <Minimize2 className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
+
+export function WidgetDock() {
+  const { settings, updateWidgetDock } = useStudio();
+  const dock = settings.widgetDock;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [viewport, setViewport] = useState({ w: 1280, h: 780 });
-  const [dockSize, setDockSize] = useState({ w: 560, h: 92 });
+  const [dockSize, setDockSize] = useState({ w: 560, h: 64 });
   const [dragPos, setDragPos] = useState<{ x: number; y: number } | null>(null);
 
   const dragRef = useRef<{
@@ -100,17 +357,6 @@ export function WidgetDock() {
   }, [dock.visible, dock.collapsed, dock.displayMode, dock.showLiveWidget, dock.apps.length]);
 
   if (!dock.visible) return null;
-
-  const usesBlur = UI_THEME_MAP[settings.uiTheme].usesBlur;
-  const dockBaseColor = dock.color || "#3d3026";
-  const dockBg = `color-mix(in srgb, ${dockBaseColor} ${dock.density}%, transparent)`;
-  const dockBlur = usesBlur ? "blur(26px) saturate(1.3)" : undefined;
-
-  const activeApps = dock.apps
-    .map((id) => WIDGET_APP_CATALOG.find((item) => item.id === id))
-    .filter((item): item is NonNullable<typeof item> => Boolean(item));
-
-  const totalBadge = activeApps.reduce((sum, app) => sum + (app.badge ?? 0), 0);
 
   const edgeMargin = 12;
   const effectiveWidth = dock.collapsed ? 56 : Math.min(dockSize.w, viewport.w - edgeMargin * 2);
@@ -208,50 +454,6 @@ export function WidgetDock() {
     }
   };
 
-  // Collapsed Circle State (movable everywhere)
-  if (dock.collapsed) {
-    return (
-      <div
-        ref={containerRef}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onClickCapture={handleClickCapture}
-        className="fixed z-30 touch-none select-none"
-        style={{ left: clampedX, top: clampedY }}
-      >
-        <button
-          type="button"
-          data-no-btn-override="true"
-          onClick={() => updateWidgetDock({ collapsed: false })}
-          title="Drag anywhere · Click to expand widget dock"
-          aria-label="Expand widget dock"
-          className="relative flex h-14 w-14 cursor-grab items-center justify-center rounded-full border border-white/40 text-white shadow-2xl transition-transform hover:scale-105 active:cursor-grabbing active:scale-95"
-          style={{
-            background: dockBg,
-            backdropFilter: dockBlur,
-            WebkitBackdropFilter: dockBlur,
-          }}
-        >
-          <span
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-white/18 text-white"
-            data-studio-icon="true"
-          >
-            <Layers className="h-5 w-5" />
-          </span>
-          {totalBadge > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 border-white/80 bg-[#e0484d] px-1 text-[10px] font-bold text-white">
-              {totalBadge}
-            </span>
-          )}
-        </button>
-      </div>
-    );
-  }
-
-  const showNames = dock.displayMode === "icons-names";
-  const nearTop = clampedY < 96;
-
   return (
     <div
       ref={containerRef}
@@ -259,246 +461,10 @@ export function WidgetDock() {
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onClickCapture={handleClickCapture}
-      className={cn(
-        "fixed z-30 flex max-w-[calc(100vw-24px)] touch-none select-none items-center gap-2",
-        nearTop ? "flex-col-reverse" : "flex-col"
-      )}
+      className="fixed z-30 max-w-[calc(100vw-24px)] touch-none select-none"
       style={{ left: clampedX, top: clampedY }}
     >
-      {/* Icons / Icons and names mini toggle */}
-      <div
-        className="inline-flex items-center rounded-full border border-white/28 p-0.5 text-[11px] font-medium text-white shadow-lg"
-        style={{
-          background: "rgba(28, 22, 18, 0.58)",
-          backdropFilter: "blur(16px)",
-          WebkitBackdropFilter: "blur(16px)",
-        }}
-      >
-        <button
-          type="button"
-          data-no-btn-override="true"
-          onClick={() => updateWidgetDock({ displayMode: "icons" })}
-          className={cn(
-            "cursor-pointer rounded-full px-3 py-1 transition-colors",
-            !showNames ? "bg-white/22 font-semibold text-white" : "text-white/70 hover:text-white"
-          )}
-        >
-          Icons
-        </button>
-        <button
-          type="button"
-          data-no-btn-override="true"
-          onClick={() => updateWidgetDock({ displayMode: "icons-names" })}
-          className={cn(
-            "cursor-pointer rounded-full px-3 py-1 transition-colors",
-            showNames ? "bg-white/22 font-semibold text-white" : "text-white/70 hover:text-white"
-          )}
-        >
-          Icons and names
-        </button>
-      </div>
-
-      {/* Main Frosted Glass Rounded-Corner Capsule Dock */}
-      <div
-        className={cn(
-          "flex max-w-full cursor-grab items-center gap-2 overflow-x-auto border border-white/35 px-2.5 py-2 text-white shadow-[0_22px_50px_-14px_rgba(16,10,8,0.62)] transition-shadow active:cursor-grabbing",
-          showNames ? "rounded-[28px]" : "rounded-full"
-        )}
-        style={{
-          background: dockBg,
-          backdropFilter: dockBlur,
-          WebkitBackdropFilter: dockBlur,
-        }}
-      >
-        {/* Drag Grip Indicator */}
-        <span
-          className="flex shrink-0 cursor-grab items-center pl-1 text-white/55 hover:text-white/85 active:cursor-grabbing"
-          title="Drag anywhere to move dock"
-        >
-          <GripVertical className="h-4 w-4" />
-        </span>
-
-        {/* Left Studio Launcher Orb */}
-        <button
-          type="button"
-          data-no-btn-override="true"
-          onClick={() => setCommandOpen(true)}
-          title="Quick search (⌘K)"
-          className="flex shrink-0 cursor-pointer flex-col items-center gap-1"
-        >
-          <span className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-white/40 shadow-sm transition-transform hover:scale-108">
-            <span
-              className="absolute inset-y-0 left-0 w-1/2"
-              style={{
-                background: "linear-gradient(160deg, #5ea8ff 0%, #2468e8 100%)",
-              }}
-            />
-            <span className="absolute inset-y-0 right-0 w-1/2 bg-white" />
-            <svg
-              viewBox="0 0 24 24"
-              className="relative z-10 h-4 w-4"
-              fill="none"
-              stroke="#1d4ed8"
-              strokeWidth="2.8"
-              strokeLinecap="round"
-            >
-              <line x1="9" y1="6" x2="6" y2="18" />
-              <line x1="15" y1="6" x2="12" y2="18" />
-            </svg>
-          </span>
-          {showNames && (
-            <span className="text-[10px] font-medium text-white/85">Search</span>
-          )}
-        </button>
-
-        <span className="mx-0.5 h-6 w-px shrink-0 bg-white/22" aria-hidden="true" />
-
-        {/* Dynamic Dock Apps */}
-        {activeApps.map((app) => {
-          const Icon = DOCK_ICONS[app.id];
-          const isActive = activeNav === app.id;
-          return (
-            <button
-              key={app.id}
-              type="button"
-              data-no-btn-override="true"
-              onClick={() => setActiveNav(app.id)}
-              title={app.label}
-              className="group relative flex shrink-0 cursor-pointer flex-col items-center gap-1"
-            >
-              <span
-                className={cn(
-                  "relative flex h-10 w-10 items-center justify-center rounded-full shadow-md transition-transform group-hover:-translate-y-0.5 group-hover:scale-106",
-                  isActive && "ring-2 ring-white ring-offset-2 ring-offset-transparent"
-                )}
-                style={{ background: app.gradient }}
-              >
-                <Icon
-                  className={cn(
-                    "h-[18px] w-[18px]",
-                    app.lightSurface ? "text-[#e0484d]" : "text-white"
-                  )}
-                />
-                {app.badge !== undefined && (
-                  <span className="absolute -top-1 -right-1 flex h-4.5 min-w-[18px] items-center justify-center rounded-full border border-white/80 bg-[#e0484d] px-1 text-[10px] font-bold text-white shadow">
-                    {app.badge}
-                  </span>
-                )}
-              </span>
-
-              {showNames && (
-                <span className="max-w-[56px] truncate text-[10px] font-medium text-white/90">
-                  {app.label}
-                </span>
-              )}
-
-              {!showNames && isActive && (
-                <span
-                  className="absolute -bottom-1 h-1 w-1 rounded-full bg-white"
-                  aria-hidden="true"
-                />
-              )}
-            </button>
-          );
-        })}
-
-        {/* Live Mini Widget Pill (Timer & Call) */}
-        {dock.showLiveWidget && (
-          <>
-            <span className="mx-0.5 h-6 w-px shrink-0 bg-white/22" aria-hidden="true" />
-
-            <div className="flex shrink-0 items-center gap-2.5 rounded-full border border-white/18 bg-black/32 py-1 pr-2.5 pl-1.5">
-              <button
-                type="button"
-                data-no-btn-override="true"
-                onClick={toggleTimer}
-                title={timerRunning ? "Stop & log timer" : "Start live timer"}
-                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#ef5350] text-white shadow-sm transition-transform hover:scale-105"
-              >
-                {timerRunning ? (
-                  <Square className="h-3.5 w-3.5 fill-current" />
-                ) : (
-                  <Phone className="h-3.5 w-3.5" />
-                )}
-              </button>
-
-              <div className="min-w-[105px] max-w-[138px] text-left">
-                <div className="truncate text-[11.5px] font-semibold leading-tight text-white">
-                  {timerRunning
-                    ? formatClock(timerSeconds)
-                    : upNextDismissed
-                      ? "Weekly team retro"
-                      : "Client call · Globex"}
-                </div>
-                <div className="truncate text-[10px] text-white/70">
-                  {timerRunning
-                    ? selectedTimerProject
-                    : upNextDismissed
-                      ? "15:00 · Lounge"
-                      : "13:15 · Meeting room"}
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1 text-white/85">
-                <button
-                  type="button"
-                  data-no-btn-override="true"
-                  onClick={toggleTimer}
-                  title={timerRunning ? "Stop timer" : "Start timer"}
-                  className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full hover:bg-white/15 hover:text-white"
-                >
-                  {timerRunning ? (
-                    <Square className="h-3 w-3 fill-current" />
-                  ) : (
-                    <Play className="h-3 w-3 fill-current" />
-                  )}
-                </button>
-                <button
-                  type="button"
-                  data-no-btn-override="true"
-                  onClick={() =>
-                    pushToast(
-                      "Joining call",
-                      upNextDismissed ? "Weekly team retro" : "Client call · Globex"
-                    )
-                  }
-                  title="Join call"
-                  className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full hover:bg-white/15 hover:text-white"
-                >
-                  <Phone className="h-3 w-3" />
-                </button>
-                <button
-                  type="button"
-                  data-no-btn-override="true"
-                  onClick={() => {
-                    if (!upNextDismissed) {
-                      dismissUpNext();
-                    } else {
-                      setActiveNav("schedule");
-                    }
-                  }}
-                  title="Next / Schedule"
-                  className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full hover:bg-white/15 hover:text-white"
-                >
-                  <SkipForward className="h-3 w-3" />
-                </button>
-              </div>
-            </div>
-          </>
-        )}
-
-        {/* Right Collapse to Circle Button */}
-        <button
-          type="button"
-          data-no-btn-override="true"
-          onClick={() => updateWidgetDock({ collapsed: true })}
-          title="Collapse widget dock into a circle"
-          aria-label="Collapse widget dock into a circle"
-          className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-[#1e2129]/90 text-white shadow-md transition-transform hover:scale-106"
-        >
-          <Minimize2 className="h-4 w-4" />
-        </button>
-      </div>
+      <WidgetDockSurface />
     </div>
   );
 }
