@@ -29,6 +29,7 @@ interface StudioContextValue {
   setAccentId: (id: AccentId) => void;
   setGlassFrost: (frost: number) => void;
   setSidebarFrost: (frost: number) => void;
+  setCardFrost: (frost: number) => void;
   setReduceMotion: (reduce: boolean) => void;
   setSidebarMode: (mode: "open" | "dock") => void;
   setSidebarPosition: (position: SidebarPosition) => void;
@@ -76,6 +77,7 @@ const DEFAULT_SETTINGS: StudioSettings = {
   accentId: "coral",
   glassFrost: 85,
   sidebarFrost: 85,
+  cardFrost: 85,
   reduceMotion: false,
   sidebarMode: "open",
   sidebarPosition: "left",
@@ -143,6 +145,13 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     setSettings((prev) => ({
       ...prev,
       sidebarFrost: Math.max(0, Math.min(100, sidebarFrost)),
+    }));
+  }, []);
+
+  const setCardFrost = useCallback((cardFrost: number) => {
+    setSettings((prev) => ({
+      ...prev,
+      cardFrost: Math.max(0, Math.min(100, cardFrost)),
     }));
   }, []);
 
@@ -247,11 +256,14 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     const root = document.documentElement;
     const frostRatio = settings.glassFrost / 100;
     const sidebarRatio = settings.sidebarFrost / 100;
+    const cardRatio = settings.cardFrost / 100;
     const blurPx = Math.round(frostRatio * 44);
     const sidebarBlurPx = Math.round(sidebarRatio * 40);
+    const cardBlurPx = Math.round(cardRatio * 28);
     const stageAlpha = (0.1 + frostRatio * 0.24).toFixed(3);
-    const cardAlphaTop = (0.36 + frostRatio * 0.38).toFixed(3);
-    const cardAlphaBot = (0.2 + frostRatio * 0.24).toFixed(3);
+    const cardAlphaTop = (0.14 + cardRatio * 0.64).toFixed(3);
+    const cardAlphaBot = (0.06 + cardRatio * 0.4).toFixed(3);
+    const insetAlpha = (0.12 + cardRatio * 0.38).toFixed(3);
     const sidebarTintTop = `${Math.round(12 + sidebarRatio * 50)}%`;
     const sidebarTintBot = `${Math.round(10 + sidebarRatio * 44)}%`;
 
@@ -266,13 +278,21 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     root.style.setProperty("--pro-end", theme.proEnd);
     root.style.setProperty("--glass-blur", `${blurPx}px`);
     root.style.setProperty("--sidebar-blur", `${sidebarBlurPx}px`);
+    root.style.setProperty("--card-blur", `${cardBlurPx}px`);
     root.style.setProperty("--stage-alpha", stageAlpha);
     root.style.setProperty("--card-alpha-top", cardAlphaTop);
     root.style.setProperty("--card-alpha-bot", cardAlphaBot);
+    root.style.setProperty("--inset-alpha", insetAlpha);
     root.style.setProperty("--sidebar-tint-top", sidebarTintTop);
     root.style.setProperty("--sidebar-tint-bot", sidebarTintBot);
     root.dataset.reduceMotion = settings.reduceMotion ? "true" : "false";
-  }, [settings.accentId, settings.glassFrost, settings.sidebarFrost, settings.reduceMotion]);
+  }, [
+    settings.accentId,
+    settings.glassFrost,
+    settings.sidebarFrost,
+    settings.cardFrost,
+    settings.reduceMotion,
+  ]);
 
   const value = useMemo<StudioContextValue>(
     () => ({
@@ -282,6 +302,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       setAccentId,
       setGlassFrost,
       setSidebarFrost,
+      setCardFrost,
       setReduceMotion,
       setSidebarMode,
       setSidebarPosition,
@@ -327,6 +348,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       setAccentId,
       setGlassFrost,
       setSidebarFrost,
+      setCardFrost,
       setReduceMotion,
       setSidebarMode,
       setSidebarPosition,

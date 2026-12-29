@@ -15,6 +15,7 @@ export function SettingsView() {
     setAccentId,
     setGlassFrost,
     setSidebarFrost,
+    setCardFrost,
     setReduceMotion,
     setSidebarMode,
     setSidebarPosition,
@@ -93,7 +94,7 @@ export function SettingsView() {
         </div>
 
         {/* Sidebar frost slider */}
-        <div className="pt-6">
+        <div className="border-b border-[var(--line)] py-6">
           <div className="text-[14px] font-semibold text-[var(--ink)]">
             Sidebar frost
           </div>
@@ -112,6 +113,31 @@ export function SettingsView() {
               className="frost-slider"
               style={{
                 background: `linear-gradient(to right, var(--accent) 0%, var(--accent) ${settings.sidebarFrost}%, rgba(40,24,20,0.16) ${settings.sidebarFrost}%, rgba(40,24,20,0.16) 100%)`,
+              }}
+            />
+          </div>
+        </div>
+
+        {/* Card frost slider */}
+        <div className="pt-6">
+          <div className="text-[14px] font-semibold text-[var(--ink)]">
+            Card frost
+          </div>
+          <div className="mt-0.5 text-[12px] text-[var(--muted)]">
+            How frosted the dashboard cards appear — {settings.cardFrost}%
+          </div>
+
+          <div className="mt-4">
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={settings.cardFrost}
+              onChange={(e) => setCardFrost(Number(e.target.value))}
+              aria-label="Card frost intensity"
+              className="frost-slider"
+              style={{
+                background: `linear-gradient(to right, var(--accent) 0%, var(--accent) ${settings.cardFrost}%, rgba(40,24,20,0.16) ${settings.cardFrost}%, rgba(40,24,20,0.16) 100%)`,
               }}
             />
           </div>

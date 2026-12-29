@@ -60,6 +60,7 @@ export interface StudioSettings {
   accentId: AccentId;
   glassFrost: number; // 0 - 100
   sidebarFrost: number; // 0 - 100
+  cardFrost: number; // 0 - 100
   reduceMotion: boolean;
   sidebarMode: "open" | "dock";
   sidebarPosition: SidebarPosition;
