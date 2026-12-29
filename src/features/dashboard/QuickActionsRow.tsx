@@ -51,6 +51,7 @@ export function QuickActionsRow() {
           <button
             key={action.id}
             type="button"
+            data-no-btn-override="true"
             onClick={() => handleAction(action.id, action.title)}
             className="glass-card col-span-12 flex cursor-pointer items-center gap-3.5 !rounded-full px-4 py-3 text-left transition-transform hover:-translate-y-0.5 sm:col-span-6 lg:col-span-4"
           >

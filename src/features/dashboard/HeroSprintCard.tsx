@@ -58,6 +58,7 @@ export function HeroSprintCard() {
         <div className="mt-5 flex flex-wrap items-center gap-2.5">
           <button
             type="button"
+            data-btn="primary"
             onClick={() => setActiveNav("projects")}
             className="flex cursor-pointer items-center gap-1.5 rounded-full bg-white px-4 py-2 text-[13px] font-semibold text-[#161412] shadow-sm transition-transform hover:scale-[1.02]"
           >

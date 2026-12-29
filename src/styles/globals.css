@@ -21,6 +21,14 @@
   --pro-start: #6b2718;
   --pro-end: #46180f;
 
+  --sidebar-ink: #ffffff;
+  --sidebar-muted: rgba(255, 255, 255, 0.68);
+  --sidebar-border: rgba(255, 255, 255, 0.24);
+  --sidebar-search-bg: rgba(0, 0, 0, 0.2);
+  --sidebar-active-bg: #ffffff;
+  --sidebar-active-ink: #161412;
+  --sidebar-hover-bg: rgba(255, 255, 255, 0.12);
+
   --green: #1a9e5c;
   --green-bg: rgba(35, 170, 100, 0.16);
   --red: #e0484d;
@@ -38,6 +46,9 @@
   --card-alpha-top: 0.684;
   --card-alpha-bot: 0.4;
   --inset-alpha: 0.443;
+  --card-border-alpha: 0.62;
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 20px 40px -30px rgba(45, 28, 18, 0.42);
+  --base-font-size: 14px;
   --sidebar-tint-top: 55%;
   --sidebar-tint-bot: 47%;
 }
@@ -54,13 +65,35 @@ body {
   background: #2a231d;
   color: var(--ink);
   font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
-  font-size: 14px;
+  font-size: var(--base-font-size);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
+html[data-body-font="system"] body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
 .font-serif-accent {
   font-family: var(--font-instrument-serif), "Iowan Old Style", Georgia, serif;
+}
+
+html[data-serif-accent="georgia"] .font-serif-accent {
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+html[data-serif-accent="sans"] .font-serif-accent {
+  font-family: inherit;
+  font-style: normal;
+}
+
+html[data-tabular-nums="false"] .tabular-nums {
+  font-variant-numeric: normal;
+}
+
+html[data-enhanced-focus="true"] :focus-visible {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* Sheer spatial frosted-glass stage */
@@ -85,9 +118,14 @@ body {
     color-mix(in srgb, color-mix(in srgb, var(--chrome-tint) 62%, #21120e) var(--sidebar-tint-bot), transparent) 100%
   );
   border: 1px solid rgba(255, 255, 255, 0.36);
+  color: var(--sidebar-ink);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.42),
     0 24px 48px -22px rgba(18, 10, 8, 0.58);
+}
+
+.studio-sidebar-btn-hover:hover {
+  background: var(--sidebar-hover-bg);
 }
 
 /* Inner frosted bento cards */
@@ -98,11 +136,9 @@ body {
     color-mix(in srgb, var(--card-tint) 10%, rgba(255, 236, 228, var(--card-alpha-bot))) 100%
   );
   backdrop-filter: blur(var(--card-blur)) saturate(1.1);
-  border: 1px solid rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(255, 255, 255, var(--card-border-alpha));
   border-radius: var(--r-card);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.72),
-    0 20px 40px -30px rgba(45, 28, 18, 0.42);
+  box-shadow: var(--card-shadow);
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
 }
 
@@ -167,6 +203,238 @@ body {
     0 24px 46px -26px rgba(24, 10, 8, 0.74);
 }
 
+/* UI Theme Variants */
+html[data-ui-theme="minimalism"] .studio-stage {
+  background: #f8f8f6;
+  border: 1px solid rgba(22, 20, 18, 0.08);
+  box-shadow: none;
+}
+html[data-ui-theme="minimalism"] .studio-sidebar {
+  background: #ffffff;
+  border: 1px solid rgba(22, 20, 18, 0.09);
+  box-shadow: none;
+  --sidebar-ink: #161412;
+  --sidebar-muted: #6d6861;
+  --sidebar-border: rgba(22, 20, 18, 0.09);
+  --sidebar-search-bg: #f3f2ef;
+  --sidebar-active-bg: #161412;
+  --sidebar-active-ink: #ffffff;
+  --sidebar-hover-bg: rgba(22, 20, 18, 0.05);
+}
+html[data-ui-theme="minimalism"] .glass-card,
+html[data-ui-theme="minimalism"] .glass-inset,
+html[data-ui-theme="minimalism"] .glass-pill {
+  background: #ffffff;
+  border: 1px solid rgba(22, 20, 18, 0.09);
+  box-shadow: none;
+}
+
+html[data-ui-theme="skeuomorphism"] .studio-stage {
+  background: linear-gradient(180deg, #eae2d5 0%, #ddd2c0 100%);
+  border: 1px solid #c2b49f;
+  box-shadow: inset 0 2px 2px #fff, 0 24px 48px -20px rgba(40, 26, 14, 0.45);
+}
+html[data-ui-theme="skeuomorphism"] .studio-sidebar {
+  background: linear-gradient(180deg, #3e2f26 0%, #271d17 100%);
+  border: 1px solid #1e1510;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 14px 28px rgba(20, 12, 8, 0.45);
+}
+html[data-ui-theme="skeuomorphism"] .glass-card {
+  background: linear-gradient(180deg, #fdfbf7 0%, #ede4d6 100%);
+  border: 1px solid #c4b5a0;
+  box-shadow: inset 0 2px 1px #ffffff, 0 8px 16px -8px rgba(45, 30, 15, 0.25);
+}
+
+html[data-ui-theme="neumorphism"] .studio-stage,
+html[data-ui-theme="neumorphism"] .studio-sidebar {
+  background: #e6ebf2;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: -8px -8px 20px rgba(255, 255, 255, 0.85), 8px 8px 20px rgba(163, 177, 198, 0.6);
+  --sidebar-ink: #1e2430;
+  --sidebar-muted: #5a6578;
+  --sidebar-border: rgba(163, 177, 198, 0.35);
+  --sidebar-search-bg: #dde3ec;
+  --sidebar-active-bg: var(--accent);
+  --sidebar-active-ink: #ffffff;
+  --sidebar-hover-bg: rgba(163, 177, 198, 0.22);
+}
+html[data-ui-theme="neumorphism"] .glass-card {
+  background: #e6ebf2;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: -6px -6px 14px rgba(255, 255, 255, 0.9), 6px 6px 16px rgba(163, 177, 198, 0.65);
+}
+html[data-ui-theme="neumorphism"] .glass-inset {
+  background: #e6ebf2;
+  border: none;
+  box-shadow: inset 3px 3px 6px rgba(163, 177, 198, 0.55), inset -3px -3px 6px rgba(255, 255, 255, 0.85);
+}
+
+html[data-ui-theme="claymorphism"] .studio-stage {
+  background: #eee9f7;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+}
+html[data-ui-theme="claymorphism"] .studio-sidebar {
+  background: #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  box-shadow: inset 0 -6px 12px rgba(150, 128, 196, 0.22), 0 18px 34px -12px rgba(110, 88, 158, 0.28);
+  --sidebar-ink: #251d3a;
+  --sidebar-muted: #6c6288;
+  --sidebar-border: rgba(150, 128, 196, 0.2);
+  --sidebar-search-bg: #f3effa;
+  --sidebar-active-bg: var(--accent);
+  --sidebar-active-ink: #ffffff;
+  --sidebar-hover-bg: rgba(150, 128, 196, 0.12);
+}
+html[data-ui-theme="claymorphism"] .glass-card {
+  background: #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  box-shadow: inset 0 -6px 12px rgba(150, 128, 196, 0.2), 0 14px 28px -10px rgba(110, 88, 158, 0.24);
+}
+
+html[data-ui-theme="soft-ui"] .studio-stage {
+  background: #f6f1eb;
+  border: 1px solid rgba(110, 88, 70, 0.08);
+}
+html[data-ui-theme="soft-ui"] .studio-sidebar {
+  background: #fcf9f5;
+  border: 1px solid rgba(110, 88, 70, 0.09);
+  --sidebar-ink: #28211b;
+  --sidebar-muted: #766a60;
+  --sidebar-border: rgba(110, 88, 70, 0.1);
+  --sidebar-search-bg: #f2ece4;
+  --sidebar-active-bg: #28211b;
+  --sidebar-active-ink: #ffffff;
+  --sidebar-hover-bg: rgba(110, 88, 70, 0.07);
+}
+html[data-ui-theme="soft-ui"] .glass-card {
+  background: #fffdfa;
+  border: 1px solid rgba(110, 88, 70, 0.08);
+  box-shadow: 0 12px 28px -14px rgba(90, 70, 54, 0.16);
+}
+
+html[data-ui-theme="liquid-glass"] .studio-stage {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.28), rgba(235, 242, 252, 0.18));
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.9), 0 28px 60px -22px rgba(20, 30, 45, 0.35);
+}
+html[data-ui-theme="liquid-glass"] .glass-card {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.44), rgba(255, 255, 255, 0.24));
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.92), 0 16px 32px -18px rgba(20, 30, 45, 0.26);
+}
+
+html[data-ui-theme="aurora"] {
+  --ink: #f4f7ff;
+  --ink-2: #d6def5;
+  --muted: rgba(226, 234, 255, 0.72);
+  --faint: rgba(226, 234, 255, 0.52);
+  --line: rgba(168, 195, 255, 0.14);
+  --line-2: rgba(168, 195, 255, 0.22);
+  --solid: #f4f7ff;
+  --on-solid: #101426;
+}
+html[data-ui-theme="aurora"] .studio-stage {
+  background:
+    radial-gradient(circle at 20% 20%, rgba(39, 184, 128, 0.22) 0%, transparent 50%),
+    radial-gradient(circle at 80% 30%, rgba(123, 85, 232, 0.24) 0%, transparent 50%),
+    rgba(15, 19, 36, 0.78);
+  border: 1px solid rgba(168, 195, 255, 0.22);
+}
+html[data-ui-theme="aurora"] .studio-sidebar {
+  background: rgba(20, 25, 48, 0.74);
+  border: 1px solid rgba(168, 195, 255, 0.24);
+}
+html[data-ui-theme="aurora"] .glass-card {
+  background: rgba(26, 32, 60, 0.64);
+  border: 1px solid rgba(168, 195, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 20px 40px -24px rgba(4, 6, 18, 0.8);
+}
+html[data-ui-theme="aurora"] .glass-inset,
+html[data-ui-theme="aurora"] .glass-pill {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(168, 195, 255, 0.18);
+  box-shadow: none;
+}
+
+html[data-ui-theme="gradient"] .studio-stage {
+  background: linear-gradient(135deg, rgba(255, 214, 201, 0.66) 0%, rgba(245, 198, 230, 0.6) 50%, rgba(201, 216, 255, 0.66) 100%);
+}
+html[data-ui-theme="gradient"] .studio-sidebar {
+  background: linear-gradient(160deg, rgba(106, 50, 92, 0.78) 0%, rgba(61, 44, 109, 0.78) 100%);
+}
+html[data-ui-theme="gradient"] .glass-card {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.82), rgba(255, 232, 238, 0.64));
+}
+
+html[data-ui-theme="bento-grid"] .studio-stage {
+  background: #ececeb;
+  border: 1px solid rgba(23, 23, 22, 0.14);
+  box-shadow: none;
+}
+html[data-ui-theme="bento-grid"] .studio-sidebar {
+  background: #171716;
+  border: 1px solid #2b2b29;
+}
+html[data-ui-theme="bento-grid"] .glass-card {
+  background: #ffffff;
+  border: 1px solid rgba(23, 23, 22, 0.14);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+html[data-ui-theme="liquid-ui"] .studio-stage {
+  background:
+    radial-gradient(circle at 18% 25%, rgba(255, 216, 232, 0.65) 0%, transparent 55%),
+    radial-gradient(circle at 85% 75%, rgba(200, 243, 236, 0.65) 0%, transparent 55%),
+    rgba(238, 242, 255, 0.74);
+}
+html[data-ui-theme="liquid-ui"] .studio-sidebar {
+  background: linear-gradient(165deg, rgba(46, 42, 88, 0.8), rgba(74, 48, 96, 0.74));
+}
+html[data-ui-theme="liquid-ui"] .glass-card {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.84), rgba(244, 248, 255, 0.6));
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: inset 0 3px 6px rgba(255, 255, 255, 0.95), 0 12px 24px -12px rgba(55, 65, 120, 0.25);
+}
+
+html[data-ui-theme="neomorphic-ui"] .studio-stage,
+html[data-ui-theme="neomorphic-ui"] .studio-sidebar {
+  background: #e9e0d6;
+  border: 1px solid rgba(255, 250, 245, 0.55);
+  box-shadow: -8px -8px 20px rgba(255, 252, 247, 0.92), 8px 8px 20px rgba(178, 158, 136, 0.6);
+  --sidebar-ink: #2b221a;
+  --sidebar-muted: #706053;
+  --sidebar-border: rgba(178, 158, 136, 0.35);
+  --sidebar-search-bg: #e1d6ca;
+  --sidebar-active-bg: var(--accent);
+  --sidebar-active-ink: #ffffff;
+  --sidebar-hover-bg: rgba(178, 158, 136, 0.2);
+}
+html[data-ui-theme="neomorphic-ui"] .glass-card {
+  background: #ece4db;
+  border: 1px solid rgba(255, 250, 245, 0.5);
+  box-shadow: -6px -6px 14px rgba(255, 252, 247, 0.92), 6px 6px 16px rgba(178, 158, 136, 0.6);
+}
+
+/* Custom User Overrides from Settings */
+html[data-has-bg-card-color="true"] .studio-stage {
+  background: color-mix(in srgb, var(--custom-bg-card-color) var(--custom-bg-card-density), transparent) !important;
+}
+html[data-has-card-color="true"] .glass-card {
+  background: color-mix(in srgb, var(--custom-card-color) var(--custom-card-density), transparent) !important;
+}
+html[data-has-button-color="true"] button[data-btn="primary"],
+html[data-has-button-color="true"] button[data-btn="accent"] {
+  background: color-mix(in srgb, var(--custom-btn-color) var(--custom-btn-density), transparent) !important;
+  color: var(--custom-btn-ink) !important;
+}
+html[data-has-icon-color="true"] svg:not([data-no-icon-override="true"]) {
+  color: var(--custom-icon-color);
+  opacity: var(--icon-opacity, 1);
+}
+html[data-has-text-override="true"] .studio-stage {
+  --ink: color-mix(in srgb, var(--custom-text-color) var(--custom-text-density), transparent);
+}
+
 /* Striped profit bar pattern matching v63 Revenue chart */
 .profit-bar-stripes {
   background-color: var(--accent);
@@ -179,7 +447,11 @@ body {
   );
 }
 
-/* Custom range slider for Settings Glass Frost */
+.profit-bar-solid {
+  background-color: var(--accent);
+}
+
+/* Custom range slider for Settings Frost sliders */
 .frost-slider {
   -webkit-appearance: none;
   appearance: none;

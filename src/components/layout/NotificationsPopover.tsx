@@ -5,7 +5,11 @@ import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
 import { AvatarBadge } from "@/components/ui/AvatarBadge";
 
-export function NotificationsPopover() {
+interface NotificationsPopoverProps {
+  alignRight?: boolean;
+}
+
+export function NotificationsPopover({ alignRight = false }: NotificationsPopoverProps) {
   const {
     settings,
     notifications,
@@ -20,7 +24,9 @@ export function NotificationsPopover() {
       : settings.sidebarPosition === "right"
         ? "bottom-14 right-0"
         : settings.sidebarPosition === "floating"
-          ? "bottom-14 left-0"
+          ? alignRight
+            ? "bottom-14 right-0"
+            : "bottom-14 left-0"
           : "bottom-14 left-0";
 
   return (

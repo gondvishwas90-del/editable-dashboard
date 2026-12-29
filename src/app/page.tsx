@@ -32,6 +32,7 @@ export default function HomePage() {
             </button>
             <button
               type="button"
+              data-btn="accent"
               onClick={() => setActiveNav("settings")}
               className="cursor-pointer rounded-full px-5 py-2 text-[13px] font-semibold text-white shadow-sm"
               style={{ backgroundColor: "var(--accent)" }}

@@ -1,7 +1,15 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { ACCENT_THEMES } from "@/config/themes";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { ACCENT_THEMES, UI_THEME_MAP } from "@/config/themes";
 import {
   INITIAL_INVOICES,
   INITIAL_NOTIFICATIONS,
@@ -10,30 +18,50 @@ import {
 import { useLiveTimer } from "@/hooks/useLiveTimer";
 import type {
   AccentId,
+  FloatingPosition,
   InvoiceItem,
   NavItemId,
   NotificationFilter,
   NotificationItem,
   RevenueTimeframe,
+  SettingsCategoryId,
   SidebarPosition,
   StudioSettings,
   TimeLogEntry,
   ToastMessage,
+  UiThemeId,
 } from "@/types/dashboard";
 import { formatCompactDuration } from "@/utils/formatters";
 
 interface StudioContextValue {
   activeNav: NavItemId;
   setActiveNav: (id: NavItemId) => void;
+  activeSettingsCategory: SettingsCategoryId;
+  setActiveSettingsCategory: (cat: SettingsCategoryId) => void;
   settings: StudioSettings;
+  updateSettings: (patch: Partial<StudioSettings>) => void;
+  resetSettings: () => void;
+  resetAppearance: () => void;
   setAccentId: (id: AccentId) => void;
+  setUiTheme: (theme: UiThemeId) => void;
   setGlassFrost: (frost: number) => void;
   setSidebarFrost: (frost: number) => void;
   setCardFrost: (frost: number) => void;
+  setBackgroundCardColor: (color: string) => void;
+  setBackgroundCardDensity: (density: number) => void;
+  setCardColor: (color: string) => void;
+  setCardDensity: (density: number) => void;
+  setButtonColor: (color: string) => void;
+  setButtonDensity: (density: number) => void;
+  setIconColor: (color: string) => void;
+  setIconDensity: (density: number) => void;
+  setTextColor: (color: string) => void;
+  setTextDensity: (density: number) => void;
   setBackgroundImage: (url: string) => void;
   setReduceMotion: (reduce: boolean) => void;
   setSidebarMode: (mode: "open" | "dock") => void;
   setSidebarPosition: (position: SidebarPosition) => void;
+  setFloatingPosition: (pos: FloatingPosition) => void;
   toggleSidebarMode: () => void;
   updateProfile: (patch: Partial<StudioSettings["profile"]>) => void;
   introKey: number;
@@ -74,19 +102,64 @@ interface StudioContextValue {
   pushToast: (title: string, detail?: string) => void;
 }
 
-const DEFAULT_SETTINGS: StudioSettings = {
+const STORAGE_KEY = "codexr-studio-settings-v1";
+
+function getContrastInk(hex: string): string {
+  const clean = hex.replace("#", "");
+  if (clean.length !== 6) return "#ffffff";
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.64 ? "#161412" : "#ffffff";
+}
+
+export const DEFAULT_SETTINGS: StudioSettings = {
   accentId: "coral",
+  uiTheme: "glassmorphism",
   glassFrost: 85,
   sidebarFrost: 85,
   cardFrost: 85,
+  backgroundCardColor: "",
+  backgroundCardDensity: 85,
+  cardColor: "",
+  cardDensity: 85,
+  buttonColor: "",
+  buttonDensity: 100,
+  iconColor: "",
+  iconDensity: 100,
+  textColor: "",
+  textDensity: 100,
+  surfaceContrast: "balanced",
   backgroundImage: "/images/room-backdrop.jpg",
+  backdropBrightness: 95,
+  backdropTone: "warm",
   reduceMotion: false,
+  highContrast: false,
+  enhancedFocus: false,
   sidebarMode: "open",
   sidebarPosition: "left",
+  floatingPosition: { x: 24, y: -1 },
+  gridGap: "standard",
+  containerWidth: "standard",
+  bodyFont: "inter",
+  serifAccent: "instrument",
+  baseFontSize: 14,
+  tabularNumbers: true,
+  cardRadius: 30,
+  borderVisibility: "standard",
+  cardElevation: "soft",
+  chartStyle: "striped",
+  currency: "USD",
+  dateFormat: "mdy",
+  timeFormat: "24h",
+  weekStart: "monday",
   profile: {
     displayName: "Code XR",
+    workspaceName: "Studio workspace",
     email: "hello@codexr.studio",
     role: "Owner",
+    greetingPrefix: "Good afternoon",
     avatarInitials: "CX",
     avatarColor: "#d8c7ba",
   },
@@ -96,8 +169,48 @@ const StudioContext = createContext<StudioContextValue | null>(null);
 
 export function StudioProvider({ children }: { children: React.ReactNode }) {
   const [activeNav, setActiveNavState] = useState<NavItemId>("dashboard");
+  const [activeSettingsCategory, setActiveSettingsCategory] =
+    useState<SettingsCategoryId>("profile");
   const [settings, setSettings] = useState<StudioSettings>(DEFAULT_SETTINGS);
+  const hydratedRef = useRef(false);
   const [introKey, setIntroKey] = useState(0);
+
+  // Hydrate persisted settings cleanly after initial mount
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as Partial<StudioSettings>;
+          setSettings((prev) => ({
+            ...prev,
+            ...parsed,
+            profile: {
+              ...prev.profile,
+              ...(parsed.profile ?? {}),
+            },
+          }));
+        }
+      } catch {
+        // ignore invalid storage
+      }
+      hydratedRef.current = true;
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!hydratedRef.current) return;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    } catch {
+      // ignore storage quota exceeded
+    }
+  }, [settings]);
 
   const [commandOpen, setCommandOpen] = useState(false);
   const [notificationsPopoverOpen, setNotificationsPopoverOpen] = useState(false);
@@ -132,8 +245,49 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     setCommandOpen(false);
   }, []);
 
+  const updateSettings = useCallback((patch: Partial<StudioSettings>) => {
+    setSettings((prev) => ({ ...prev, ...patch }));
+  }, []);
+
+  const resetSettings = useCallback(() => {
+    setSettings(DEFAULT_SETTINGS);
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // ignore storage errors
+    }
+    pushToast("Settings reset", "All studio preferences restored to defaults.");
+  }, [pushToast]);
+
+  const resetAppearance = useCallback(() => {
+    setSettings((prev) => ({
+      ...prev,
+      accentId: DEFAULT_SETTINGS.accentId,
+      uiTheme: DEFAULT_SETTINGS.uiTheme,
+      glassFrost: DEFAULT_SETTINGS.glassFrost,
+      sidebarFrost: DEFAULT_SETTINGS.sidebarFrost,
+      cardFrost: DEFAULT_SETTINGS.cardFrost,
+      backgroundCardColor: DEFAULT_SETTINGS.backgroundCardColor,
+      backgroundCardDensity: DEFAULT_SETTINGS.backgroundCardDensity,
+      cardColor: DEFAULT_SETTINGS.cardColor,
+      cardDensity: DEFAULT_SETTINGS.cardDensity,
+      buttonColor: DEFAULT_SETTINGS.buttonColor,
+      buttonDensity: DEFAULT_SETTINGS.buttonDensity,
+      iconColor: DEFAULT_SETTINGS.iconColor,
+      iconDensity: DEFAULT_SETTINGS.iconDensity,
+      textColor: DEFAULT_SETTINGS.textColor,
+      textDensity: DEFAULT_SETTINGS.textDensity,
+      backgroundImage: DEFAULT_SETTINGS.backgroundImage,
+    }));
+    pushToast("Appearance reset", "Colours, frost, theme and background restored.");
+  }, [pushToast]);
+
   const setAccentId = useCallback((accentId: AccentId) => {
     setSettings((prev) => ({ ...prev, accentId }));
+  }, []);
+
+  const setUiTheme = useCallback((uiTheme: UiThemeId) => {
+    setSettings((prev) => ({ ...prev, uiTheme }));
   }, []);
 
   const setGlassFrost = useCallback((glassFrost: number) => {
@@ -157,6 +311,61 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
+  const setBackgroundCardColor = useCallback((backgroundCardColor: string) => {
+    setSettings((prev) => ({ ...prev, backgroundCardColor }));
+  }, []);
+
+  const setBackgroundCardDensity = useCallback((backgroundCardDensity: number) => {
+    setSettings((prev) => ({
+      ...prev,
+      backgroundCardDensity: Math.max(0, Math.min(100, backgroundCardDensity)),
+    }));
+  }, []);
+
+  const setCardColor = useCallback((cardColor: string) => {
+    setSettings((prev) => ({ ...prev, cardColor }));
+  }, []);
+
+  const setCardDensity = useCallback((cardDensity: number) => {
+    setSettings((prev) => ({
+      ...prev,
+      cardDensity: Math.max(0, Math.min(100, cardDensity)),
+    }));
+  }, []);
+
+  const setButtonColor = useCallback((buttonColor: string) => {
+    setSettings((prev) => ({ ...prev, buttonColor }));
+  }, []);
+
+  const setButtonDensity = useCallback((buttonDensity: number) => {
+    setSettings((prev) => ({
+      ...prev,
+      buttonDensity: Math.max(0, Math.min(100, buttonDensity)),
+    }));
+  }, []);
+
+  const setIconColor = useCallback((iconColor: string) => {
+    setSettings((prev) => ({ ...prev, iconColor }));
+  }, []);
+
+  const setIconDensity = useCallback((iconDensity: number) => {
+    setSettings((prev) => ({
+      ...prev,
+      iconDensity: Math.max(0, Math.min(100, iconDensity)),
+    }));
+  }, []);
+
+  const setTextColor = useCallback((textColor: string) => {
+    setSettings((prev) => ({ ...prev, textColor }));
+  }, []);
+
+  const setTextDensity = useCallback((textDensity: number) => {
+    setSettings((prev) => ({
+      ...prev,
+      textDensity: Math.max(0, Math.min(100, textDensity)),
+    }));
+  }, []);
+
   const setBackgroundImage = useCallback((backgroundImage: string) => {
     setSettings((prev) => ({ ...prev, backgroundImage }));
   }, []);
@@ -171,6 +380,10 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
 
   const setSidebarPosition = useCallback((sidebarPosition: SidebarPosition) => {
     setSettings((prev) => ({ ...prev, sidebarPosition }));
+  }, []);
+
+  const setFloatingPosition = useCallback((floatingPosition: FloatingPosition) => {
+    setSettings((prev) => ({ ...prev, floatingPosition }));
   }, []);
 
   const toggleSidebarMode = useCallback(() => {
@@ -251,25 +464,33 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   }, [timer, selectedTimerProject, settings.profile.displayName, pushToast]);
 
   const unreadCount = useMemo(() => {
-    const baseExtra = 8; // matches "12 unread" when 4 visible cards are unread
+    const baseExtra = 8;
     const activeUnread = notifications.filter((n) => n.unread).length;
     return activeUnread === 0 ? 0 : activeUnread + baseExtra;
   }, [notifications]);
 
-  // Apply live CSS variables for accent color, frost blur, and reduce motion
+  // Apply live CSS variables across the entire app
   useEffect(() => {
     const theme = ACCENT_THEMES[settings.accentId];
     const root = document.documentElement;
     const frostRatio = settings.glassFrost / 100;
     const sidebarRatio = settings.sidebarFrost / 100;
     const cardRatio = settings.cardFrost / 100;
+    const cardDensityRatio = settings.cardDensity / 100;
+    const contrastBoost =
+      settings.surfaceContrast === "crisp"
+        ? 0.08
+        : settings.surfaceContrast === "soft"
+          ? -0.06
+          : 0;
+
     const blurPx = Math.round(frostRatio * 44);
     const sidebarBlurPx = Math.round(sidebarRatio * 40);
     const cardBlurPx = Math.round(cardRatio * 28);
-    const stageAlpha = (0.1 + frostRatio * 0.24).toFixed(3);
-    const cardAlphaTop = (0.14 + cardRatio * 0.64).toFixed(3);
-    const cardAlphaBot = (0.06 + cardRatio * 0.4).toFixed(3);
-    const insetAlpha = (0.12 + cardRatio * 0.38).toFixed(3);
+    const stageAlpha = Math.max(0.06, Math.min(0.45, 0.1 + frostRatio * 0.24 + contrastBoost)).toFixed(3);
+    const cardAlphaTop = Math.max(0.06, Math.min(0.9, 0.08 + cardRatio * 0.72 * cardDensityRatio + contrastBoost)).toFixed(3);
+    const cardAlphaBot = Math.max(0.03, Math.min(0.7, 0.04 + cardRatio * 0.44 * cardDensityRatio + contrastBoost * 0.7)).toFixed(3);
+    const insetAlpha = Math.max(0.06, Math.min(0.75, 0.08 + cardRatio * 0.42 * cardDensityRatio + contrastBoost * 0.5)).toFixed(3);
     const sidebarTintTop = `${Math.round(12 + sidebarRatio * 50)}%`;
     const sidebarTintBot = `${Math.round(10 + sidebarRatio * 44)}%`;
 
@@ -291,28 +512,144 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     root.style.setProperty("--inset-alpha", insetAlpha);
     root.style.setProperty("--sidebar-tint-top", sidebarTintTop);
     root.style.setProperty("--sidebar-tint-bot", sidebarTintBot);
+
+    const uiThemeMeta = UI_THEME_MAP[settings.uiTheme];
+    const defaultTextBase = uiThemeMeta?.isDark ? "#f4f7ff" : "#161412";
+    const themeCardBases: Record<string, string> = {
+      minimalism: "#ffffff",
+      skeuomorphism: "#f5efe4",
+      neumorphism: "#e6ebf2",
+      glassmorphism: "#fff8f5",
+      claymorphism: "#ffffff",
+      "soft-ui": "#fffdfb",
+      "liquid-glass": "#ffffff",
+      aurora: "#1b213e",
+      gradient: "#fff4f7",
+      "bento-grid": "#ffffff",
+      "liquid-ui": "#f8faff",
+      "neomorphic-ui": "#ede5dc",
+    };
+    const themeStageBases: Record<string, string> = {
+      minimalism: "#fafaf8",
+      skeuomorphism: "#ebe2d4",
+      neumorphism: "#e6ebf2",
+      glassmorphism: "#fff6f2",
+      claymorphism: "#f1ebf9",
+      "soft-ui": "#f9f6f2",
+      "liquid-glass": "#ffffff",
+      aurora: "#12162c",
+      gradient: "#fce4ea",
+      "bento-grid": "#efefec",
+      "liquid-ui": "#f4f8ff",
+      "neomorphic-ui": "#ebe3d9",
+    };
+
+    root.dataset.hasBgCardColor = settings.backgroundCardColor ? "true" : "false";
+    root.dataset.hasBgCardDensity = settings.backgroundCardDensity !== 85 ? "true" : "false";
+    root.style.setProperty(
+      "--custom-bg-card-color",
+      settings.backgroundCardColor || themeStageBases[settings.uiTheme] || "#fff6f2"
+    );
+    root.style.setProperty("--custom-bg-card-density", `${settings.backgroundCardDensity}%`);
+
+    root.dataset.hasCardColor = settings.cardColor ? "true" : "false";
+    root.dataset.hasCardDensity = settings.cardDensity !== 85 ? "true" : "false";
+    root.style.setProperty(
+      "--custom-card-color",
+      settings.cardColor || themeCardBases[settings.uiTheme] || "#ffffff"
+    );
+    root.style.setProperty("--custom-card-density", `${settings.cardDensity}%`);
+
+    const btnColor = settings.buttonColor || "";
+    root.dataset.hasButtonColor = btnColor ? "true" : "false";
+    root.dataset.hasButtonDensity = settings.buttonDensity < 100 ? "true" : "false";
+    root.style.setProperty("--custom-btn-color", btnColor || theme.accent);
+    root.style.setProperty("--custom-btn-ink", btnColor ? getContrastInk(btnColor) : "#ffffff");
+    root.style.setProperty("--custom-btn-density", `${settings.buttonDensity}%`);
+
+    root.dataset.hasIconColor = settings.iconColor ? "true" : "false";
+    root.style.setProperty("--custom-icon-color", settings.iconColor || defaultTextBase);
+    root.style.setProperty("--custom-icon-density", `${settings.iconDensity}%`);
+    root.style.setProperty("--icon-opacity", (settings.iconDensity / 100).toFixed(3));
+
+    const hasTextOverride = Boolean(settings.textColor) || settings.textDensity < 100;
+    root.dataset.hasTextOverride = hasTextOverride ? "true" : "false";
+    root.style.setProperty("--custom-text-color", settings.textColor || defaultTextBase);
+    root.style.setProperty("--custom-text-density", `${settings.textDensity}%`);
+
+    root.style.setProperty("--r-card", `${settings.cardRadius}px`);
+    root.style.setProperty(
+      "--card-border-alpha",
+      settings.borderVisibility === "subtle"
+        ? "0.35"
+        : settings.borderVisibility === "crisp"
+          ? "0.85"
+          : "0.62"
+    );
+    root.style.setProperty(
+      "--card-shadow",
+      settings.cardElevation === "flat"
+        ? "inset 0 1px 0 rgba(255, 255, 255, 0.65)"
+        : settings.cardElevation === "deep"
+          ? "inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 28px 56px -24px rgba(32, 18, 10, 0.58)"
+          : "inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 20px 40px -30px rgba(45, 28, 18, 0.42)"
+    );
+    root.style.setProperty("--base-font-size", `${settings.baseFontSize}px`);
+
+    if (settings.highContrast && !settings.textColor) {
+      root.style.setProperty("--ink", "#0a0908");
+      root.style.setProperty("--muted", "#2f2a25");
+      root.style.setProperty("--faint", "#4f4942");
+    } else {
+      root.style.setProperty("--ink", uiThemeMeta?.isDark ? "#f4f7ff" : "#161412");
+      root.style.setProperty(
+        "--muted",
+        uiThemeMeta?.isDark ? "rgba(244,247,255,0.72)" : "#554f48"
+      );
+      root.style.setProperty(
+        "--faint",
+        uiThemeMeta?.isDark ? "rgba(244,247,255,0.52)" : "#857e75"
+      );
+    }
+
     root.dataset.reduceMotion = settings.reduceMotion ? "true" : "false";
-  }, [
-    settings.accentId,
-    settings.glassFrost,
-    settings.sidebarFrost,
-    settings.cardFrost,
-    settings.reduceMotion,
-  ]);
+    root.dataset.enhancedFocus = settings.enhancedFocus ? "true" : "false";
+    root.dataset.tabularNums = settings.tabularNumbers ? "true" : "false";
+    root.dataset.bodyFont = settings.bodyFont;
+    root.dataset.serifAccent = settings.serifAccent;
+    root.dataset.uiTheme = settings.uiTheme;
+  }, [settings]);
 
   const value = useMemo<StudioContextValue>(
     () => ({
       activeNav,
       setActiveNav,
+      activeSettingsCategory,
+      setActiveSettingsCategory,
       settings,
+      updateSettings,
+      resetSettings,
+      resetAppearance,
       setAccentId,
+      setUiTheme,
       setGlassFrost,
       setSidebarFrost,
       setCardFrost,
+      setBackgroundCardColor,
+      setBackgroundCardDensity,
+      setCardColor,
+      setCardDensity,
+      setButtonColor,
+      setButtonDensity,
+      setIconColor,
+      setIconDensity,
+      setTextColor,
+      setTextDensity,
       setBackgroundImage,
       setReduceMotion,
       setSidebarMode,
       setSidebarPosition,
+      setFloatingPosition,
       toggleSidebarMode,
       updateProfile,
       introKey,
@@ -351,15 +688,31 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     [
       activeNav,
       setActiveNav,
+      activeSettingsCategory,
       settings,
+      updateSettings,
+      resetSettings,
+      resetAppearance,
       setAccentId,
+      setUiTheme,
       setGlassFrost,
       setSidebarFrost,
       setCardFrost,
+      setBackgroundCardColor,
+      setBackgroundCardDensity,
+      setCardColor,
+      setCardDensity,
+      setButtonColor,
+      setButtonDensity,
+      setIconColor,
+      setIconDensity,
+      setTextColor,
+      setTextDensity,
       setBackgroundImage,
       setReduceMotion,
       setSidebarMode,
       setSidebarPosition,
+      setFloatingPosition,
       toggleSidebarMode,
       updateProfile,
       introKey,

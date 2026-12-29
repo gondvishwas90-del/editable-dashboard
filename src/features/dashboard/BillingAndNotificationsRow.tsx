@@ -168,6 +168,7 @@ export function BillingAndNotificationsRow() {
 
           <button
             type="button"
+            data-btn="primary"
             onClick={markAllNotificationsRead}
             title="Mute / mark all read"
             className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[var(--solid)] text-white shadow-xs transition-opacity hover:opacity-90"

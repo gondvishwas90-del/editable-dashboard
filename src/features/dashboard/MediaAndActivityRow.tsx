@@ -104,6 +104,7 @@ export function MediaAndActivityRow() {
               <button
                 key={video.id}
                 type="button"
+                data-no-btn-override="true"
                 onClick={() => pushToast("Playing video", video.title)}
                 className="flex cursor-pointer items-center gap-3 rounded-[16px] p-1.5 text-left transition-colors hover:bg-white/60"
               >

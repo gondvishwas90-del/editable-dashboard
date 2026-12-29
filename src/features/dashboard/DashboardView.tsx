@@ -2,6 +2,7 @@
 
 import React from "react";
 import { useStudio } from "@/contexts/StudioContext";
+import { cn } from "@/lib/cn";
 import { BillingAndNotificationsRow } from "./BillingAndNotificationsRow";
 import { HeroSprintCard } from "./HeroSprintCard";
 import { KpiRow } from "./KpiRow";
@@ -15,42 +16,27 @@ import { TasksUpNextTargetRow } from "./TasksUpNextTargetRow";
 import { TeamFocusHealthRow } from "./TeamFocusHealthRow";
 
 export function DashboardView() {
-  const { introKey } = useStudio();
+  const { introKey, settings } = useStudio();
+
+  const gapClass =
+    settings.gridGap === "compact"
+      ? "gap-3"
+      : settings.gridGap === "relaxed"
+        ? "gap-6"
+        : "gap-[18px]";
 
   return (
-    <div
-      key={introKey}
-      className="intro-animate grid grid-cols-12 gap-[18px]"
-    >
-      {/* Row 1: Hero + Today's Schedule */}
+    <div key={introKey} className={cn("intro-animate grid grid-cols-12", gapClass)}>
       <HeroSprintCard />
       <ScheduleCard />
-
-      {/* Row 2: 4 KPI Cards */}
       <KpiRow />
-
-      {/* Row 3: 6 Quick Action Pills */}
       <QuickActionsRow />
-
-      {/* Row 4: Revenue Stacked Bar + Client Donut */}
       <RevenueChartsRow />
-
-      {/* Row 5: Projects in flight + Time tracker */}
       <ProjectsAndTimerRow />
-
-      {/* Row 6: Team pulse + Focus time + Studio health */}
       <TeamFocusHealthRow />
-
-      {/* Row 7: Tasks heatmap + Up next / PRO + Monthly target */}
       <TasksUpNextTargetRow />
-
-      {/* Row 8: Waiting on payment + Notifications */}
       <BillingAndNotificationsRow />
-
-      {/* Row 9: Latest media + Live activity */}
       <MediaAndActivityRow />
-
-      {/* Row 10: Project pipeline + Top performers */}
       <PipelineAndPerformersRow />
     </div>
   );

@@ -48,13 +48,58 @@ export interface AccentTheme {
 
 export interface StudioProfile {
   displayName: string;
+  workspaceName: string;
   email: string;
   role: string;
+  greetingPrefix: string;
   avatarInitials: string;
   avatarColor: string;
 }
 
 export type SidebarPosition = "left" | "right" | "header" | "floating";
+
+export type UiThemeId =
+  | "minimalism"
+  | "skeuomorphism"
+  | "neumorphism"
+  | "glassmorphism"
+  | "claymorphism"
+  | "soft-ui"
+  | "liquid-glass"
+  | "aurora"
+  | "gradient"
+  | "bento-grid"
+  | "liquid-ui"
+  | "neomorphic-ui";
+
+export interface UiThemeOption {
+  id: UiThemeId;
+  label: string;
+  tagline: string;
+  usesBlur: boolean;
+  previewBg: string;
+  previewSidebar: string;
+  previewCard: string;
+  previewBorder: string;
+  previewShadow: string;
+  isDark?: boolean;
+}
+
+export interface FloatingPosition {
+  x: number;
+  y: number;
+}
+
+export type SettingsCategoryId =
+  | "profile"
+  | "appearance"
+  | "layout"
+  | "typography"
+  | "styling"
+  | "background"
+  | "accessibility"
+  | "regional"
+  | "more";
 
 export interface BackgroundPreset {
   id: string;
@@ -64,13 +109,44 @@ export interface BackgroundPreset {
 
 export interface StudioSettings {
   accentId: AccentId;
+  uiTheme: UiThemeId;
   glassFrost: number; // 0 - 100
   sidebarFrost: number; // 0 - 100
   cardFrost: number; // 0 - 100
+  backgroundCardColor: string; // "" = auto
+  backgroundCardDensity: number; // 0 - 100
+  cardColor: string; // "" = auto
+  cardDensity: number; // 0 - 100
+  buttonColor: string; // "" = auto
+  buttonDensity: number; // 0 - 100
+  iconColor: string; // "" = auto
+  iconDensity: number; // 0 - 100
+  textColor: string; // "" = auto
+  textDensity: number; // 0 - 100
+  surfaceContrast: "soft" | "balanced" | "crisp";
   backgroundImage: string;
+  backdropBrightness: number; // 70 - 120
+  backdropTone: "warm" | "natural" | "golden";
   reduceMotion: boolean;
+  highContrast: boolean;
+  enhancedFocus: boolean;
   sidebarMode: "open" | "dock";
   sidebarPosition: SidebarPosition;
+  floatingPosition: FloatingPosition;
+  gridGap: "compact" | "standard" | "relaxed";
+  containerWidth: "standard" | "wide" | "full";
+  bodyFont: "inter" | "system";
+  serifAccent: "instrument" | "georgia" | "sans";
+  baseFontSize: 13 | 14 | 15;
+  tabularNumbers: boolean;
+  cardRadius: 16 | 24 | 30;
+  borderVisibility: "subtle" | "standard" | "crisp";
+  cardElevation: "flat" | "soft" | "deep";
+  chartStyle: "striped" | "solid";
+  currency: "USD" | "EUR" | "GBP" | "INR";
+  dateFormat: "mdy" | "dmy" | "iso";
+  timeFormat: "12h" | "24h";
+  weekStart: "monday" | "sunday";
   profile: StudioProfile;
 }
 

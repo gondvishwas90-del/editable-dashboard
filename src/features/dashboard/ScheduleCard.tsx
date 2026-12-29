@@ -49,6 +49,7 @@ export function ScheduleCard() {
             <button
               key={`${day.dayLetter}-${day.dateNumber}`}
               type="button"
+              data-no-btn-override="true"
               onClick={() => setSelectedDay(day.dateNumber)}
               className={cn(
                 "flex cursor-pointer flex-col items-center justify-center rounded-[13px] py-1.5 transition-all",

@@ -5,7 +5,11 @@ import { LogOut, PanelLeftClose, RotateCcw, Settings } from "lucide-react";
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
 
-export function AccountMenuPopover() {
+interface AccountMenuPopoverProps {
+  alignRight?: boolean;
+}
+
+export function AccountMenuPopover({ alignRight = false }: AccountMenuPopoverProps) {
   const {
     settings,
     setActiveNav,
@@ -22,7 +26,11 @@ export function AccountMenuPopover() {
       ? "top-full right-0 mt-2.5"
       : settings.sidebarPosition === "right"
         ? "bottom-2 right-[calc(100%+10px)]"
-        : "bottom-2 left-[calc(100%+10px)]";
+        : settings.sidebarPosition === "floating"
+          ? alignRight
+            ? "bottom-2 right-[calc(100%+10px)]"
+            : "bottom-2 left-[calc(100%+10px)]"
+          : "bottom-2 left-[calc(100%+10px)]";
 
   return (
     <div

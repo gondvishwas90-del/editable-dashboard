@@ -6,6 +6,16 @@ import { useStudio } from "@/contexts/StudioContext";
 export function RoomBackdrop() {
   const { settings } = useStudio();
   const isDefaultLoft = settings.backgroundImage === "/images/room-backdrop.jpg";
+  const brightness = (settings.backdropBrightness / 100).toFixed(2);
+
+  const toneFilter =
+    settings.backdropTone === "natural"
+      ? `brightness(${brightness}) contrast(1.03) saturate(1.02)`
+      : settings.backdropTone === "golden"
+        ? `sepia(0.42) saturate(1.32) brightness(${brightness}) contrast(1.05)`
+        : isDefaultLoft
+          ? `sepia(0.32) saturate(1.24) brightness(${brightness}) contrast(1.05)`
+          : `sepia(0.14) saturate(1.12) brightness(${brightness}) contrast(1.04)`;
 
   return (
     <div
@@ -16,14 +26,10 @@ export function RoomBackdrop() {
       <img
         src={settings.backgroundImage || "/images/room-backdrop.jpg"}
         alt=""
-        className={`h-full w-full object-cover object-center transition-opacity duration-300 ${
+        className={`h-full w-full object-cover object-center transition-all duration-300 ${
           isDefaultLoft ? "scale-x-[-1]" : ""
         }`}
-        style={{
-          filter: isDefaultLoft
-            ? "sepia(0.32) saturate(1.24) brightness(0.91) contrast(1.05)"
-            : "brightness(0.92) contrast(1.04) saturate(1.06)",
-        }}
+        style={{ filter: toneFilter }}
       />
       {/* Warm architectural sunlight & shadow balance */}
       <div

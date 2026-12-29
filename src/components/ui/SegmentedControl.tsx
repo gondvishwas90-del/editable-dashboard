@@ -39,6 +39,7 @@ export function SegmentedControl<T extends string>({
             type="button"
             role="tab"
             aria-selected={active}
+            data-btn={active ? "primary" : undefined}
             onClick={() => onChange(opt.value)}
             className={cn(
               "cursor-pointer rounded-full font-medium transition-all",

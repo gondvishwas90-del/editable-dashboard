@@ -205,6 +205,7 @@ export function ProjectsAndTimerRow() {
           {/* Start/Stop CTA */}
           <button
             type="button"
+            data-btn="accent"
             onClick={toggleTimer}
             className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full py-2.5 text-[13.5px] font-semibold text-white shadow-sm transition-transform hover:scale-[1.01]"
             style={{ backgroundColor: "var(--accent)" }}

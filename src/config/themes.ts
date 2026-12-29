@@ -1,4 +1,10 @@
-import type { AccentId, AccentTheme, BackgroundPreset } from "@/types/dashboard";
+import type {
+  AccentId,
+  AccentTheme,
+  BackgroundPreset,
+  UiThemeId,
+  UiThemeOption,
+} from "@/types/dashboard";
 
 export const ACCENT_THEMES: Record<AccentId, AccentTheme> = {
   burgundy: {
@@ -104,3 +110,149 @@ export const BACKGROUND_PRESETS: BackgroundPreset[] = [
   { id: "concrete-lounge", label: "Concrete Lounge", url: "/images/media-featured.jpg" },
   { id: "shoji-wood", label: "Shoji Wood", url: "/images/room-warm.jpg" },
 ];
+
+export const UI_THEMES: UiThemeOption[] = [
+  {
+    id: "minimalism",
+    label: "Minimalism",
+    tagline: "Crisp flat editorial",
+    usesBlur: false,
+    previewBg: "#f5f5f3",
+    previewSidebar: "#ffffff",
+    previewCard: "#ffffff",
+    previewBorder: "1px solid rgba(22,20,18,0.1)",
+    previewShadow: "none",
+  },
+  {
+    id: "skeuomorphism",
+    label: "Skeuomorphism",
+    tagline: "Tactile leather & bevels",
+    usesBlur: false,
+    previewBg: "linear-gradient(180deg, #e7dfd2 0%, #d8cdbc 100%)",
+    previewSidebar: "linear-gradient(180deg, #3c2e25 0%, #261c16 100%)",
+    previewCard: "linear-gradient(180deg, #fdfbf7 0%, #eae1d3 100%)",
+    previewBorder: "1px solid #b5a793",
+    previewShadow: "inset 0 2px 1px #ffffff, 0 4px 10px rgba(45,30,15,0.22)",
+  },
+  {
+    id: "neumorphism",
+    label: "Neumorphism",
+    tagline: "Extruded cool soft clay",
+    usesBlur: false,
+    previewBg: "#e6ebf2",
+    previewSidebar: "#e6ebf2",
+    previewCard: "#e6ebf2",
+    previewBorder: "1px solid rgba(255,255,255,0.45)",
+    previewShadow: "-4px -4px 9px rgba(255,255,255,0.9), 4px 4px 10px rgba(163,177,198,0.65)",
+  },
+  {
+    id: "glassmorphism",
+    label: "Glassmorphism",
+    tagline: "Frosted spatial glass",
+    usesBlur: true,
+    previewBg: "linear-gradient(135deg, #c9a794 0%, #edd7c9 100%)",
+    previewSidebar: "rgba(116, 62, 48, 0.55)",
+    previewCard: "rgba(255, 246, 242, 0.62)",
+    previewBorder: "1px solid rgba(255,255,255,0.68)",
+    previewShadow: "0 8px 18px -10px rgba(45,28,18,0.35)",
+  },
+  {
+    id: "claymorphism",
+    label: "Claymorphism",
+    tagline: "Puffed 3D matte clay",
+    usesBlur: false,
+    previewBg: "#eee9f7",
+    previewSidebar: "#ffffff",
+    previewCard: "#ffffff",
+    previewBorder: "2px solid rgba(255,255,255,0.95)",
+    previewShadow: "inset 0 -5px 8px rgba(150,128,196,0.22), 0 8px 16px -6px rgba(110,88,158,0.28)",
+  },
+  {
+    id: "soft-ui",
+    label: "Soft UI",
+    tagline: "Warm airy comfort",
+    usesBlur: false,
+    previewBg: "#f6f1eb",
+    previewSidebar: "#fcf9f5",
+    previewCard: "#fffdfa",
+    previewBorder: "1px solid rgba(110,88,70,0.08)",
+    previewShadow: "0 8px 20px -8px rgba(90,70,54,0.14)",
+  },
+  {
+    id: "liquid-glass",
+    label: "Liquid Glass UI",
+    tagline: "Refractive specular rims",
+    usesBlur: true,
+    previewBg: "linear-gradient(135deg, #a7bfd6 0%, #e7d9cf 100%)",
+    previewSidebar: "rgba(255,255,255,0.28)",
+    previewCard: "rgba(255,255,255,0.34)",
+    previewBorder: "1.5px solid rgba(255,255,255,0.92)",
+    previewShadow: "inset 0 2px 3px rgba(255,255,255,0.9), 0 10px 22px -10px rgba(20,30,45,0.28)",
+  },
+  {
+    id: "aurora",
+    label: "Aurora UI",
+    tagline: "Luminous twilight mesh",
+    usesBlur: true,
+    isDark: true,
+    previewBg:
+      "radial-gradient(circle at 20% 20%, #27b880 0%, transparent 55%), radial-gradient(circle at 80% 30%, #7b55e8 0%, transparent 55%), #0f1324",
+    previewSidebar: "rgba(22, 27, 48, 0.72)",
+    previewCard: "rgba(26, 31, 56, 0.62)",
+    previewBorder: "1px solid rgba(168,195,255,0.24)",
+    previewShadow: "0 10px 22px -8px rgba(6,8,20,0.7)",
+  },
+  {
+    id: "gradient",
+    label: "Gradient UI",
+    tagline: "Vibrant studio blends",
+    usesBlur: true,
+    previewBg: "linear-gradient(135deg, #ffd6c9 0%, #f5c6e6 50%, #c9d8ff 100%)",
+    previewSidebar: "linear-gradient(160deg, #6a325c 0%, #3d2c6d 100%)",
+    previewCard: "linear-gradient(145deg, rgba(255,255,255,0.88), rgba(255,232,238,0.76))",
+    previewBorder: "1px solid rgba(255,255,255,0.75)",
+    previewShadow: "0 10px 22px -10px rgba(120,60,95,0.25)",
+  },
+  {
+    id: "bento-grid",
+    label: "Bento Grid UI",
+    tagline: "Modular architectural tiles",
+    usesBlur: false,
+    previewBg: "#ececeb",
+    previewSidebar: "#171716",
+    previewCard: "#ffffff",
+    previewBorder: "1px solid rgba(23,23,22,0.14)",
+    previewShadow: "0 1px 2px rgba(0,0,0,0.04)",
+  },
+  {
+    id: "liquid-ui",
+    label: "Liquid UI",
+    tagline: "Fluid glossy contours",
+    usesBlur: true,
+    previewBg:
+      "radial-gradient(circle at 18% 25%, #ffd8e8 0%, transparent 55%), radial-gradient(circle at 85% 75%, #c8f3ec 0%, transparent 55%), #eef2ff",
+    previewSidebar: "linear-gradient(165deg, rgba(46,42,88,0.78), rgba(74,48,96,0.72))",
+    previewCard: "linear-gradient(155deg, rgba(255,255,255,0.85), rgba(244,248,255,0.62))",
+    previewBorder: "1px solid rgba(255,255,255,0.9)",
+    previewShadow: "inset 0 3px 6px rgba(255,255,255,0.95), 0 12px 24px -12px rgba(55,65,120,0.25)",
+  },
+  {
+    id: "neomorphic-ui",
+    label: "Neomorphic UI",
+    tagline: "Warm tactile alabaster",
+    usesBlur: false,
+    previewBg: "#e9e0d6",
+    previewSidebar: "#e9e0d6",
+    previewCard: "#ece4db",
+    previewBorder: "1px solid rgba(255,250,245,0.5)",
+    previewShadow: "-4px -4px 9px rgba(255,252,247,0.92), 4px 4px 10px rgba(178,158,136,0.6)",
+  },
+];
+
+export const UI_THEME_MAP: Record<UiThemeId, UiThemeOption> = UI_THEMES.reduce(
+  (acc, item) => {
+    acc[item.id] = item;
+    return acc;
+  },
+  {} as Record<UiThemeId, UiThemeOption>
+);

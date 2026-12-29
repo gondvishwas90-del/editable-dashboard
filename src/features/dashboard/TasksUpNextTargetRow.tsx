@@ -161,6 +161,7 @@ export function TasksUpNextTargetRow() {
               <div className="flex shrink-0 items-center gap-1.5">
                 <button
                   type="button"
+                  data-btn="accent"
                   onClick={() =>
                     pushToast("Joining call", `${nextEvent.title} on Zoom`)
                   }
@@ -222,6 +223,7 @@ export function TasksUpNextTargetRow() {
 
           <button
             type="button"
+            data-btn="primary"
             onClick={() =>
               pushToast("Code XR Pro", "Plan comparison & checkout opened.")
             }

@@ -1,21 +1,39 @@
 "use client";
 
 import React from "react";
-import { Clock, Plus } from "lucide-react";
+import { Clock, Plus, RotateCcw } from "lucide-react";
 import { useStudio } from "@/contexts/StudioContext";
 
 export function PageHeader() {
-  const { activeNav, settings, unreadCount, pushToast, setActiveNav } = useStudio();
+  const {
+    activeNav,
+    settings,
+    unreadCount,
+    pushToast,
+    setActiveNav,
+    resetSettings,
+  } = useStudio();
 
   if (activeNav === "settings") {
     return (
-      <header className="mb-6">
-        <h1 className="text-[44px] font-semibold leading-[1.05] tracking-[-1.4px] text-[var(--ink)]">
-          Settings
-        </h1>
-        <p className="mt-1.5 text-[14px] text-[var(--muted)]">
-          Make the glass yours. Every change is live.
-        </p>
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-[44px] font-semibold leading-[1.05] tracking-[-1.4px] text-[var(--ink)]">
+            Settings
+          </h1>
+          <p className="mt-1.5 text-[14px] text-[var(--muted)]">
+            Make the glass yours. Every change is live.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={resetSettings}
+          className="glass-pill flex cursor-pointer items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-medium text-[var(--ink)] transition-colors hover:bg-white/75"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          <span>Reset all settings</span>
+        </button>
       </header>
     );
   }
@@ -42,6 +60,7 @@ export function PageHeader() {
           </button>
           <button
             type="button"
+            data-btn="primary"
             onClick={() => setActiveNav("settings")}
             className="cursor-pointer rounded-full bg-[var(--solid)] px-4 py-2 text-[13px] font-medium text-[var(--on-solid)] transition-opacity hover:opacity-90"
           >
@@ -52,14 +71,22 @@ export function PageHeader() {
     );
   }
 
+  const formattedDate =
+    settings.dateFormat === "dmy"
+      ? "Tuesday, 29/12/2026"
+      : settings.dateFormat === "iso"
+        ? "Tuesday, 2026-12-29"
+        : "Tuesday, December 29";
+
   return (
     <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
       <div>
         <h1 className="text-[44px] font-semibold leading-[1.05] tracking-[-1.4px] text-[var(--ink)]">
-          Good afternoon, {settings.profile.displayName || "Code XR"}
+          {settings.profile.greetingPrefix || "Good afternoon"},{" "}
+          {settings.profile.displayName || "Code XR"}
         </h1>
         <p className="mt-1.5 text-[13.5px] text-[var(--muted)]">
-          Tuesday, December 29 · {unreadCount} things need your attention
+          {formattedDate} · {unreadCount} things need your attention
         </p>
       </div>
 
@@ -77,6 +104,7 @@ export function PageHeader() {
 
         <button
           type="button"
+          data-btn="primary"
           onClick={() =>
             pushToast("Invite a member", "Team invite dialog ready to configure.")
           }

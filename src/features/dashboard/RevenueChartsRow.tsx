@@ -9,7 +9,7 @@ import type { RevenueTimeframe } from "@/types/dashboard";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 
 export function RevenueChartsRow() {
-  const { revenueTimeframe, setRevenueTimeframe, pushToast } = useStudio();
+  const { revenueTimeframe, setRevenueTimeframe, settings, pushToast } = useStudio();
   const [hoveredMonth, setHoveredMonth] = useState<string | null>(null);
   const [hoveredClientId, setHoveredClientId] = useState<string | null>(null);
 
@@ -84,6 +84,7 @@ export function RevenueChartsRow() {
 
             <button
               type="button"
+              data-btn="primary"
               onClick={() =>
                 pushToast("New invoice", "Invoice composer ready to open.")
               }
@@ -168,7 +169,10 @@ export function RevenueChartsRow() {
                     >
                       <div
                         className={cn(
-                          "profit-bar-stripes w-full rounded-[10px] transition-all",
+                          settings.chartStyle === "solid"
+                            ? "profit-bar-solid"
+                            : "profit-bar-stripes",
+                          "w-full rounded-[10px] transition-all",
                           highlightBar &&
                             "shadow-[0_0_24px_color-mix(in_srgb,var(--accent)_45%,transparent)]"
                         )}
