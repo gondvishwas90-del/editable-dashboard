@@ -16,7 +16,6 @@ import {
   RotateCcw,
   Search,
   SlidersVertical,
-  Sparkles,
   Type,
   User,
 } from "lucide-react";
@@ -24,13 +23,13 @@ import {
   ACCENT_ORDER,
   ACCENT_THEMES,
   BACKGROUND_PRESETS,
+  UI_THEMES,
 } from "@/config/themes";
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
 import type { SettingsCategoryId, SidebarPosition } from "@/types/dashboard";
 import { AvatarBadge } from "@/components/ui/AvatarBadge";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { ThemeGalleryCard } from "@/features/themes/ThemeGalleryCard";
 
 interface CategoryMeta {
   id: SettingsCategoryId;
@@ -38,6 +37,18 @@ interface CategoryMeta {
   description: string;
   keywords: string;
   icon: React.ComponentType<{ className?: string }>;
+}
+
+interface ColorDensityConfig {
+  id: string;
+  label: string;
+  subtitle: string;
+  color: string;
+  setColor: (hex: string) => void;
+  density: number;
+  setDensity: (val: number) => void;
+  defaultDensity: number;
+  swatches: string[];
 }
 
 const SETTINGS_CATEGORIES: CategoryMeta[] = [
@@ -51,16 +62,9 @@ const SETTINGS_CATEGORIES: CategoryMeta[] = [
   {
     id: "appearance",
     label: "Appearance",
-    description: "Accent colour, frost sliders & custom colours",
-    keywords: "appearance accent colour frost glass sidebar card density custom",
+    description: "UI design theme, accent colour & glass frost",
+    keywords: "appearance theme ui design accent colour frost glass sidebar card contrast",
     icon: Palette,
-  },
-  {
-    id: "theme",
-    label: "Theme",
-    description: "12 UI design systems & theme reset",
-    keywords: "theme minimalism skeuomorphism neumorphism glassmorphism claymorphism soft liquid glass aurora gradient bento neomorphic",
-    icon: Sparkles,
   },
   {
     id: "layout",
@@ -72,15 +76,15 @@ const SETTINGS_CATEGORIES: CategoryMeta[] = [
   {
     id: "typography",
     label: "Typography",
-    description: "Font family, display serif accent, scale & numeric style",
-    keywords: "typography font inter system serif size tabular numbers text",
+    description: "Font family, text size, tabular numbers & text colour",
+    keywords: "typography font inter system serif size tabular numbers text color colour density ink",
     icon: Type,
   },
   {
     id: "styling",
     label: "Component Styling",
-    description: "Card corner radius, borders, elevation & chart bars",
-    keywords: "component styling radius border shadow elevation chart striped solid",
+    description: "Radius, borders, elevation, chart bars & component colours",
+    keywords: "component styling radius border shadow elevation chart striped solid button color card color icon color background card density",
     icon: SlidersVertical,
   },
   {
@@ -137,6 +141,96 @@ function ToggleSwitch({
   );
 }
 
+function ColorDensityCard({ ctrl }: { ctrl: ColorDensityConfig }) {
+  const isCustomized = Boolean(ctrl.color) || ctrl.density !== ctrl.defaultDensity;
+  const activeColor = ctrl.color || "var(--accent)";
+
+  return (
+    <div className="glass-inset flex flex-col justify-between gap-3 rounded-[20px] p-4">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="text-[13px] font-semibold text-[var(--ink)]">
+              {ctrl.label}
+            </span>
+            <span className="rounded-full bg-black/8 px-2 py-0.5 text-[10px] font-medium uppercase text-[var(--muted)]">
+              {ctrl.color || "Auto"}
+            </span>
+          </div>
+          <div className="mt-0.5 text-[11px] text-[var(--muted)]">
+            {ctrl.subtitle}
+          </div>
+        </div>
+
+        {isCustomized && (
+          <button
+            type="button"
+            data-no-btn-override="true"
+            onClick={() => {
+              ctrl.setColor("");
+              ctrl.setDensity(ctrl.defaultDensity);
+            }}
+            className="cursor-pointer rounded-full bg-black/8 px-2 py-0.5 text-[10.5px] font-medium text-[var(--ink)] hover:bg-black/14"
+          >
+            Reset
+          </button>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        {ctrl.swatches.map((hex) => (
+          <button
+            key={hex}
+            type="button"
+            data-no-btn-override="true"
+            onClick={() => ctrl.setColor(hex)}
+            aria-label={`${ctrl.label} ${hex}`}
+            className={cn(
+              "h-5 w-5 cursor-pointer rounded-full border border-black/15 transition-transform hover:scale-110",
+              ctrl.color.toLowerCase() === hex.toLowerCase() &&
+                "ring-2 ring-[var(--accent)] ring-offset-1"
+            )}
+            style={{ backgroundColor: hex }}
+          />
+        ))}
+
+        <label className="relative flex h-5 cursor-pointer items-center gap-1 overflow-hidden rounded-full border border-[var(--line-2)] bg-white/85 px-2 text-[10.5px] font-medium text-[#161412]">
+          <Pipette className="pointer-events-none h-2.5 w-2.5" />
+          <span className="pointer-events-none">Pick</span>
+          <input
+            type="color"
+            value={ctrl.color || "#eb5f42"}
+            onChange={(e) => ctrl.setColor(e.target.value)}
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+            aria-label={`Custom ${ctrl.label}`}
+          />
+        </label>
+      </div>
+
+      <div>
+        <div className="mb-1 flex items-center justify-between text-[11px] text-[var(--muted)]">
+          <span>Density</span>
+          <span className="font-semibold tabular-nums text-[var(--ink)]">
+            {ctrl.density}%
+          </span>
+        </div>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          value={ctrl.density}
+          onChange={(e) => ctrl.setDensity(Number(e.target.value))}
+          aria-label={`${ctrl.label} density`}
+          className="frost-slider"
+          style={{
+            background: `linear-gradient(to right, ${activeColor} 0%, ${activeColor} ${ctrl.density}%, rgba(40,24,20,0.16) ${ctrl.density}%, rgba(40,24,20,0.16) 100%)`,
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
 export function SettingsView() {
   const {
     setActiveNav,
@@ -147,6 +241,7 @@ export function SettingsView() {
     resetSettings,
     resetAppearance,
     setAccentId,
+    setUiTheme,
     setGlassFrost,
     setSidebarFrost,
     setCardFrost,
@@ -207,7 +302,7 @@ export function SettingsView() {
     e.target.value = "";
   };
 
-  const colorControls = [
+  const componentColorControls: ColorDensityConfig[] = [
     {
       id: "background-card",
       label: "Background card color",
@@ -252,24 +347,24 @@ export function SettingsView() {
       defaultDensity: 100,
       swatches: ["#161412", "#eb5f42", "#27b880", "#3d84f5", "#8b62f5", "#ffffff"],
     },
-    {
-      id: "text",
-      label: "Text color",
-      subtitle: "Headings & body text ink",
-      color: settings.textColor,
-      setColor: setTextColor,
-      density: settings.textDensity,
-      setDensity: setTextDensity,
-      defaultDensity: 100,
-      swatches: ["#161412", "#2b303f", "#4a221b", "#1c382c", "#8b62f5", "#f4f7ff"],
-    },
   ];
+
+  const textColorControl: ColorDensityConfig = {
+    id: "text",
+    label: "Text color",
+    subtitle: "Headings, labels and body text ink across the workspace",
+    color: settings.textColor,
+    setColor: setTextColor,
+    density: settings.textDensity,
+    setDensity: setTextDensity,
+    defaultDensity: 100,
+    swatches: ["#161412", "#2b303f", "#4a221b", "#1c382c", "#8b62f5", "#f4f7ff"],
+  };
 
   return (
     <div className="intro-animate flex flex-col gap-5 lg:flex-row lg:items-start">
-      {/* Left Settings Navigation Rail (modeled after reference screenshot) */}
+      {/* Left Settings Navigation Rail */}
       <aside className="glass-card w-full shrink-0 p-4 lg:sticky lg:top-6 lg:w-[272px]">
-        {/* Top Back Button */}
         <button
           type="button"
           onClick={() => setActiveNav("dashboard")}
@@ -281,7 +376,6 @@ export function SettingsView() {
           </span>
         </button>
 
-        {/* Search Input: Find a setting... */}
         <div className="glass-inset mb-4 flex items-center gap-2.5 rounded-full px-3.5 py-2">
           <Search className="h-4 w-4 shrink-0 text-[var(--muted)]" />
           <input
@@ -294,7 +388,6 @@ export function SettingsView() {
           />
         </div>
 
-        {/* Category Pills */}
         <nav className="space-y-1" aria-label="Settings categories">
           {filteredCategories.map((cat) => {
             const Icon = cat.icon;
@@ -331,7 +424,6 @@ export function SettingsView() {
           )}
         </nav>
 
-        {/* Collapsible MORE Section */}
         <div className="mt-4 border-t border-[var(--line)] pt-3">
           <button
             type="button"
@@ -381,7 +473,6 @@ export function SettingsView() {
 
       {/* Right Settings Detail Stage */}
       <div className="min-w-0 flex-1 space-y-5">
-        {/* Category Header */}
         <header className="flex flex-wrap items-center justify-between gap-4 px-1">
           <div>
             <h1 className="text-[36px] font-semibold leading-[1.08] tracking-[-1.1px] text-[var(--ink)]">
@@ -392,16 +483,14 @@ export function SettingsView() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={resetSettings}
-              className="glass-pill flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-[12.5px] font-medium text-[var(--ink)] hover:bg-white/80"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>Reset all</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={resetSettings}
+            className="glass-pill flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-[12.5px] font-medium text-[var(--ink)] hover:bg-white/80"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span>Reset all</span>
+          </button>
         </header>
 
         {/* 1. PROFILE */}
@@ -489,7 +578,7 @@ export function SettingsView() {
           </section>
         )}
 
-        {/* 2. APPEARANCE */}
+        {/* 2. APPEARANCE (Clean: Accent colour, Frost sliders, Surface contrast, UI Design Theme) */}
         {activeSettingsCategory === "appearance" && (
           <div className="space-y-5">
             <section className="glass-card p-6">
@@ -500,7 +589,7 @@ export function SettingsView() {
                       Accent &amp; Frost
                     </h2>
                     <p className="text-[12px] text-[var(--muted)]">
-                      Tune brand colour, stage blur, sidebar blur &amp; card frost
+                      Brand accent colour and glass blur intensities
                     </p>
                   </div>
                   <button
@@ -599,8 +688,7 @@ export function SettingsView() {
                 </div>
               </div>
 
-              {/* Surface contrast */}
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--line)] py-5">
+              <div className="flex flex-wrap items-center justify-between gap-4 pt-5">
                 <div>
                   <div className="text-[14px] font-semibold text-[var(--ink)]">
                     Surface contrast
@@ -620,116 +708,102 @@ export function SettingsView() {
                   ]}
                 />
               </div>
+            </section>
 
-              {/* Custom Colours & Density */}
-              <div className="pt-6">
-                <div className="mb-4">
-                  <div className="text-[14px] font-semibold text-[var(--ink)]">
-                    Custom colours &amp; density
-                  </div>
-                  <div className="text-[12px] text-[var(--muted)]">
-                    Override Background card, Cards, Button, Icon and Text colours
-                  </div>
-                </div>
+            {/* 12 UI Design Themes */}
+            <section className="glass-card p-6">
+              <div className="mb-4">
+                <h2 className="text-[18px] font-semibold text-[var(--ink)]">
+                  UI Design Theme
+                </h2>
+                <p className="text-[12px] text-[var(--muted)]">
+                  Switch the visual design system across Dashboard and Settings
+                </p>
+              </div>
 
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                  {colorControls.map((ctrl) => {
-                    const isCustomized =
-                      Boolean(ctrl.color) || ctrl.density !== ctrl.defaultDensity;
-                    const activeColor = ctrl.color || "var(--accent)";
-                    return (
+              <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4">
+                {UI_THEMES.map((theme) => {
+                  const active = settings.uiTheme === theme.id;
+                  return (
+                    <button
+                      key={theme.id}
+                      type="button"
+                      data-no-btn-override="true"
+                      onClick={() => {
+                        setUiTheme(theme.id);
+                        pushToast("Theme applied", theme.label);
+                      }}
+                      className={cn(
+                        "glass-inset group relative flex cursor-pointer flex-col overflow-hidden rounded-[20px] p-2.5 text-left transition-transform hover:-translate-y-0.5",
+                        active &&
+                          "ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-transparent"
+                      )}
+                    >
                       <div
-                        key={ctrl.id}
-                        className="glass-inset flex flex-col justify-between gap-3 rounded-[20px] p-4"
+                        className="relative flex h-18 w-full gap-1.5 overflow-hidden rounded-[12px] p-2"
+                        style={{ background: theme.previewBg }}
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-[13px] font-semibold text-[var(--ink)]">
-                                {ctrl.label}
-                              </span>
-                              <span className="rounded-full bg-black/8 px-2 py-0.5 text-[10px] font-medium uppercase text-[var(--muted)]">
-                                {ctrl.color || "Auto"}
-                              </span>
-                            </div>
-                            <div className="mt-0.5 text-[11px] text-[var(--muted)]">
-                              {ctrl.subtitle}
-                            </div>
-                          </div>
-
-                          {isCustomized && (
-                            <button
-                              type="button"
-                              data-no-btn-override="true"
-                              onClick={() => {
-                                ctrl.setColor("");
-                                ctrl.setDensity(ctrl.defaultDensity);
-                              }}
-                              className="cursor-pointer rounded-full bg-black/8 px-2 py-0.5 text-[10.5px] font-medium text-[var(--ink)] hover:bg-black/14"
-                            >
-                              Reset
-                            </button>
-                          )}
+                        <div
+                          className="flex w-4.5 shrink-0 flex-col gap-1 rounded-[6px] p-1"
+                          style={{
+                            background: theme.previewSidebar,
+                            border: theme.previewBorder,
+                          }}
+                        >
+                          <span
+                            className="h-1.5 w-full rounded-full"
+                            style={{ backgroundColor: "var(--accent)" }}
+                          />
                         </div>
-
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {ctrl.swatches.map((hex) => (
-                            <button
-                              key={hex}
-                              type="button"
-                              data-no-btn-override="true"
-                              onClick={() => ctrl.setColor(hex)}
-                              className={cn(
-                                "h-5 w-5 cursor-pointer rounded-full border border-black/15 transition-transform hover:scale-110",
-                                ctrl.color.toLowerCase() === hex.toLowerCase() &&
-                                  "ring-2 ring-[var(--accent)] ring-offset-1"
-                              )}
-                              style={{ backgroundColor: hex }}
-                            />
-                          ))}
-
-                          <label className="relative flex h-5 cursor-pointer items-center gap-1 overflow-hidden rounded-full border border-[var(--line-2)] bg-white/85 px-2 text-[10.5px] font-medium text-[#161412]">
-                            <Pipette className="pointer-events-none h-2.5 w-2.5" />
-                            <span className="pointer-events-none">Pick</span>
-                            <input
-                              type="color"
-                              value={ctrl.color || "#eb5f42"}
-                              onChange={(e) => ctrl.setColor(e.target.value)}
-                              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                            />
-                          </label>
-                        </div>
-
-                        <div>
-                          <div className="mb-1 flex items-center justify-between text-[11px] text-[var(--muted)]">
-                            <span>Density</span>
-                            <span className="font-semibold tabular-nums text-[var(--ink)]">
-                              {ctrl.density}%
-                            </span>
-                          </div>
-                          <input
-                            type="range"
-                            min={0}
-                            max={100}
-                            value={ctrl.density}
-                            onChange={(e) => ctrl.setDensity(Number(e.target.value))}
-                            className="frost-slider"
+                        <div className="grid flex-1 grid-cols-2 gap-1">
+                          <div
+                            className="col-span-2 rounded-[6px]"
                             style={{
-                              background: `linear-gradient(to right, ${activeColor} 0%, ${activeColor} ${ctrl.density}%, rgba(40,24,20,0.16) ${ctrl.density}%, rgba(40,24,20,0.16) 100%)`,
+                              background: theme.previewCard,
+                              border: theme.previewBorder,
+                            }}
+                          />
+                          <div
+                            className="rounded-[6px]"
+                            style={{
+                              background: theme.previewCard,
+                              border: theme.previewBorder,
+                            }}
+                          />
+                          <div
+                            className="rounded-[6px]"
+                            style={{
+                              background: theme.previewCard,
+                              border: theme.previewBorder,
                             }}
                           />
                         </div>
+
+                        {active && (
+                          <span
+                            className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full text-white shadow"
+                            style={{ backgroundColor: "var(--accent)" }}
+                          >
+                            <Check className="h-3 w-3" />
+                          </span>
+                        )}
                       </div>
-                    );
-                  })}
-                </div>
+
+                      <div className="mt-2 px-1">
+                        <div className="truncate text-[13px] font-semibold text-[var(--ink)]">
+                          {theme.label}
+                        </div>
+                        <div className="truncate text-[11px] text-[var(--muted)]">
+                          {theme.tagline}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </section>
           </div>
         )}
-
-        {/* 2B. THEME (Separate Category) */}
-        {activeSettingsCategory === "theme" && <ThemeGalleryCard />}
 
         {/* 3. LAYOUT & NAVIGATION */}
         {activeSettingsCategory === "layout" && (
@@ -838,179 +912,212 @@ export function SettingsView() {
           </section>
         )}
 
-        {/* 4. TYPOGRAPHY */}
+        {/* 4. TYPOGRAPHY (Font, Serif Accent, Size, Tabular Numbers + Text Color & Density) */}
         {activeSettingsCategory === "typography" && (
-          <section className="glass-card divide-y divide-[var(--line)] p-6">
-            <div className="flex flex-wrap items-center justify-between gap-4 pb-5">
-              <div>
-                <div className="text-[14px] font-semibold text-[var(--ink)]">
-                  Interface font
+          <div className="space-y-5">
+            <section className="glass-card divide-y divide-[var(--line)] p-6">
+              <div className="flex flex-wrap items-center justify-between gap-4 pb-5">
+                <div>
+                  <div className="text-[14px] font-semibold text-[var(--ink)]">
+                    Interface font
+                  </div>
+                  <div className="mt-0.5 text-[12px] text-[var(--muted)]">
+                    Primary typeface used across cards, labels and tables
+                  </div>
                 </div>
-                <div className="mt-0.5 text-[12px] text-[var(--muted)]">
-                  Primary typeface used across cards, labels and tables
-                </div>
+                <SegmentedControl<"inter" | "system">
+                  size="sm"
+                  value={settings.bodyFont}
+                  onChange={(bodyFont) => updateSettings({ bodyFont })}
+                  options={[
+                    { value: "inter", label: "Inter" },
+                    { value: "system", label: "System UI" },
+                  ]}
+                />
               </div>
-              <SegmentedControl<"inter" | "system">
-                size="sm"
-                value={settings.bodyFont}
-                onChange={(bodyFont) => updateSettings({ bodyFont })}
-                options={[
-                  { value: "inter", label: "Inter" },
-                  { value: "system", label: "System UI" },
-                ]}
-              />
-            </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-4 py-5">
-              <div>
-                <div className="text-[14px] font-semibold text-[var(--ink)]">
-                  Hero serif accent
+              <div className="flex flex-wrap items-center justify-between gap-4 py-5">
+                <div>
+                  <div className="text-[14px] font-semibold text-[var(--ink)]">
+                    Hero serif accent
+                  </div>
+                  <div className="mt-0.5 text-[12px] text-[var(--muted)]">
+                    Italic display accent used in the hero headline
+                  </div>
                 </div>
-                <div className="mt-0.5 text-[12px] text-[var(--muted)]">
-                  Italic display accent used in the hero headline
-                </div>
+                <SegmentedControl<"instrument" | "georgia" | "sans">
+                  size="sm"
+                  value={settings.serifAccent}
+                  onChange={(serifAccent) => updateSettings({ serifAccent })}
+                  options={[
+                    { value: "instrument", label: "Instrument" },
+                    { value: "georgia", label: "Georgia" },
+                    { value: "sans", label: "Match Sans" },
+                  ]}
+                />
               </div>
-              <SegmentedControl<"instrument" | "georgia" | "sans">
-                size="sm"
-                value={settings.serifAccent}
-                onChange={(serifAccent) => updateSettings({ serifAccent })}
-                options={[
-                  { value: "instrument", label: "Instrument" },
-                  { value: "georgia", label: "Georgia" },
-                  { value: "sans", label: "Match Sans" },
-                ]}
-              />
-            </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-4 py-5">
-              <div>
-                <div className="text-[14px] font-semibold text-[var(--ink)]">
-                  Base text size
+              <div className="flex flex-wrap items-center justify-between gap-4 py-5">
+                <div>
+                  <div className="text-[14px] font-semibold text-[var(--ink)]">
+                    Base text size
+                  </div>
+                  <div className="mt-0.5 text-[12px] text-[var(--muted)]">
+                    Global UI text scale ({settings.baseFontSize}px)
+                  </div>
                 </div>
-                <div className="mt-0.5 text-[12px] text-[var(--muted)]">
-                  Global UI text scale ({settings.baseFontSize}px)
-                </div>
+                <SegmentedControl<"13" | "14" | "15">
+                  size="sm"
+                  value={String(settings.baseFontSize) as "13" | "14" | "15"}
+                  onChange={(v) =>
+                    updateSettings({ baseFontSize: Number(v) as 13 | 14 | 15 })
+                  }
+                  options={[
+                    { value: "13", label: "Compact (13px)" },
+                    { value: "14", label: "Default (14px)" },
+                    { value: "15", label: "Large (15px)" },
+                  ]}
+                />
               </div>
-              <SegmentedControl<"13" | "14" | "15">
-                size="sm"
-                value={String(settings.baseFontSize) as "13" | "14" | "15"}
-                onChange={(v) =>
-                  updateSettings({ baseFontSize: Number(v) as 13 | 14 | 15 })
-                }
-                options={[
-                  { value: "13", label: "Compact (13px)" },
-                  { value: "14", label: "Default (14px)" },
-                  { value: "15", label: "Large (15px)" },
-                ]}
-              />
-            </div>
 
-            <div className="flex items-center justify-between gap-4 pt-5">
-              <div>
-                <div className="text-[14px] font-semibold text-[var(--ink)]">
-                  Tabular numbers
+              <div className="flex items-center justify-between gap-4 pt-5">
+                <div>
+                  <div className="text-[14px] font-semibold text-[var(--ink)]">
+                    Tabular numbers
+                  </div>
+                  <div className="mt-0.5 text-[12px] text-[var(--muted)]">
+                    Align KPI counters, timer digits and revenue columns cleanly
+                  </div>
                 </div>
-                <div className="mt-0.5 text-[12px] text-[var(--muted)]">
-                  Align KPI counters, timer digits and revenue columns cleanly
-                </div>
+                <ToggleSwitch
+                  checked={settings.tabularNumbers}
+                  onChange={(tabularNumbers) => updateSettings({ tabularNumbers })}
+                  label="Tabular numbers"
+                />
               </div>
-              <ToggleSwitch
-                checked={settings.tabularNumbers}
-                onChange={(tabularNumbers) => updateSettings({ tabularNumbers })}
-                label="Tabular numbers"
-              />
-            </div>
-          </section>
+            </section>
+
+            <section className="glass-card p-6">
+              <div className="mb-4">
+                <h2 className="text-[18px] font-semibold text-[var(--ink)]">
+                  Text colour &amp; density
+                </h2>
+                <p className="text-[12px] text-[var(--muted)]">
+                  Customize global text ink and opacity across headings, labels and controls
+                </p>
+              </div>
+              <ColorDensityCard ctrl={textColorControl} />
+            </section>
+          </div>
         )}
 
-        {/* 5. COMPONENT STYLING */}
+        {/* 5. COMPONENT STYLING (Shape, Borders, Elevation, Chart + Component Colours & Density) */}
         {activeSettingsCategory === "styling" && (
-          <section className="glass-card divide-y divide-[var(--line)] p-6">
-            <div className="flex flex-wrap items-center justify-between gap-4 pb-5">
-              <div>
-                <div className="text-[14px] font-semibold text-[var(--ink)]">
-                  Card corner radius
+          <div className="space-y-5">
+            <section className="glass-card divide-y divide-[var(--line)] p-6">
+              <div className="flex flex-wrap items-center justify-between gap-4 pb-5">
+                <div>
+                  <div className="text-[14px] font-semibold text-[var(--ink)]">
+                    Card corner radius
+                  </div>
+                  <div className="mt-0.5 text-[12px] text-[var(--muted)]">
+                    Roundness of dashboard bento cards ({settings.cardRadius}px)
+                  </div>
                 </div>
-                <div className="mt-0.5 text-[12px] text-[var(--muted)]">
-                  Roundness of dashboard bento cards ({settings.cardRadius}px)
-                </div>
+                <SegmentedControl<"16" | "24" | "30">
+                  size="sm"
+                  value={String(settings.cardRadius) as "16" | "24" | "30"}
+                  onChange={(v) =>
+                    updateSettings({ cardRadius: Number(v) as 16 | 24 | 30 })
+                  }
+                  options={[
+                    { value: "16", label: "Sharp (16px)" },
+                    { value: "24", label: "Soft (24px)" },
+                    { value: "30", label: "Studio (30px)" },
+                  ]}
+                />
               </div>
-              <SegmentedControl<"16" | "24" | "30">
-                size="sm"
-                value={String(settings.cardRadius) as "16" | "24" | "30"}
-                onChange={(v) =>
-                  updateSettings({ cardRadius: Number(v) as 16 | 24 | 30 })
-                }
-                options={[
-                  { value: "16", label: "Sharp (16px)" },
-                  { value: "24", label: "Soft (24px)" },
-                  { value: "30", label: "Studio (30px)" },
-                ]}
-              />
-            </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-4 py-5">
-              <div>
-                <div className="text-[14px] font-semibold text-[var(--ink)]">
-                  Border visibility
+              <div className="flex flex-wrap items-center justify-between gap-4 py-5">
+                <div>
+                  <div className="text-[14px] font-semibold text-[var(--ink)]">
+                    Border visibility
+                  </div>
+                  <div className="mt-0.5 text-[12px] text-[var(--muted)]">
+                    Specular edge highlight intensity on cards
+                  </div>
                 </div>
-                <div className="mt-0.5 text-[12px] text-[var(--muted)]">
-                  Specular edge highlight intensity on cards
-                </div>
+                <SegmentedControl<"subtle" | "standard" | "crisp">
+                  size="sm"
+                  value={settings.borderVisibility}
+                  onChange={(borderVisibility) => updateSettings({ borderVisibility })}
+                  options={[
+                    { value: "subtle", label: "Subtle" },
+                    { value: "standard", label: "Standard" },
+                    { value: "crisp", label: "Crisp" },
+                  ]}
+                />
               </div>
-              <SegmentedControl<"subtle" | "standard" | "crisp">
-                size="sm"
-                value={settings.borderVisibility}
-                onChange={(borderVisibility) => updateSettings({ borderVisibility })}
-                options={[
-                  { value: "subtle", label: "Subtle" },
-                  { value: "standard", label: "Standard" },
-                  { value: "crisp", label: "Crisp" },
-                ]}
-              />
-            </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-4 py-5">
-              <div>
-                <div className="text-[14px] font-semibold text-[var(--ink)]">
-                  Card elevation
+              <div className="flex flex-wrap items-center justify-between gap-4 py-5">
+                <div>
+                  <div className="text-[14px] font-semibold text-[var(--ink)]">
+                    Card elevation
+                  </div>
+                  <div className="mt-0.5 text-[12px] text-[var(--muted)]">
+                    Depth shadow behind floating cards
+                  </div>
                 </div>
-                <div className="mt-0.5 text-[12px] text-[var(--muted)]">
-                  Depth shadow behind floating cards
-                </div>
+                <SegmentedControl<"flat" | "soft" | "deep">
+                  size="sm"
+                  value={settings.cardElevation}
+                  onChange={(cardElevation) => updateSettings({ cardElevation })}
+                  options={[
+                    { value: "flat", label: "Flat" },
+                    { value: "soft", label: "Soft" },
+                    { value: "deep", label: "Deep" },
+                  ]}
+                />
               </div>
-              <SegmentedControl<"flat" | "soft" | "deep">
-                size="sm"
-                value={settings.cardElevation}
-                onChange={(cardElevation) => updateSettings({ cardElevation })}
-                options={[
-                  { value: "flat", label: "Flat" },
-                  { value: "soft", label: "Soft" },
-                  { value: "deep", label: "Deep" },
-                ]}
-              />
-            </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-4 pt-5">
-              <div>
-                <div className="text-[14px] font-semibold text-[var(--ink)]">
-                  Revenue bar style
+              <div className="flex flex-wrap items-center justify-between gap-4 pt-5">
+                <div>
+                  <div className="text-[14px] font-semibold text-[var(--ink)]">
+                    Revenue bar style
+                  </div>
+                  <div className="mt-0.5 text-[12px] text-[var(--muted)]">
+                    Diagonal striped or solid profit bars on the Revenue chart
+                  </div>
                 </div>
-                <div className="mt-0.5 text-[12px] text-[var(--muted)]">
-                  Diagonal striped or solid profit bars on the Revenue chart
-                </div>
+                <SegmentedControl<"striped" | "solid">
+                  size="sm"
+                  value={settings.chartStyle}
+                  onChange={(chartStyle) => updateSettings({ chartStyle })}
+                  options={[
+                    { value: "striped", label: "Striped" },
+                    { value: "solid", label: "Solid" },
+                  ]}
+                />
               </div>
-              <SegmentedControl<"striped" | "solid">
-                size="sm"
-                value={settings.chartStyle}
-                onChange={(chartStyle) => updateSettings({ chartStyle })}
-                options={[
-                  { value: "striped", label: "Striped" },
-                  { value: "solid", label: "Solid" },
-                ]}
-              />
-            </div>
-          </section>
+            </section>
+
+            <section className="glass-card p-6">
+              <div className="mb-4">
+                <h2 className="text-[18px] font-semibold text-[var(--ink)]">
+                  Component colours &amp; density
+                </h2>
+                <p className="text-[12px] text-[var(--muted)]">
+                  Customize Background card, Cards, Button and Icon colours with live density sliders
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {componentColorControls.map((ctrl) => (
+                  <ColorDensityCard key={ctrl.id} ctrl={ctrl} />
+                ))}
+              </div>
+            </section>
+          </div>
         )}
 
         {/* 6. BACKGROUND */}
