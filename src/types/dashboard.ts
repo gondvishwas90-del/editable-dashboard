@@ -9,6 +9,7 @@ export type NavItemId =
   | "inbox"
   | "media"
   | "activity"
+  | "themes"
   | "settings";
 
 export interface NavItem {
@@ -93,6 +94,8 @@ export interface FloatingPosition {
 export type SettingsCategoryId =
   | "profile"
   | "appearance"
+  | "theme"
+  | "widgets"
   | "layout"
   | "typography"
   | "styling"
@@ -100,6 +103,25 @@ export type SettingsCategoryId =
   | "accessibility"
   | "regional"
   | "more";
+
+export interface WidgetDockApp {
+  id: NavItemId;
+  label: string;
+  gradient: string;
+  badge?: number;
+  lightSurface?: boolean;
+}
+
+export interface WidgetDockSettings {
+  visible: boolean;
+  collapsed: boolean;
+  displayMode: "icons" | "icons-names";
+  showLiveWidget: boolean;
+  color: string; // "" = auto
+  density: number; // 0 - 100
+  apps: NavItemId[];
+  position: FloatingPosition;
+}
 
 export interface BackgroundPreset {
   id: string;
@@ -133,6 +155,7 @@ export interface StudioSettings {
   sidebarMode: "open" | "dock";
   sidebarPosition: SidebarPosition;
   floatingPosition: FloatingPosition;
+  widgetDock: WidgetDockSettings;
   gridGap: "compact" | "standard" | "relaxed";
   containerWidth: "standard" | "wide" | "full";
   bodyFont: "inter" | "system";

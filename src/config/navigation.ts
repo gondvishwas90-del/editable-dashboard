@@ -29,6 +29,7 @@ export const SIDEBAR_SECTIONS: NavSection[] = [
     items: [
       { id: "media", label: "Media" },
       { id: "activity", label: "Activity" },
+      { id: "themes", label: "Themes" },
       { id: "settings", label: "Settings" },
     ],
   },

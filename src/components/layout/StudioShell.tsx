@@ -10,6 +10,7 @@ import { PageHeader } from "./PageHeader";
 import { RoomBackdrop } from "./RoomBackdrop";
 import { Sidebar } from "./Sidebar";
 import { ToastContainer } from "./ToastContainer";
+import { WidgetDock } from "./WidgetDock";
 
 export function StudioShell({ children }: { children: React.ReactNode }) {
   const {
@@ -82,7 +83,12 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
           : "flex-row items-start";
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-clip px-4 py-4 md:px-10 md:py-6">
+    <div
+      className={cn(
+        "relative min-h-screen w-full overflow-x-clip px-4 py-4 md:px-10 md:py-6",
+        settings.widgetDock.visible && !settings.widgetDock.collapsed && "pb-28 md:pb-28"
+      )}
+    >
       <RoomBackdrop />
 
       <div className={cn("relative z-10 mx-auto flex gap-5", maxWidthClass, layoutDirection)}>
@@ -100,6 +106,7 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <CommandPalette />
+      <WidgetDock />
       <ToastContainer />
     </div>
   );

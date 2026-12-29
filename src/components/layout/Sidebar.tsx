@@ -14,6 +14,7 @@ import {
   Home,
   Inbox,
   MoreHorizontal,
+  Palette,
   ReceiptText,
   Settings,
   Users,
@@ -40,6 +41,7 @@ const NAV_ICONS: Record<NavItemId, React.ComponentType<{ className?: string }>> 
   inbox: Inbox,
   media: Video,
   activity: Activity,
+  themes: Palette,
   settings: Settings,
 };
 

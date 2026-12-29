@@ -12,7 +12,42 @@ export function PageHeader() {
     pushToast,
     setActiveNav,
     resetSettings,
+    resetTheme,
   } = useStudio();
+
+  if (activeNav === "themes") {
+    return (
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-[44px] font-semibold leading-[1.05] tracking-[-1.4px] text-[var(--ink)]">
+            Themes
+          </h1>
+          <p className="mt-1.5 text-[14px] text-[var(--muted)]">
+            Choose a UI design system, accent colour, or studio environment.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={resetTheme}
+            className="glass-pill flex cursor-pointer items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-medium text-[var(--ink)] transition-colors hover:bg-white/75"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span>Reset theme</span>
+          </button>
+          <button
+            type="button"
+            data-btn="primary"
+            onClick={() => setActiveNav("settings")}
+            className="cursor-pointer rounded-full bg-[var(--solid)] px-4 py-2.5 text-[13px] font-medium text-[var(--on-solid)] transition-opacity hover:opacity-90"
+          >
+            Open Settings
+          </button>
+        </div>
+      </header>
+    );
+  }
 
   if (activeNav === "settings") {
     return (

@@ -30,6 +30,7 @@ import type {
   TimeLogEntry,
   ToastMessage,
   UiThemeId,
+  WidgetDockSettings,
 } from "@/types/dashboard";
 import { formatCompactDuration } from "@/utils/formatters";
 
@@ -63,6 +64,10 @@ interface StudioContextValue {
   setSidebarMode: (mode: "open" | "dock") => void;
   setSidebarPosition: (position: SidebarPosition) => void;
   setFloatingPosition: (pos: FloatingPosition) => void;
+  updateWidgetDock: (patch: Partial<WidgetDockSettings>) => void;
+  addWidgetApp: (id: NavItemId) => void;
+  removeWidgetApp: (id: NavItemId) => void;
+  resetWidgetDock: () => void;
   toggleSidebarMode: () => void;
   updateProfile: (patch: Partial<StudioSettings["profile"]>) => void;
   introKey: number;
@@ -141,6 +146,16 @@ export const DEFAULT_SETTINGS: StudioSettings = {
   sidebarMode: "open",
   sidebarPosition: "left",
   floatingPosition: { x: 24, y: -1 },
+  widgetDock: {
+    visible: true,
+    collapsed: false,
+    displayMode: "icons",
+    showLiveWidget: true,
+    color: "",
+    density: 82,
+    apps: ["dashboard", "inbox", "schedule", "projects", "analytics", "invoices", "team"],
+    position: { x: -1, y: -1 },
+  },
   gridGap: "standard",
   containerWidth: "standard",
   bodyFont: "inter",
@@ -188,6 +203,11 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
           setSettings((prev) => ({
             ...prev,
             ...parsed,
+            widgetDock: {
+              ...prev.widgetDock,
+              ...(parsed.widgetDock ?? {}),
+              collapsed: false,
+            },
             profile: {
               ...prev.profile,
               ...(parsed.profile ?? {}),
@@ -395,6 +415,44 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   const setFloatingPosition = useCallback((floatingPosition: FloatingPosition) => {
     setSettings((prev) => ({ ...prev, floatingPosition }));
   }, []);
+
+  const updateWidgetDock = useCallback((patch: Partial<WidgetDockSettings>) => {
+    setSettings((prev) => ({
+      ...prev,
+      widgetDock: { ...prev.widgetDock, ...patch },
+    }));
+  }, []);
+
+  const addWidgetApp = useCallback((id: NavItemId) => {
+    setSettings((prev) => {
+      if (prev.widgetDock.apps.includes(id)) return prev;
+      return {
+        ...prev,
+        widgetDock: {
+          ...prev.widgetDock,
+          apps: [...prev.widgetDock.apps, id],
+        },
+      };
+    });
+  }, []);
+
+  const removeWidgetApp = useCallback((id: NavItemId) => {
+    setSettings((prev) => ({
+      ...prev,
+      widgetDock: {
+        ...prev.widgetDock,
+        apps: prev.widgetDock.apps.filter((appId) => appId !== id),
+      },
+    }));
+  }, []);
+
+  const resetWidgetDock = useCallback(() => {
+    setSettings((prev) => ({
+      ...prev,
+      widgetDock: DEFAULT_SETTINGS.widgetDock,
+    }));
+    pushToast("Widgets reset", "Widget dock apps, colour and shape restored.");
+  }, [pushToast]);
 
   const toggleSidebarMode = useCallback(() => {
     setSettings((prev) => ({
@@ -685,6 +743,10 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       setSidebarMode,
       setSidebarPosition,
       setFloatingPosition,
+      updateWidgetDock,
+      addWidgetApp,
+      removeWidgetApp,
+      resetWidgetDock,
       toggleSidebarMode,
       updateProfile,
       introKey,
@@ -749,6 +811,10 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       setSidebarMode,
       setSidebarPosition,
       setFloatingPosition,
+      updateWidgetDock,
+      addWidgetApp,
+      removeWidgetApp,
+      resetWidgetDock,
       toggleSidebarMode,
       updateProfile,
       introKey,

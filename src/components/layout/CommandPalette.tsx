@@ -9,6 +9,7 @@ import {
   FolderKanban,
   Home,
   Inbox,
+  Palette,
   ReceiptText,
   Settings,
   Users,
@@ -30,6 +31,7 @@ const ICONS: Record<NavItemId, React.ComponentType<{ className?: string }>> = {
   inbox: Inbox,
   media: Video,
   activity: Activity,
+  themes: Palette,
   settings: Settings,
 };
 

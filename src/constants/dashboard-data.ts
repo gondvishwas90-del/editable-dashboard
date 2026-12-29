@@ -19,6 +19,7 @@ import type {
   TeamAvatar,
   TeamMember,
   TimeLogEntry,
+  WidgetDockApp,
 } from "@/types/dashboard";
 
 export const TEAM_AVATARS: Record<string, TeamAvatar> = {
@@ -740,5 +741,71 @@ export const TOP_PERFORMERS: PerformerItem[] = [
     roleSummary: "Customer success · 9.2h t...",
     tasks: 4,
     avatarId: "ava",
+  },
+];
+
+export const WIDGET_APP_CATALOG: WidgetDockApp[] = [
+  {
+    id: "dashboard",
+    label: "Dashboard",
+    gradient: "linear-gradient(145deg, #4b9aff 0%, #2468e8 100%)",
+  },
+  {
+    id: "inbox",
+    label: "Inbox",
+    gradient: "linear-gradient(145deg, #62a7ff 0%, #2e78f6 100%)",
+    badge: 3,
+  },
+  {
+    id: "schedule",
+    label: "Schedule",
+    gradient: "linear-gradient(145deg, #ffffff 0%, #f1ebe6 100%)",
+    lightSurface: true,
+  },
+  {
+    id: "projects",
+    label: "Projects",
+    gradient: "linear-gradient(145deg, #ffb443 0%, #f0891b 100%)",
+    badge: 6,
+  },
+  {
+    id: "analytics",
+    label: "Analytics",
+    gradient: "linear-gradient(145deg, #ff56a1 0%, #d92678 100%)",
+  },
+  {
+    id: "invoices",
+    label: "Invoices",
+    gradient: "linear-gradient(145deg, #4cd98d 0%, #1ea362 100%)",
+  },
+  {
+    id: "team",
+    label: "Team",
+    gradient: "linear-gradient(145deg, #a78bfa 0%, #7354e6 100%)",
+  },
+  {
+    id: "clients",
+    label: "Clients",
+    gradient: "linear-gradient(145deg, #f68366 0%, #d94c31 100%)",
+  },
+  {
+    id: "media",
+    label: "Media",
+    gradient: "linear-gradient(145deg, #56d4e0 0%, #2298a8 100%)",
+  },
+  {
+    id: "activity",
+    label: "Activity",
+    gradient: "linear-gradient(145deg, #f472b6 0%, #be2972 100%)",
+  },
+  {
+    id: "themes",
+    label: "Themes",
+    gradient: "linear-gradient(145deg, #c084fc 0%, #7c3aed 100%)",
+  },
+  {
+    id: "settings",
+    label: "Settings",
+    gradient: "linear-gradient(145deg, #4b5563 0%, #1f242c 100%)",
   },
 ];

@@ -10,26 +10,31 @@ import {
   Globe,
   Image as ImageIcon,
   ImagePlus,
+  Layers,
   LayoutGrid,
   Palette,
   Pipette,
+  Plus,
   RotateCcw,
   Search,
   SlidersVertical,
+  Sparkles,
   Type,
   User,
+  X,
 } from "lucide-react";
 import {
   ACCENT_ORDER,
   ACCENT_THEMES,
   BACKGROUND_PRESETS,
-  UI_THEMES,
 } from "@/config/themes";
+import { WIDGET_APP_CATALOG } from "@/constants/dashboard-data";
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
 import type { SettingsCategoryId, SidebarPosition } from "@/types/dashboard";
 import { AvatarBadge } from "@/components/ui/AvatarBadge";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { ThemeGalleryCard } from "@/features/themes/ThemeGalleryCard";
 
 interface CategoryMeta {
   id: SettingsCategoryId;
@@ -62,9 +67,23 @@ const SETTINGS_CATEGORIES: CategoryMeta[] = [
   {
     id: "appearance",
     label: "Appearance",
-    description: "UI design theme, glass frost & surface contrast",
-    keywords: "appearance theme ui design frost glass sidebar card contrast",
+    description: "Accent colour, glass frost & surface contrast",
+    keywords: "appearance frost glass sidebar card contrast accent colour",
     icon: Palette,
+  },
+  {
+    id: "theme",
+    label: "Theme",
+    description: "12 UI design systems & reset",
+    keywords: "theme minimalism skeuomorphism neumorphism glassmorphism claymorphism soft liquid glass aurora gradient bento neomorphic",
+    icon: Sparkles,
+  },
+  {
+    id: "widgets",
+    label: "Widgets",
+    description: "Floating app dock, apps, colour & circle shape",
+    keywords: "widgets dock bar hide show add remove apps color density circle rounded collapse expand icons names",
+    icon: Layers,
   },
   {
     id: "layout",
@@ -241,7 +260,6 @@ export function SettingsView() {
     resetSettings,
     resetAppearance,
     setAccentId,
-    setUiTheme,
     setGlassFrost,
     setSidebarFrost,
     setCardFrost,
@@ -259,6 +277,10 @@ export function SettingsView() {
     setReduceMotion,
     setSidebarMode,
     setSidebarPosition,
+    updateWidgetDock,
+    addWidgetApp,
+    removeWidgetApp,
+    resetWidgetDock,
     updateProfile,
     replayIntro,
     pushToast,
@@ -684,97 +706,268 @@ export function SettingsView() {
                 />
               </div>
             </section>
+          </div>
+        )}
 
-            {/* 12 UI Design Themes */}
-            <section className="glass-card p-6">
-              <div className="mb-4">
-                <h2 className="text-[18px] font-semibold text-[var(--ink)]">
-                  UI Design Theme
-                </h2>
-                <p className="text-[12px] text-[var(--muted)]">
-                  Switch the visual design system across Dashboard and Settings
-                </p>
+        {/* 2B. THEME (Separate Category) */}
+        {activeSettingsCategory === "theme" && <ThemeGalleryCard />}
+
+        {/* 2C. WIDGETS (Dedicated Widget Dock Setup) */}
+        {activeSettingsCategory === "widgets" && (
+          <div className="space-y-5">
+            <section className="glass-card divide-y divide-[var(--line)] p-6">
+              <div className="flex flex-wrap items-center justify-between gap-4 pb-5">
+                <div>
+                  <h2 className="text-[18px] font-semibold text-[var(--ink)]">
+                    Widget Dock
+                  </h2>
+                  <p className="mt-0.5 text-[12px] text-[var(--muted)]">
+                    Show, hide, collapse to a circle, or expand into a rounded dock bar
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={resetWidgetDock}
+                  className="glass-pill flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium text-[var(--ink)] hover:bg-white"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span>Reset widgets</span>
+                </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4">
-                {UI_THEMES.map((theme) => {
-                  const active = settings.uiTheme === theme.id;
-                  return (
+              <div className="flex items-center justify-between gap-4 py-5">
+                <div>
+                  <div className="text-[14px] font-semibold text-[var(--ink)]">
+                    Show widget dock
+                  </div>
+                  <div className="mt-0.5 text-[12px] text-[var(--muted)]">
+                    Hide or display the floating bottom studio dock
+                  </div>
+                </div>
+                <ToggleSwitch
+                  checked={settings.widgetDock.visible}
+                  onChange={(visible) => updateWidgetDock({ visible })}
+                  label="Show widget dock"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-4 py-5">
+                <div>
+                  <div className="text-[14px] font-semibold text-[var(--ink)]">
+                    Dock shape
+                  </div>
+                  <div className="mt-0.5 text-[12px] text-[var(--muted)]">
+                    Collapse into a circle button or expand into a rounded-corner bar
+                  </div>
+                </div>
+                <SegmentedControl<"expanded" | "circle">
+                  value={settings.widgetDock.collapsed ? "circle" : "expanded"}
+                  onChange={(val) =>
+                    updateWidgetDock({ collapsed: val === "circle" })
+                  }
+                  options={[
+                    { value: "expanded", label: "Expanded" },
+                    { value: "circle", label: "Circle" },
+                  ]}
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-4 py-5">
+                <div>
+                  <div className="text-[14px] font-semibold text-[var(--ink)]">
+                    App labels
+                  </div>
+                  <div className="mt-0.5 text-[12px] text-[var(--muted)]">
+                    Show icons only, or icons with app names underneath
+                  </div>
+                </div>
+                <SegmentedControl<"icons" | "icons-names">
+                  value={settings.widgetDock.displayMode}
+                  onChange={(displayMode) => updateWidgetDock({ displayMode })}
+                  options={[
+                    { value: "icons", label: "Icons" },
+                    { value: "icons-names", label: "Icons and names" },
+                  ]}
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-4 pt-5">
+                <div>
+                  <div className="text-[14px] font-semibold text-[var(--ink)]">
+                    Live timer &amp; call widget
+                  </div>
+                  <div className="mt-0.5 text-[12px] text-[var(--muted)]">
+                    Include the interactive timer and next meeting pill inside the dock
+                  </div>
+                </div>
+                <ToggleSwitch
+                  checked={settings.widgetDock.showLiveWidget}
+                  onChange={(showLiveWidget) => updateWidgetDock({ showLiveWidget })}
+                  label="Live timer and call widget"
+                />
+              </div>
+            </section>
+
+            <section className="glass-card p-6">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--line)] pb-5">
+                <div>
+                  <h2 className="text-[18px] font-semibold text-[var(--ink)]">
+                    Dock colour &amp; density
+                  </h2>
+                  <p className="mt-0.5 text-[12px] text-[var(--muted)]">
+                    Customize the widget dock background colour and opacity ({settings.widgetDock.color || "Auto"})
+                  </p>
+                </div>
+
+                {(settings.widgetDock.color || settings.widgetDock.density !== 82) && (
+                  <button
+                    type="button"
+                    data-no-btn-override="true"
+                    onClick={() => updateWidgetDock({ color: "", density: 82 })}
+                    className="cursor-pointer rounded-full bg-black/8 px-3 py-1 text-[11.5px] font-medium text-[var(--ink)] hover:bg-black/14"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+
+              <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                {["#3d3026", "#171513", "#66122b", "#203d6e", "#1c543e", "#ffffff"].map(
+                  (hex) => (
                     <button
-                      key={theme.id}
+                      key={hex}
                       type="button"
                       data-no-btn-override="true"
-                      onClick={() => {
-                        setUiTheme(theme.id);
-                        pushToast("Theme applied", theme.label);
-                      }}
+                      onClick={() => updateWidgetDock({ color: hex })}
+                      aria-label={`Dock color ${hex}`}
                       className={cn(
-                        "glass-inset group relative flex cursor-pointer flex-col overflow-hidden rounded-[20px] p-2.5 text-left transition-transform hover:-translate-y-0.5",
-                        active &&
+                        "h-7 w-7 cursor-pointer rounded-full border border-black/15 transition-transform hover:scale-110",
+                        settings.widgetDock.color.toLowerCase() === hex.toLowerCase() &&
                           "ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-transparent"
                       )}
-                    >
+                      style={{ backgroundColor: hex }}
+                    />
+                  )
+                )}
+
+                <label className="relative flex h-7 cursor-pointer items-center gap-1.5 overflow-hidden rounded-full border border-[var(--line-2)] bg-white/85 px-3 text-[11.5px] font-medium text-[#161412]">
+                  <Pipette className="pointer-events-none h-3 w-3" />
+                  <span className="pointer-events-none">Pick</span>
+                  <input
+                    type="color"
+                    value={settings.widgetDock.color || "#3d3026"}
+                    onChange={(e) => updateWidgetDock({ color: e.target.value })}
+                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                    aria-label="Custom widget dock color"
+                  />
+                </label>
+              </div>
+
+              <div className="mt-5">
+                <div className="mb-1.5 flex items-center justify-between text-[12px] text-[var(--muted)]">
+                  <span>Dock density</span>
+                  <span className="font-semibold tabular-nums text-[var(--ink)]">
+                    {settings.widgetDock.density}%
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={15}
+                  max={100}
+                  value={settings.widgetDock.density}
+                  onChange={(e) =>
+                    updateWidgetDock({ density: Number(e.target.value) })
+                  }
+                  aria-label="Widget dock density"
+                  className="frost-slider"
+                  style={{
+                    background: `linear-gradient(to right, ${
+                      settings.widgetDock.color || "var(--accent)"
+                    } 0%, ${settings.widgetDock.color || "var(--accent)"} ${
+                      settings.widgetDock.density
+                    }%, rgba(40,24,20,0.16) ${settings.widgetDock.density}%, rgba(40,24,20,0.16) 100%)`,
+                  }}
+                />
+              </div>
+            </section>
+
+            <section className="glass-card p-6">
+              <h2 className="text-[18px] font-semibold text-[var(--ink)]">
+                Add or remove dock apps
+              </h2>
+              <p className="mt-0.5 text-[12px] text-[var(--muted)]">
+                Choose which workspace apps appear inside the floating Widget Dock
+              </p>
+
+              <div className="mt-4">
+                <div className="mb-2 text-[11.5px] font-semibold uppercase tracking-wider text-[var(--faint)]">
+                  In dock ({settings.widgetDock.apps.length})
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {settings.widgetDock.apps.map((appId) => {
+                    const app = WIDGET_APP_CATALOG.find((a) => a.id === appId);
+                    if (!app) return null;
+                    return (
                       <div
-                        className="relative flex h-18 w-full gap-1.5 overflow-hidden rounded-[12px] p-2"
-                        style={{ background: theme.previewBg }}
+                        key={app.id}
+                        className="glass-inset flex items-center gap-2 rounded-full py-1.5 pr-2 pl-2.5 text-[12.5px] font-medium text-[var(--ink)]"
                       >
-                        <div
-                          className="flex w-4.5 shrink-0 flex-col gap-1 rounded-[6px] p-1"
-                          style={{
-                            background: theme.previewSidebar,
-                            border: theme.previewBorder,
-                          }}
+                        <span
+                          className="h-3 w-3 rounded-full"
+                          style={{ background: app.gradient }}
+                        />
+                        <span>{app.label}</span>
+                        <button
+                          type="button"
+                          data-no-btn-override="true"
+                          onClick={() => removeWidgetApp(app.id)}
+                          aria-label={`Remove ${app.label} from dock`}
+                          className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-black/8 text-[var(--muted)] hover:bg-black/15 hover:text-[var(--ink)]"
                         >
-                          <span
-                            className="h-1.5 w-full rounded-full"
-                            style={{ backgroundColor: "var(--accent)" }}
-                          />
-                        </div>
-                        <div className="grid flex-1 grid-cols-2 gap-1">
-                          <div
-                            className="col-span-2 rounded-[6px]"
-                            style={{
-                              background: theme.previewCard,
-                              border: theme.previewBorder,
-                            }}
-                          />
-                          <div
-                            className="rounded-[6px]"
-                            style={{
-                              background: theme.previewCard,
-                              border: theme.previewBorder,
-                            }}
-                          />
-                          <div
-                            className="rounded-[6px]"
-                            style={{
-                              background: theme.previewCard,
-                              border: theme.previewBorder,
-                            }}
-                          />
-                        </div>
-
-                        {active && (
-                          <span
-                            className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full text-white shadow"
-                            style={{ backgroundColor: "var(--accent)" }}
-                          >
-                            <Check className="h-3 w-3" />
-                          </span>
-                        )}
+                          <X className="h-3 w-3" />
+                        </button>
                       </div>
+                    );
+                  })}
+                  {settings.widgetDock.apps.length === 0 && (
+                    <span className="text-[12px] text-[var(--muted)]">
+                      No apps pinned. Add apps below.
+                    </span>
+                  )}
+                </div>
+              </div>
 
-                      <div className="mt-2 px-1">
-                        <div className="truncate text-[13px] font-semibold text-[var(--ink)]">
-                          {theme.label}
-                        </div>
-                        <div className="truncate text-[11px] text-[var(--muted)]">
-                          {theme.tagline}
-                        </div>
-                      </div>
+              <div className="mt-5 border-t border-[var(--line)] pt-4">
+                <div className="mb-2 text-[11.5px] font-semibold uppercase tracking-wider text-[var(--faint)]">
+                  Available apps
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {WIDGET_APP_CATALOG.filter(
+                    (app) => !settings.widgetDock.apps.includes(app.id)
+                  ).map((app) => (
+                    <button
+                      key={app.id}
+                      type="button"
+                      data-no-btn-override="true"
+                      onClick={() => addWidgetApp(app.id)}
+                      className="glass-pill flex cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-[12.5px] font-medium text-[var(--ink)] transition-transform hover:-translate-y-0.5"
+                    >
+                      <span
+                        className="h-3 w-3 rounded-full"
+                        style={{ background: app.gradient }}
+                      />
+                      <span>{app.label}</span>
+                      <Plus className="h-3.5 w-3.5 text-[var(--accent)]" />
                     </button>
-                  );
-                })}
+                  ))}
+                  {WIDGET_APP_CATALOG.every((app) =>
+                    settings.widgetDock.apps.includes(app.id)
+                  ) && (
+                    <span className="text-[12px] text-[var(--muted)]">
+                      All studio apps are currently added to your dock.
+                    </span>
+                  )}
+                </div>
               </div>
             </section>
           </div>
