@@ -31,7 +31,7 @@ export function HeroSprintCard() {
             this week
           </h2>
 
-          <p className="mt-2.5 text-[13.5px] leading-relaxed text-white/86">
+          <p className="typo-desc mt-2.5 text-[13.5px] leading-relaxed !text-white/86">
             100% of the sprint is shipped and two launches are ready to go live.
           </p>
         </div>
@@ -39,18 +39,18 @@ export function HeroSprintCard() {
         {/* Inline Metrics */}
         <div className="mt-5 flex items-center gap-6">
           <div>
-            <div className="text-[24px] font-semibold leading-none tracking-tight">6</div>
-            <div className="mt-1 text-[11.5px] text-white/78">projects live</div>
+            <div className="typo-kpi text-[24px] font-semibold leading-none tracking-tight !text-white">6</div>
+            <div className="typo-caption mt-1 text-[11.5px] !text-white/78">projects live</div>
           </div>
           <div className="h-8 w-px bg-white/25" />
           <div>
-            <div className="text-[24px] font-semibold leading-none tracking-tight">0</div>
-            <div className="mt-1 text-[11.5px] text-white/78">due this week</div>
+            <div className="typo-kpi text-[24px] font-semibold leading-none tracking-tight !text-white">0</div>
+            <div className="typo-caption mt-1 text-[11.5px] !text-white/78">due this week</div>
           </div>
           <div className="h-8 w-px bg-white/25" />
           <div>
-            <div className="text-[24px] font-semibold leading-none tracking-tight">91%</div>
-            <div className="mt-1 text-[11.5px] text-white/78">on time</div>
+            <div className="typo-kpi text-[24px] font-semibold leading-none tracking-tight !text-white">91%</div>
+            <div className="typo-caption mt-1 text-[11.5px] !text-white/78">on time</div>
           </div>
         </div>
 

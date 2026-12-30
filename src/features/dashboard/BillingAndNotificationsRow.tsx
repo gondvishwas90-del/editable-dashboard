@@ -5,15 +5,16 @@ import { ArrowRight, BellOff, Check, MessageSquare, Paperclip, Plus, Star } from
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
 import type { NotificationFilter } from "@/types/dashboard";
-import { formatCurrency } from "@/utils/formatters";
+import { formatCurrency, getCurrencySymbol } from "@/utils/formatters";
 import { AvatarBadge } from "@/components/ui/AvatarBadge";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 
 export function BillingAndNotificationsRow() {
   const {
+    settings,
     invoices,
     markInvoicePaid,
-    notifications,
+    visibleNotifications: allVisibleNotifications,
     unreadCount,
     notificationFilter,
     setNotificationFilter,
@@ -23,13 +24,14 @@ export function BillingAndNotificationsRow() {
     pushToast,
   } = useStudio();
 
+  const sym = getCurrencySymbol(settings.currency);
   const openInvoices = invoices.filter((inv) => !inv.paid);
   const outstandingTotal = openInvoices.reduce((sum, inv) => sum + inv.amount, 0);
 
   const visibleNotifications = useMemo(() => {
-    if (notificationFilter === "all") return notifications;
-    return notifications.filter((n) => n.filterGroup === notificationFilter);
-  }, [notifications, notificationFilter]);
+    if (notificationFilter === "all") return allVisibleNotifications;
+    return allVisibleNotifications.filter((n) => n.filterGroup === notificationFilter);
+  }, [allVisibleNotifications, notificationFilter]);
 
   return (
     <>
@@ -66,10 +68,10 @@ export function BillingAndNotificationsRow() {
         </div>
 
         <div className="mt-4 flex items-baseline gap-2">
-          <span className="text-[36px] font-semibold leading-none tracking-tight text-[var(--ink)] tabular-nums">
-            {formatCurrency(outstandingTotal)}
+          <span className="typo-kpi text-[36px] font-semibold leading-none tracking-tight text-[var(--ink)] tabular-nums">
+            {formatCurrency(outstandingTotal, settings.currency)}
           </span>
-          <span className="text-[12.5px] text-[var(--muted)]">outstanding</span>
+          <span className="typo-caption text-[12.5px] text-[var(--muted)]">outstanding</span>
         </div>
 
         {/* Aging Horizontal Bar */}
@@ -89,20 +91,24 @@ export function BillingAndNotificationsRow() {
             <span className="h-2 w-2 rounded-full bg-[var(--teal)]" />
             Not due yet{" "}
             <strong className="font-semibold text-[var(--ink)]">
-              ${(outstandingTotal / 1000).toFixed(1)}K
+              {sym}
+              {(outstandingTotal / 1000).toFixed(1)}K
             </strong>
           </span>
           <span className="flex items-center gap-1.5 text-[var(--muted)]">
             <span className="h-2 w-2 rounded-full bg-[var(--amber)]" />
-            1–30 days late <strong className="font-semibold text-[var(--ink)]">$0</strong>
+            1–30 days late{" "}
+            <strong className="font-semibold text-[var(--ink)]">{sym}0</strong>
           </span>
           <span className="flex items-center gap-1.5 text-[var(--muted)]">
             <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />
-            31–60 days late <strong className="font-semibold text-[var(--ink)]">$0</strong>
+            31–60 days late{" "}
+            <strong className="font-semibold text-[var(--ink)]">{sym}0</strong>
           </span>
           <span className="flex items-center gap-1.5 text-[var(--muted)]">
             <span className="h-2 w-2 rounded-full bg-[var(--red)]" />
-            Over 60 days <strong className="font-semibold text-[var(--ink)]">$0</strong>
+            Over 60 days{" "}
+            <strong className="font-semibold text-[var(--ink)]">{sym}0</strong>
           </span>
         </div>
 
@@ -132,13 +138,13 @@ export function BillingAndNotificationsRow() {
 
               <div className="flex shrink-0 items-center gap-3">
                 <span className="text-[14px] font-semibold tabular-nums text-[var(--ink)]">
-                  {formatCurrency(inv.amount)}
+                  {formatCurrency(inv.amount, settings.currency)}
                 </span>
                 <button
                   type="button"
                   onClick={() => markInvoicePaid(inv.id)}
                   title="Mark as paid"
-                  className="glass-pill flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--green)] transition-colors hover:bg-white"
+                  className="glass-pill studio-check flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--green)] transition-colors hover:bg-white"
                 >
                   <Check className="h-4 w-4" />
                 </button>
@@ -214,13 +220,13 @@ export function BillingAndNotificationsRow() {
                 </div>
 
                 <div className="min-w-0">
-                  <p className="truncate text-[12.5px] text-[var(--ink-2)]">
+                  <p className="typo-desc truncate text-[12.5px] text-[var(--ink-2)]">
                     <strong className="font-semibold text-[var(--ink)]">
                       {item.actor}
                     </strong>{" "}
                     {item.text}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-[var(--faint)]">
+                  <p className="typo-caption mt-0.5 text-[11px] text-[var(--faint)]">
                     {item.timeLabel}
                   </p>
                 </div>
@@ -231,7 +237,7 @@ export function BillingAndNotificationsRow() {
                 onClick={() => dismissNotification(item.id)}
                 title="Mark notification read"
                 className={cn(
-                  "flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--red-bg)] text-[var(--accent)] transition-transform hover:scale-105"
+                  "studio-check flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--red-bg)] text-[var(--accent)] transition-transform hover:scale-105"
                 )}
               >
                 <Check className="h-3.5 w-3.5" />
@@ -241,7 +247,9 @@ export function BillingAndNotificationsRow() {
 
           {visibleNotifications.length === 0 && (
             <div className="glass-inset rounded-[18px] py-6 text-center text-[12.5px] text-[var(--muted)]">
-              No notifications in this filter.
+              {settings.notifications.inAppAlerts
+                ? "No notifications in this filter."
+                : "In-app notifications are muted in Settings."}
             </div>
           )}
         </div>

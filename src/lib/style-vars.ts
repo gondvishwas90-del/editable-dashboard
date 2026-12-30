@@ -1,0 +1,281 @@
+import type {
+  StudioSettings,
+  TypographyRoleKey,
+  TypographyRolesMap,
+  TypographyRoleStyle,
+  TypographyRoleTarget,
+} from "@/types/dashboard";
+
+export const DEFAULT_TYPOGRAPHY_ROLES: TypographyRolesMap = {
+  h1: {
+    fontFamily: "inherit",
+    fontSize: 44,
+    fontWeight: 600,
+    lineHeight: 1.06,
+    letterSpacing: -1.4,
+    color: "",
+    opacity: 100,
+  },
+  heading: {
+    fontFamily: "inherit",
+    fontSize: 20,
+    fontWeight: 600,
+    lineHeight: 1.25,
+    letterSpacing: -0.3,
+    color: "",
+    opacity: 100,
+  },
+  description: {
+    fontFamily: "inherit",
+    fontSize: 13,
+    fontWeight: 400,
+    lineHeight: 1.5,
+    letterSpacing: 0,
+    color: "",
+    opacity: 100,
+  },
+  kpi: {
+    fontFamily: "inherit",
+    fontSize: 35,
+    fontWeight: 600,
+    lineHeight: 1.02,
+    letterSpacing: -0.8,
+    color: "",
+    opacity: 100,
+  },
+  caption: {
+    fontFamily: "inherit",
+    fontSize: 11,
+    fontWeight: 500,
+    lineHeight: 1.35,
+    letterSpacing: 0.2,
+    color: "",
+    opacity: 100,
+  },
+};
+
+export interface TypographyRoleMeta {
+  id: TypographyRoleTarget;
+  label: string;
+  shortLabel: string;
+  description: string;
+  minPx: number;
+  maxPx: number;
+}
+
+export const TYPOGRAPHY_ROLE_METAS: TypographyRoleMeta[] = [
+  {
+    id: "all",
+    label: "All Typography",
+    shortLabel: "All",
+    description: "Global font family, base size, scaling & ink across all elements",
+    minPx: 12,
+    maxPx: 18,
+  },
+  {
+    id: "h1",
+    label: "H1 Page & Hero Titles",
+    shortLabel: "H1 Titles",
+    description: "Main greeting heading and hero sprint headline",
+    minPx: 26,
+    maxPx: 60,
+  },
+  {
+    id: "heading",
+    label: "Card Headings (H2 / H3)",
+    shortLabel: "Headings",
+    description: "Card headers like Revenue, In-flight Projects, Notifications",
+    minPx: 15,
+    maxPx: 30,
+  },
+  {
+    id: "description",
+    label: "Description & Body",
+    shortLabel: "Description",
+    description: "Subtitles below titles, card descriptions & body copy",
+    minPx: 11,
+    maxPx: 19,
+  },
+  {
+    id: "kpi",
+    label: "KPI Numbers & Metrics",
+    shortLabel: "KPI Metrics",
+    description: "Headline currency totals, KPI stat numbers & percentages",
+    minPx: 22,
+    maxPx: 50,
+  },
+  {
+    id: "caption",
+    label: "Captions & Labels",
+    shortLabel: "Captions",
+    description: "Timestamps, metadata, pills & helper text",
+    minPx: 9,
+    maxPx: 15,
+  },
+];
+
+export function resolveFontFamilyCss(
+  family: TypographyRoleStyle["fontFamily"],
+  bodyFont: StudioSettings["bodyFont"]
+): string {
+  const effective = family === "inherit" ? bodyFont : family;
+  if (effective === "roboto") {
+    return 'var(--font-roboto), "Roboto", sans-serif';
+  }
+  if (effective === "system") {
+    return '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+  }
+  if (effective === "instrument") {
+    return 'var(--font-instrument-serif), "Iowan Old Style", Georgia, serif';
+  }
+  if (effective === "georgia") {
+    return 'Georgia, "Times New Roman", serif';
+  }
+  return 'var(--font-inter), -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif';
+}
+
+export function computeCardShadowCss(
+  cardAppearance: StudioSettings["cardAppearance"],
+  shadowStrength: number
+): string {
+  const s = Math.max(0, Math.min(100, shadowStrength)) / 100;
+  if (cardAppearance === "flat" || s <= 0.01) {
+    return "none";
+  }
+  const blur = Math.round(10 + s * 46);
+  const yOffset = Math.round(4 + s * 22);
+  const spread = -Math.round(4 + s * 20);
+  const shadowAlpha = (0.08 + s * 0.48).toFixed(3);
+  const topHighlightAlpha = cardAppearance === "bordered" ? 0.35 : 0.4 + s * 0.45;
+  return `inset 0 1px 0 rgba(255, 255, 255, ${topHighlightAlpha.toFixed(2)}), 0 ${yOffset}px ${blur}px ${spread}px rgba(28, 16, 10, ${shadowAlpha})`;
+}
+
+export function computeTypographyCssVars(
+  settings: Pick<
+    StudioSettings,
+    | "bodyFont"
+    | "baseFontSize"
+    | "fontWeight"
+    | "textScale"
+    | "textColor"
+    | "textDensity"
+    | "highContrast"
+    | "typographyRoles"
+  >,
+  isDarkSurface: boolean
+): Record<string, string> {
+  const defaultTextBase = isDarkSurface ? "#f4f7ff" : "#161412";
+  const hasTextOverride = Boolean(settings.textColor) || settings.textDensity < 100;
+
+  let ink: string;
+  let ink2: string;
+  let muted: string;
+  let faint: string;
+
+  if (settings.highContrast && !settings.textColor) {
+    ink = isDarkSurface ? "#ffffff" : "#0a0908";
+    ink2 = isDarkSurface ? "#e2e8f0" : "#1c1917";
+    muted = isDarkSurface ? "#cbd5e1" : "#2f2a25";
+    faint = isDarkSurface ? "#94a3b8" : "#4f4942";
+  } else if (hasTextOverride) {
+    const resolvedText = settings.textColor || defaultTextBase;
+    const density = settings.textDensity;
+    ink = `color-mix(in srgb, ${resolvedText} ${density}%, transparent)`;
+    ink2 = `color-mix(in srgb, ${resolvedText} ${Math.round(density * 0.86)}%, transparent)`;
+    muted = `color-mix(in srgb, ${resolvedText} ${Math.round(density * 0.72)}%, transparent)`;
+    faint = `color-mix(in srgb, ${resolvedText} ${Math.round(density * 0.56)}%, transparent)`;
+  } else {
+    ink = isDarkSurface ? "#f4f7ff" : "#161412";
+    ink2 = isDarkSurface ? "#d6def5" : "#2f2b27";
+    muted = isDarkSurface ? "rgba(244,247,255,0.72)" : "#554f48";
+    faint = isDarkSurface ? "rgba(244,247,255,0.52)" : "#857e75";
+  }
+
+  const scale = settings.textScale / 100;
+  const scaledFontPx = (settings.baseFontSize * scale).toFixed(2);
+  const baseWeight =
+    settings.fontWeight === "bold"
+      ? "600"
+      : settings.fontWeight === "medium"
+        ? "500"
+        : "400";
+
+  const vars: Record<string, string> = {
+    "--ink": ink,
+    "--ink-2": ink2,
+    "--muted": muted,
+    "--faint": faint,
+    "--base-font-size": `${scaledFontPx}px`,
+    "--font-weight-base": baseWeight,
+    "--typo-body-font": resolveFontFamilyCss("inherit", settings.bodyFont),
+  };
+
+  const roles = settings.typographyRoles ?? DEFAULT_TYPOGRAPHY_ROLES;
+  const roleKeys: TypographyRoleKey[] = [
+    "h1",
+    "heading",
+    "description",
+    "kpi",
+    "caption",
+  ];
+
+  for (const key of roleKeys) {
+    const role = roles[key] ?? DEFAULT_TYPOGRAPHY_ROLES[key];
+    const defaultRoleColor =
+      key === "description" ? muted : key === "caption" ? faint : ink;
+    const roleColor = role.color
+      ? role.opacity < 100
+        ? `color-mix(in srgb, ${role.color} ${role.opacity}%, transparent)`
+        : role.color
+      : role.opacity < 100
+        ? `color-mix(in srgb, ${defaultRoleColor} ${role.opacity}%, transparent)`
+        : defaultRoleColor;
+
+    vars[`--typo-${key}-font`] = resolveFontFamilyCss(
+      role.fontFamily,
+      settings.bodyFont
+    );
+    vars[`--typo-${key}-size`] = `${(role.fontSize * scale).toFixed(2)}px`;
+    vars[`--typo-${key}-weight`] = String(role.fontWeight);
+    vars[`--typo-${key}-lh`] = String(role.lineHeight);
+    vars[`--typo-${key}-ls`] = `${role.letterSpacing}px`;
+    vars[`--typo-${key}-color`] = roleColor;
+  }
+
+  return vars;
+}
+
+export function computeComponentCssVars(
+  settings: Pick<
+    StudioSettings,
+    | "cardRadius"
+    | "cardBorderWidth"
+    | "cardBorderOpacity"
+    | "cardDepth"
+    | "cardAppearance"
+    | "buttonAppearance"
+    | "buttonRadius"
+    | "buttonIntensity"
+    | "shadowStrength"
+    | "dividerStyle"
+  >
+): Record<string, string> {
+  const borderAlpha = Math.max(0, Math.min(100, settings.cardBorderOpacity)) / 100;
+  const depthFactor = Math.max(0, Math.min(100, settings.cardDepth)) / 100;
+  const btnRadiusCss =
+    settings.buttonRadius >= 28 ? "9999px" : `${settings.buttonRadius}px`;
+
+  return {
+    "--r-card": `${settings.cardRadius}px`,
+    "--card-border-width": `${settings.cardBorderWidth}px`,
+    "--card-border-alpha": borderAlpha.toFixed(2),
+    "--card-depth": depthFactor.toFixed(2),
+    "--card-depth-lift": `${Math.round(depthFactor * 6)}px`,
+    "--card-shadow": computeCardShadowCss(
+      settings.cardAppearance,
+      settings.shadowStrength
+    ),
+    "--r-btn": btnRadiusCss,
+    "--btn-intensity": `${settings.buttonIntensity}%`,
+  };
+}

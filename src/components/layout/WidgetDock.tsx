@@ -26,7 +26,7 @@ import { WIDGET_APP_CATALOG } from "@/constants/dashboard-data";
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
 import type { NavItemId } from "@/types/dashboard";
-import { formatClock } from "@/utils/formatters";
+import { formatClock, formatTimeLabel } from "@/utils/formatters";
 
 const DOCK_ICONS: Record<NavItemId, React.ComponentType<{ className?: string }>> = {
   dashboard: Home,
@@ -219,8 +219,8 @@ export function WidgetDockSurface({ preview = false }: { preview?: boolean }) {
                     {timerRunning
                       ? selectedTimerProject
                       : upNextDismissed
-                        ? "15:00 · Lounge"
-                        : "13:15 · Meeting room"}
+                        ? `${formatTimeLabel("15:00", settings.timeFormat)} · Lounge`
+                        : `${formatTimeLabel("13:15", settings.timeFormat)} · Meeting room`}
                   </div>
                 </div>
 

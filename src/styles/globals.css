@@ -39,6 +39,10 @@
   --violet: #7b55e8;
 
   --r-card: 30px;
+  --r-btn: 9999px;
+  --btn-intensity: 85%;
+  --card-border-width: 1px;
+  --card-depth: 0.52;
   --glass-blur: 37px;
   --sidebar-blur: 34px;
   --card-blur: 24px;
@@ -50,6 +54,31 @@
   --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 20px 40px -30px rgba(45, 28, 18, 0.42);
   --base-font-size: 14px;
   --font-weight-base: 400;
+  --typo-h1-size: 44px;
+  --typo-h1-weight: 600;
+  --typo-h1-lh: 1.06;
+  --typo-h1-ls: -1.4px;
+  --typo-h1-color: var(--ink);
+  --typo-heading-size: 20px;
+  --typo-heading-weight: 600;
+  --typo-heading-lh: 1.25;
+  --typo-heading-ls: -0.3px;
+  --typo-heading-color: var(--ink);
+  --typo-description-size: 13px;
+  --typo-description-weight: 400;
+  --typo-description-lh: 1.5;
+  --typo-description-ls: 0px;
+  --typo-description-color: var(--muted);
+  --typo-kpi-size: 35px;
+  --typo-kpi-weight: 600;
+  --typo-kpi-lh: 1.02;
+  --typo-kpi-ls: -0.8px;
+  --typo-kpi-color: var(--ink);
+  --typo-caption-size: 11px;
+  --typo-caption-weight: 500;
+  --typo-caption-lh: 1.35;
+  --typo-caption-ls: 0.2px;
+  --typo-caption-color: var(--faint);
   --sidebar-tint-top: 55%;
   --sidebar-tint-bot: 47%;
 }
@@ -148,14 +177,14 @@ html[data-transparent-sidebar="false"] .studio-sidebar {
 .glass-card {
   background: linear-gradient(
     155deg,
-    color-mix(in srgb, var(--card-tint) 7%, rgba(255, 250, 248, var(--card-alpha-top))) 0%,
-    color-mix(in srgb, var(--card-tint) 10%, rgba(255, 236, 228, var(--card-alpha-bot))) 100%
+    color-mix(in srgb, var(--card-tint) calc(4% + var(--card-depth, 0.52) * 8%), rgba(255, 250, 248, var(--card-alpha-top))) 0%,
+    color-mix(in srgb, var(--card-tint) calc(6% + var(--card-depth, 0.52) * 10%), rgba(255, 236, 228, var(--card-alpha-bot))) 100%
   );
   backdrop-filter: blur(var(--card-blur)) saturate(1.1);
-  border: 1px solid rgba(255, 255, 255, var(--card-border-alpha));
+  border: var(--card-border-width, 1px) solid rgba(255, 255, 255, var(--card-border-alpha));
   border-radius: var(--r-card);
   box-shadow: var(--card-shadow);
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-radius 0.18s ease;
 }
 
 .glass-pill {
@@ -259,29 +288,89 @@ html[data-density="comfortable"] .glass-card {
 
 /* Card Appearance & Shadows */
 html[data-card-appearance="flat"] .glass-card {
-  box-shadow: none !important;
-  border-color: transparent !important;
+  box-shadow: none;
 }
 html[data-card-appearance="bordered"] .glass-card {
-  box-shadow: none !important;
-  border: 1.5px solid var(--line-2) !important;
-}
-html[data-shadow-level="none"] .glass-card {
-  box-shadow: none !important;
+  border-color: color-mix(in srgb, var(--ink) calc(var(--card-border-alpha, 0.62) * 35%), rgba(255, 255, 255, var(--card-border-alpha, 0.62))) !important;
 }
 
-/* Button Appearance */
+/* Global Typography Role Rules inside Dashboard & Workspace Stage */
+.studio-stage h1:not([data-preview-scope="true"] *),
+.studio-stage .typo-h1:not([data-preview-scope="true"] *) {
+  font-family: var(--typo-h1-font, inherit);
+  font-size: var(--typo-h1-size, 44px);
+  font-weight: var(--typo-h1-weight, 600);
+  line-height: var(--typo-h1-lh, 1.06);
+  letter-spacing: var(--typo-h1-ls, -1.4px);
+  color: var(--typo-h1-color, var(--ink));
+}
+.studio-stage .hero-card h2:not([data-preview-scope="true"] *) {
+  font-family: var(--typo-h1-font, inherit);
+  font-size: calc(var(--typo-h1-size, 44px) * 0.77);
+  font-weight: var(--typo-h1-weight, 600);
+  line-height: var(--typo-h1-lh, 1.08);
+}
+.studio-stage .glass-card h3:not([data-preview-scope="true"] *),
+.studio-stage .typo-heading:not([data-preview-scope="true"] *) {
+  font-family: var(--typo-heading-font, inherit);
+  font-size: var(--typo-heading-size, 20px);
+  font-weight: var(--typo-heading-weight, 600);
+  line-height: var(--typo-heading-lh, 1.25);
+  letter-spacing: var(--typo-heading-ls, -0.3px);
+  color: var(--typo-heading-color, var(--ink));
+}
+.studio-stage header p:not([data-preview-scope="true"] *),
+.studio-stage .glass-card h3 + p:not([data-preview-scope="true"] *),
+.studio-stage .typo-desc:not([data-preview-scope="true"] *) {
+  font-family: var(--typo-description-font, inherit);
+  font-size: var(--typo-description-size, 13px);
+  font-weight: var(--typo-description-weight, 400);
+  line-height: var(--typo-description-lh, 1.5);
+  letter-spacing: var(--typo-description-ls, 0px);
+  color: var(--typo-description-color, var(--muted));
+}
+.studio-stage .typo-kpi:not([data-preview-scope="true"] *) {
+  font-family: var(--typo-kpi-font, inherit);
+  font-size: var(--typo-kpi-size, 35px);
+  font-weight: var(--typo-kpi-weight, 600);
+  line-height: var(--typo-kpi-lh, 1.02);
+  letter-spacing: var(--typo-kpi-ls, -0.8px);
+  color: var(--typo-kpi-color, var(--ink));
+}
+.studio-stage .kpi-accent-card .typo-kpi:not([data-preview-scope="true"] *) {
+  color: #ffffff;
+}
+.studio-stage .typo-caption:not([data-preview-scope="true"] *) {
+  font-family: var(--typo-caption-font, inherit);
+  font-size: var(--typo-caption-size, 11px);
+  font-weight: var(--typo-caption-weight, 500);
+  line-height: var(--typo-caption-lh, 1.35);
+  letter-spacing: var(--typo-caption-ls, 0.2px);
+  color: var(--typo-caption-color, var(--faint));
+}
+
+/* Button Appearance, Radius & Intensity */
+.studio-stage button[data-btn="primary"],
+.studio-stage button[data-btn="accent"],
+.studio-stage button.glass-pill:not([data-no-btn-override="true"]),
+.studio-stage button.quick-action-pill {
+  border-radius: var(--r-btn, 9999px) !important;
+}
+html[data-button-appearance="solid"] button[data-btn="primary"],
+html[data-button-appearance="solid"] button[data-btn="accent"] {
+  opacity: calc(0.45 + (var(--btn-intensity, 85%) / 100%) * 0.55);
+}
 html[data-button-appearance="outline"] button[data-btn="primary"],
 html[data-button-appearance="outline"] button[data-btn="accent"] {
   background: transparent !important;
   color: var(--accent) !important;
-  border: 1.5px solid var(--accent) !important;
+  border: 1.5px solid color-mix(in srgb, var(--accent) var(--btn-intensity, 85%), transparent) !important;
 }
 html[data-button-appearance="soft"] button[data-btn="primary"],
 html[data-button-appearance="soft"] button[data-btn="accent"] {
-  background: color-mix(in srgb, var(--accent) 18%, rgba(255, 255, 255, 0.72)) !important;
+  background: color-mix(in srgb, var(--accent) calc(var(--btn-intensity, 85%) * 0.28), rgba(255, 255, 255, 0.72)) !important;
   color: var(--accent-deep) !important;
-  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--accent) calc(var(--btn-intensity, 85%) * 0.45), transparent) !important;
 }
 
 /* Component Styling: Inputs & Dropdowns */
@@ -313,9 +402,33 @@ html[data-divider-style="visible"] {
   --line-2: rgba(40, 24, 20, 0.28);
 }
 
-/* Modal Radius Style */
-html[data-modal-style="standard"] [role="dialog"] {
-  border-radius: 14px !important;
+/* Modal, Checkbox, Tooltip & High-Contrast Styles */
+html[data-modal-style="standard"] [role="dialog"],
+html[data-modal-style="standard"] .studio-modal {
+  border-radius: 12px !important;
+}
+html[data-modal-style="rounded"] .studio-modal {
+  border-radius: 26px !important;
+}
+html[data-checkbox-style="square"] .studio-check {
+  border-radius: 4px !important;
+}
+html[data-checkbox-style="rounded"] .studio-check {
+  border-radius: 9999px !important;
+}
+.studio-tooltip {
+  background: #171513;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+html[data-tooltip-style="light"] .studio-tooltip {
+  background: rgba(255, 255, 255, 0.96);
+  color: #161412;
+  border: 1px solid rgba(22, 20, 18, 0.12);
+}
+html[data-high-contrast="true"] .glass-card,
+html[data-high-contrast="true"] .glass-inset {
+  border-color: var(--line-2) !important;
 }
 
 /* UI Theme Variants */
@@ -564,6 +677,8 @@ html[data-has-button-density="true"] button.quick-action-pill {
 }
 html[data-has-icon-color="true"] svg:not([data-no-icon-override="true"]) {
   color: var(--custom-icon-color);
+}
+html[data-has-icon-density="true"] svg:not([data-no-icon-override="true"]) {
   opacity: var(--icon-opacity, 1);
 }
 html[data-has-text-override="true"] button:not([data-btn="primary"]):not([data-btn="accent"]):not([data-no-text-override="true"]),

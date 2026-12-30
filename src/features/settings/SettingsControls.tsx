@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { Pipette } from "lucide-react";
+import { Check, Eye, Pipette, RotateCcw } from "lucide-react";
+import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
 
 export interface ColorDensityConfig {
@@ -30,6 +31,9 @@ export function ToggleSwitch({
   onChange: (next: boolean) => void;
   label: string;
 }) {
+  const { settings } = useStudio();
+  const isCompact = settings.toggleStyle === "compact";
+
   return (
     <button
       type="button"
@@ -39,14 +43,16 @@ export function ToggleSwitch({
       data-no-btn-override="true"
       onClick={() => onChange(!checked)}
       className={cn(
-        "relative h-7 w-12 shrink-0 cursor-pointer rounded-full p-0.5 transition-colors",
+        "relative shrink-0 cursor-pointer rounded-full p-0.5 transition-all",
+        isCompact ? "h-5 w-9" : "h-7 w-12",
         checked ? "bg-[var(--accent)]" : "bg-black/15"
       )}
     >
       <span
         className={cn(
-          "block h-6 w-6 rounded-full bg-white shadow-sm transition-transform",
-          checked ? "translate-x-5" : "translate-x-0"
+          "block rounded-full bg-white shadow-sm transition-transform",
+          isCompact ? "h-4 w-4" : "h-6 w-6",
+          checked ? (isCompact ? "translate-x-4" : "translate-x-5") : "translate-x-0"
         )}
       />
     </button>
@@ -139,6 +145,130 @@ export function ColorDensityCard({ ctrl }: { ctrl: ColorDensityConfig }) {
           }}
         />
       </div>
+    </div>
+  );
+}
+
+export function PreviewSaveBar({
+  title,
+  hasChanges,
+  onSave,
+  onDiscard,
+  onReset,
+}: {
+  title: string;
+  hasChanges: boolean;
+  onSave: () => void;
+  onDiscard: () => void;
+  onReset?: () => void;
+}) {
+  return (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-4">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <span className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold text-[var(--ink)]">
+          <Eye className="h-3.5 w-3.5 text-[var(--accent)]" />
+          <span>{title}</span>
+        </span>
+        {hasChanges ? (
+          <span className="rounded-full bg-[var(--amber-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--amber)]">
+            Preview only — unsaved changes
+          </span>
+        ) : (
+          <span className="text-[12px] text-[var(--muted)]">
+            Synced with live workspace
+          </span>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        {onReset && (
+          <button
+            type="button"
+            data-no-btn-override="true"
+            onClick={onReset}
+            className="glass-pill flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium text-[var(--ink)] hover:bg-white"
+          >
+            <RotateCcw className="h-3 w-3" />
+            <span>Reset</span>
+          </button>
+        )}
+        <button
+          type="button"
+          data-no-btn-override="true"
+          disabled={!hasChanges}
+          onClick={onDiscard}
+          className={cn(
+            "glass-pill rounded-full px-3.5 py-1.5 text-[12px] font-medium transition-opacity",
+            hasChanges
+              ? "cursor-pointer text-[var(--ink)] hover:bg-white"
+              : "cursor-not-allowed opacity-45 text-[var(--muted)]"
+          )}
+        >
+          Discard
+        </button>
+        <button
+          type="button"
+          data-btn="accent"
+          data-no-btn-override="true"
+          disabled={!hasChanges}
+          onClick={onSave}
+          className={cn(
+            "flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[12.5px] font-semibold text-white shadow-sm transition-all",
+            hasChanges
+              ? "cursor-pointer bg-[var(--accent)] hover:opacity-95"
+              : "cursor-not-allowed bg-[var(--accent)] opacity-45"
+          )}
+        >
+          <Check className="h-3.5 w-3.5" />
+          <span>Save Changes</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function CustomRangeSlider({
+  label,
+  valueLabel,
+  value,
+  min,
+  max,
+  step = 1,
+  onChange,
+  accentColor,
+}: {
+  label: string;
+  valueLabel: string;
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  onChange: (value: number) => void;
+  accentColor?: string;
+}) {
+  return (
+    <div>
+      <div className="mb-1.5 flex items-center justify-between text-[12px]">
+        <span className="font-medium text-[var(--muted)]">{label}</span>
+        <span className="font-semibold tabular-nums text-[var(--ink)]">
+          {valueLabel}
+        </span>
+      </div>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        aria-label={label}
+        className="frost-slider"
+        style={{
+          background: accentColor
+            ? `linear-gradient(to right, ${accentColor} 0%, ${accentColor} ${Math.max(0, Math.min(100, ((value - min) / Math.max(1e-6, max - min)) * 100))}%, rgba(40,24,20,0.16) ${Math.max(0, Math.min(100, ((value - min) / Math.max(1e-6, max - min)) * 100))}%, rgba(40,24,20,0.16) 100%)`
+            : sliderTrackBg(value, min, max),
+        }}
+      />
     </div>
   );
 }

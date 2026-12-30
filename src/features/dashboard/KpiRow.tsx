@@ -3,8 +3,10 @@
 import React from "react";
 import { Briefcase, Check, Clock, DollarSign } from "lucide-react";
 import { KPI_CARDS } from "@/constants/dashboard-data";
+import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
 import type { KpiCardData } from "@/types/dashboard";
+import { getCurrencySymbol } from "@/utils/formatters";
 import { TrendBadge } from "@/components/ui/TrendBadge";
 
 const KPI_ICONS: Record<KpiCardData["icon"], React.ComponentType<{ className?: string }>> = {
@@ -81,6 +83,9 @@ function Sparkline({
 }
 
 export function KpiRow() {
+  const { settings } = useStudio();
+  const sym = getCurrencySymbol(settings.currency);
+
   return (
     <>
       {KPI_CARDS.map((card) => {
@@ -91,6 +96,9 @@ export function KpiRow() {
           : card.trendDirection === "down"
             ? "#e0484d"
             : "var(--accent)";
+        const displayValue = card.value.startsWith("$")
+          ? `${sym}${card.value.slice(1)}`
+          : card.value;
 
         return (
           <article
@@ -121,8 +129,8 @@ export function KpiRow() {
             </div>
 
             {/* Value */}
-            <div className="mt-5 text-[35px] font-semibold leading-none tracking-[-0.035em] tabular-nums">
-              {card.value}
+            <div className="typo-kpi mt-5 text-[35px] font-semibold leading-none tracking-[-0.035em] tabular-nums">
+              {displayValue}
             </div>
 
             {/* Label + Sparkline */}
@@ -130,7 +138,7 @@ export function KpiRow() {
               <div className="min-w-0">
                 <div
                   className={cn(
-                    "truncate text-[13px] font-semibold",
+                    "typo-desc truncate text-[13px] font-semibold",
                     isHighlighted ? "text-white" : "text-[var(--ink)]"
                   )}
                 >
@@ -138,7 +146,7 @@ export function KpiRow() {
                 </div>
                 <div
                   className={cn(
-                    "mt-0.5 truncate text-[11.5px]",
+                    "typo-caption mt-0.5 truncate text-[11.5px]",
                     isHighlighted ? "text-white/82" : "text-[var(--muted)]"
                   )}
                 >

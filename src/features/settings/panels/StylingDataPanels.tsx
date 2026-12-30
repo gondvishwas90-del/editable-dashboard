@@ -468,9 +468,18 @@ export function ComponentStylingPanel() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 py-4">
-          <span className="text-[13.5px] font-semibold text-[var(--ink)]">
-            Checkbox &amp; Toggle Style
-          </span>
+          <div className="flex items-center gap-2.5">
+            <span
+              className="studio-check flex h-5 w-5 items-center justify-center rounded-full text-white"
+              style={{ backgroundColor: "var(--accent)" }}
+              aria-hidden="true"
+            >
+              <Check className="h-3 w-3" />
+            </span>
+            <span className="text-[13.5px] font-semibold text-[var(--ink)]">
+              Checkbox &amp; Toggle Style
+            </span>
+          </div>
           <div className="flex flex-wrap gap-2">
             <SegmentedControl<"square" | "rounded">
               size="sm"
@@ -929,7 +938,7 @@ export function TableDataPanel() {
                 data-no-btn-override="true"
                 onClick={() => toggleCol(col.key)}
                 className={cn(
-                  "flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 text-[12.5px] font-medium transition-colors",
+                  "studio-check flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 text-[12.5px] font-medium transition-colors",
                   active
                     ? "border-[var(--accent)] bg-[var(--accent)] text-white"
                     : "glass-inset text-[var(--muted)]"

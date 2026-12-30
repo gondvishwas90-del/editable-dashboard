@@ -16,6 +16,11 @@ import {
   INITIAL_TIME_LOGS,
 } from "@/constants/dashboard-data";
 import { useLiveTimer } from "@/hooks/useLiveTimer";
+import {
+  DEFAULT_TYPOGRAPHY_ROLES,
+  computeComponentCssVars,
+  computeTypographyCssVars,
+} from "@/lib/style-vars";
 import type {
   AccentId,
   DashboardCustomizationSettings,
@@ -36,7 +41,7 @@ import type {
   UiThemeId,
   WidgetDockSettings,
 } from "@/types/dashboard";
-import { formatCompactDuration } from "@/utils/formatters";
+import { formatCompactDuration, formatCurrency } from "@/utils/formatters";
 
 export const DEFAULT_WIDGET_ORDER: DashboardWidgetId[] = [
   "hero-schedule",
@@ -127,6 +132,7 @@ interface StudioContextValue {
   notificationFilter: NotificationFilter;
   setNotificationFilter: (f: NotificationFilter) => void;
   notifications: NotificationItem[];
+  visibleNotifications: NotificationItem[];
   unreadCount: number;
   dismissNotification: (id: string) => void;
   markAllNotificationsRead: () => void;
@@ -147,6 +153,31 @@ interface StudioContextValue {
 const STORAGE_KEY = "codexr-studio-settings-v1";
 const LAST_NAV_KEY = "codexr-studio-last-nav-v1";
 const FULL_WIDTH_MIGRATION_KEY = "codexr-studio-full-width-v1";
+
+function playSubtleChime() {
+  if (typeof window === "undefined") return;
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(660, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.12);
+    gain.gain.setValueAtTime(0.05, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.24);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.25);
+    window.setTimeout(() => {
+      void ctx.close();
+    }, 350);
+  } catch {
+    // ignore audio blocks before user gesture
+  }
+}
 
 function getContrastInk(hex: string): string {
   const clean = hex.replace("#", "");
@@ -229,10 +260,17 @@ export const DEFAULT_SETTINGS: StudioSettings = {
   fontWeight: "regular",
   textScale: 100,
   tabularNumbers: true,
+  typographyRoles: DEFAULT_TYPOGRAPHY_ROLES,
   cardRadius: 30,
+  cardBorderWidth: 1,
+  cardBorderOpacity: 62,
+  cardDepth: 52,
   cardAppearance: "elevated",
   buttonAppearance: "solid",
+  buttonRadius: 32,
+  buttonIntensity: 85,
   shadowLevel: "subtle",
+  shadowStrength: 42,
   borderVisibility: "standard",
   cardElevation: "soft",
   chartStyle: "striped",
@@ -336,6 +374,28 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
             notifications: {
               ...DEFAULT_SETTINGS.notifications,
               ...(parsed.notifications ?? {}),
+            },
+            typographyRoles: {
+              h1: {
+                ...DEFAULT_TYPOGRAPHY_ROLES.h1,
+                ...(parsed.typographyRoles?.h1 ?? {}),
+              },
+              heading: {
+                ...DEFAULT_TYPOGRAPHY_ROLES.heading,
+                ...(parsed.typographyRoles?.heading ?? {}),
+              },
+              description: {
+                ...DEFAULT_TYPOGRAPHY_ROLES.description,
+                ...(parsed.typographyRoles?.description ?? {}),
+              },
+              kpi: {
+                ...DEFAULT_TYPOGRAPHY_ROLES.kpi,
+                ...(parsed.typographyRoles?.kpi ?? {}),
+              },
+              caption: {
+                ...DEFAULT_TYPOGRAPHY_ROLES.caption,
+                ...(parsed.typographyRoles?.caption ?? {}),
+              },
             },
             widgetDock: {
               ...DEFAULT_SETTINGS.widgetDock,
@@ -763,13 +823,17 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       const target = invoices.find((inv) => inv.id === id);
       setInvoices((prev) => prev.map((inv) => (inv.id === id ? { ...inv, paid: true } : inv)));
       if (target) {
+        if (settings.notifications.soundEnabled) playSubtleChime();
         pushToast(
           "Payment received",
-          `${target.client} paid ${target.invoiceNumber} · $${target.amount.toLocaleString()}`
+          `${target.client} paid ${target.invoiceNumber} · ${formatCurrency(
+            target.amount,
+            settings.currency
+          )}`
         );
       }
     },
-    [invoices, pushToast]
+    [invoices, pushToast, settings.currency, settings.notifications.soundEnabled]
   );
 
   const dismissUpNext = useCallback(() => {
@@ -778,6 +842,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   }, [pushToast]);
 
   const toggleTimer = useCallback(() => {
+    if (settings.notifications.soundEnabled) playSubtleChime();
     if (timer.running) {
       const elapsed = timer.stop();
       const firstName = settings.profile.displayName.split(" ")[0] || "Code";
@@ -799,14 +864,34 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       timer.start();
       pushToast("Timer started", selectedTimerProject);
     }
-  }, [timer, selectedTimerProject, settings.profile.displayName, pushToast]);
+  }, [
+    timer,
+    selectedTimerProject,
+    settings.profile.displayName,
+    settings.notifications.soundEnabled,
+    pushToast,
+  ]);
+
+  const visibleNotifications = useMemo(() => {
+    const prefs = settings.notifications;
+    if (!prefs.inAppAlerts) return [];
+    return notifications.filter((item) => {
+      if (item.category === "File" || item.timeLabel.includes("Comment")) {
+        return prefs.taskAlerts;
+      }
+      if (item.timeLabel.includes("Review")) {
+        return prefs.reminderAlerts;
+      }
+      return prefs.systemAlerts;
+    });
+  }, [notifications, settings.notifications]);
 
   const unreadCount = useMemo(() => {
     if (!settings.notifications.inAppAlerts) return 0;
     const baseExtra = 8;
-    const activeUnread = notifications.filter((n) => n.unread).length;
+    const activeUnread = visibleNotifications.filter((n) => n.unread).length;
     return activeUnread === 0 ? 0 : activeUnread + baseExtra;
-  }, [notifications, settings.notifications.inAppAlerts]);
+  }, [visibleNotifications, settings.notifications.inAppAlerts]);
 
   // Apply live CSS variables & dataset tokens across the entire app
   useEffect(() => {
@@ -938,6 +1023,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     root.style.setProperty("--custom-btn-density", `${settings.buttonDensity}%`);
 
     root.dataset.hasIconColor = settings.iconColor ? "true" : "false";
+    root.dataset.hasIconDensity = settings.iconDensity < 100 ? "true" : "false";
     root.style.setProperty("--custom-icon-color", settings.iconColor || defaultTextBase);
     root.style.setProperty("--custom-icon-density", `${settings.iconDensity}%`);
     root.style.setProperty("--icon-opacity", (settings.iconDensity / 100).toFixed(3));
@@ -947,70 +1033,14 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     root.style.setProperty("--custom-text-color", settings.textColor || defaultTextBase);
     root.style.setProperty("--custom-text-density", `${settings.textDensity}%`);
 
-    root.style.setProperty("--r-card", `${settings.cardRadius}px`);
-    root.style.setProperty(
-      "--card-border-alpha",
-      settings.borderVisibility === "subtle"
-        ? "0.35"
-        : settings.borderVisibility === "crisp"
-          ? "0.85"
-          : "0.62"
-    );
+    const typoVars = computeTypographyCssVars(settings, isDarkSurface);
+    for (const [k, v] of Object.entries(typoVars)) {
+      root.style.setProperty(k, v);
+    }
 
-    const resolvedShadow =
-      settings.shadowLevel === "none"
-        ? "inset 0 1px 0 rgba(255, 255, 255, 0.55)"
-        : settings.shadowLevel === "medium"
-          ? "inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 28px 56px -22px rgba(28, 16, 10, 0.55)"
-          : "inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 20px 40px -30px rgba(45, 28, 18, 0.42)";
-    root.style.setProperty("--card-shadow", resolvedShadow);
-
-    const scaledFontPx = ((settings.baseFontSize * settings.textScale) / 100).toFixed(2);
-    root.style.setProperty("--base-font-size", `${scaledFontPx}px`);
-    root.style.setProperty(
-      "--font-weight-base",
-      settings.fontWeight === "bold"
-        ? "600"
-        : settings.fontWeight === "medium"
-          ? "500"
-          : "400"
-    );
-
-    if (settings.highContrast && !settings.textColor) {
-      root.style.setProperty("--ink", isDarkSurface ? "#ffffff" : "#0a0908");
-      root.style.setProperty("--ink-2", isDarkSurface ? "#e2e8f0" : "#1c1917");
-      root.style.setProperty("--muted", isDarkSurface ? "#cbd5e1" : "#2f2a25");
-      root.style.setProperty("--faint", isDarkSurface ? "#94a3b8" : "#4f4942");
-    } else if (hasTextOverride) {
-      const resolvedText = settings.textColor || defaultTextBase;
-      const density = settings.textDensity;
-      root.style.setProperty(
-        "--ink",
-        `color-mix(in srgb, ${resolvedText} ${density}%, transparent)`
-      );
-      root.style.setProperty(
-        "--ink-2",
-        `color-mix(in srgb, ${resolvedText} ${Math.round(density * 0.86)}%, transparent)`
-      );
-      root.style.setProperty(
-        "--muted",
-        `color-mix(in srgb, ${resolvedText} ${Math.round(density * 0.72)}%, transparent)`
-      );
-      root.style.setProperty(
-        "--faint",
-        `color-mix(in srgb, ${resolvedText} ${Math.round(density * 0.56)}%, transparent)`
-      );
-    } else {
-      root.style.setProperty("--ink", isDarkSurface ? "#f4f7ff" : "#161412");
-      root.style.setProperty("--ink-2", isDarkSurface ? "#d6def5" : "#2f2b27");
-      root.style.setProperty(
-        "--muted",
-        isDarkSurface ? "rgba(244,247,255,0.72)" : "#554f48"
-      );
-      root.style.setProperty(
-        "--faint",
-        isDarkSurface ? "rgba(244,247,255,0.52)" : "#857e75"
-      );
+    const compVars = computeComponentCssVars(settings);
+    for (const [k, v] of Object.entries(compVars)) {
+      root.style.setProperty(k, v);
     }
 
     root.dataset.themeMode = resolvedThemeMode;
@@ -1028,6 +1058,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     root.dataset.dividerStyle = settings.dividerStyle;
     root.dataset.transparentSidebar = settings.transparentSidebar ? "true" : "false";
     root.dataset.reduceMotion = settings.reduceMotion ? "true" : "false";
+    root.dataset.highContrast = settings.highContrast ? "true" : "false";
     root.dataset.enhancedFocus = settings.enhancedFocus ? "true" : "false";
     root.dataset.tabularNums = settings.tabularNumbers ? "true" : "false";
     root.dataset.bodyFont = settings.bodyFont;
@@ -1097,6 +1128,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       notificationFilter,
       setNotificationFilter,
       notifications,
+      visibleNotifications,
       unreadCount,
       dismissNotification,
       markAllNotificationsRead,
@@ -1166,6 +1198,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       tasksView,
       notificationFilter,
       notifications,
+      visibleNotifications,
       unreadCount,
       dismissNotification,
       markAllNotificationsRead,

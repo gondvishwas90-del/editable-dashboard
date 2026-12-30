@@ -192,6 +192,28 @@ export interface BackgroundPreset {
   url: string;
 }
 
+export type TypographyRoleTarget =
+  | "all"
+  | "h1"
+  | "heading"
+  | "description"
+  | "kpi"
+  | "caption";
+
+export type TypographyRoleKey = Exclude<TypographyRoleTarget, "all">;
+
+export interface TypographyRoleStyle {
+  fontFamily: "inherit" | "inter" | "roboto" | "system" | "instrument" | "georgia";
+  fontSize: number; // px
+  fontWeight: 400 | 500 | 600 | 700;
+  lineHeight: number; // e.g. 1.05 - 1.8
+  letterSpacing: number; // px (-2 to 2)
+  color: string; // "" = inherit/default
+  opacity: number; // 40 - 100
+}
+
+export type TypographyRolesMap = Record<TypographyRoleKey, TypographyRoleStyle>;
+
 export interface StudioSettings {
   accentId: AccentId;
   customAccentColor: string; // "" = use accentId preset
@@ -237,14 +259,21 @@ export interface StudioSettings {
   customLandingPage: NavItemId;
   bodyFont: "inter" | "roboto" | "system";
   serifAccent: "instrument" | "georgia" | "sans";
-  baseFontSize: 13 | 14 | 15;
+  baseFontSize: number;
   fontWeight: "regular" | "medium" | "bold";
-  textScale: 90 | 100 | 110 | 120;
+  textScale: number;
   tabularNumbers: boolean;
-  cardRadius: 0 | 10 | 18 | 30;
+  typographyRoles: TypographyRolesMap;
+  cardRadius: number;
+  cardBorderWidth: number; // 0 - 3 px
+  cardBorderOpacity: number; // 0 - 100 %
+  cardDepth: number; // 0 - 100 %
   cardAppearance: "flat" | "bordered" | "elevated";
   buttonAppearance: "solid" | "outline" | "soft";
+  buttonRadius: number; // 4 - 32 px (32 = pill)
+  buttonIntensity: number; // 0 - 100 %
   shadowLevel: "none" | "subtle" | "medium";
+  shadowStrength: number; // 0 - 100 %
   borderVisibility: "subtle" | "standard" | "crisp";
   cardElevation: "flat" | "soft" | "deep";
   chartStyle: "striped" | "solid";

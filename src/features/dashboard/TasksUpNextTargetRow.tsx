@@ -9,6 +9,7 @@ import {
   WEEKLY_HEATMAP,
 } from "@/constants/dashboard-data";
 import { useStudio } from "@/contexts/StudioContext";
+import { formatCurrency, formatTimeLabel, getCurrencySymbol } from "@/utils/formatters";
 import { CircularRing } from "@/components/ui/CircularRing";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { TrendBadge } from "@/components/ui/TrendBadge";
@@ -23,6 +24,7 @@ const HEAT_LEVELS: Record<0 | 1 | 2 | 3 | 4, string> = {
 
 export function TasksUpNextTargetRow() {
   const {
+    settings,
     tasksView,
     setTasksView,
     upNextDismissed,
@@ -30,7 +32,17 @@ export function TasksUpNextTargetRow() {
     pushToast,
   } = useStudio();
 
-  const cells = tasksView === "weekly" ? WEEKLY_HEATMAP : MONTHLY_HEATMAP;
+  const sym = getCurrencySymbol(settings.currency);
+  const rawCells = tasksView === "weekly" ? WEEKLY_HEATMAP : MONTHLY_HEATMAP;
+  const startIndex = settings.weekStart === "sunday" ? 4 : 5;
+  const dayHeaders = [
+    ...TASKS_HEATMAP_DAYS.slice(startIndex),
+    ...TASKS_HEATMAP_DAYS.slice(0, startIndex),
+  ];
+  const cells = Array.from({ length: Math.ceil(rawCells.length / 7) }, (_, rowIdx) => {
+    const row = rawCells.slice(rowIdx * 7, rowIdx * 7 + 7);
+    return [...row.slice(startIndex), ...row.slice(0, startIndex)];
+  }).flat();
   const nextEvent = TODAY_SCHEDULE_EVENTS.find((e) => e.isNext);
 
   return (
@@ -60,10 +72,10 @@ export function TasksUpNextTargetRow() {
 
         <div className="mt-4 flex items-center justify-between gap-2">
           <div className="flex items-baseline gap-2">
-            <span className="text-[36px] font-semibold leading-none tracking-tight text-[var(--ink)] tabular-nums">
+            <span className="typo-kpi text-[36px] font-semibold leading-none tracking-tight text-[var(--ink)] tabular-nums">
               {tasksView === "weekly" ? "19" : "68"}
             </span>
-            <span className="text-[12.5px] text-[var(--muted)]">
+            <span className="typo-caption text-[12.5px] text-[var(--muted)]">
               {tasksView === "weekly" ? "of 19 done this week" : "of 74 done this month"}
             </span>
           </div>
@@ -74,7 +86,7 @@ export function TasksUpNextTargetRow() {
         {/* 7x6 Tile Grid */}
         <div className="mt-4">
           <div className="mb-1.5 grid grid-cols-7 gap-1.5 text-center text-[10.5px] font-medium text-[var(--faint)]">
-            {TASKS_HEATMAP_DAYS.map((d, i) => (
+            {dayHeaders.map((d, i) => (
               <span key={`${d}-${i}`}>{d}</span>
             ))}
           </div>
@@ -142,7 +154,7 @@ export function TasksUpNextTargetRow() {
             <div className="glass-inset flex items-center justify-between gap-2.5 rounded-[18px] px-3 py-2.5">
               <div className="shrink-0">
                 <div className="text-[13px] font-semibold tabular-nums text-[var(--ink)]">
-                  {nextEvent.time}
+                  {formatTimeLabel(nextEvent.time, settings.timeFormat)}
                 </div>
                 <div className="text-[10.5px] font-medium text-[var(--accent)]">
                   in {nextEvent.minutesUntil} min
@@ -182,7 +194,7 @@ export function TasksUpNextTargetRow() {
             </div>
           ) : (
             <div className="glass-inset rounded-[18px] px-3 py-3 text-center text-[12px] text-[var(--muted)]">
-              Next up: Weekly team retro at 15:00
+              Next up: Weekly team retro at {formatTimeLabel("15:00", settings.timeFormat)}
             </div>
           )}
         </section>
@@ -199,7 +211,7 @@ export function TasksUpNextTargetRow() {
             </span>
 
             <span className="text-[12px] text-white/75">
-              <strong className="text-[16px] font-semibold text-white">$12</strong> / seat / mo
+              <strong className="text-[16px] font-semibold text-white">{sym}12</strong> / seat / mo
             </span>
           </div>
 
@@ -242,7 +254,8 @@ export function TasksUpNextTargetRow() {
             Monthly target
           </h3>
           <p className="mt-0.5 text-[12px] text-[var(--muted)]">
-            $95,250 paid against the $55,000 goal
+            {formatCurrency(95250, settings.currency)} paid against the{" "}
+            {formatCurrency(55000, settings.currency)} goal
           </p>
         </div>
 
@@ -263,7 +276,7 @@ export function TasksUpNextTargetRow() {
 
         <div className="grid grid-cols-3 gap-2">
           {[
-            { top: "$0", bottom: "Still to go" },
+            { top: `${sym}0`, bottom: "Still to go" },
             { top: "2", bottom: "Days left" },
             { top: "Met", bottom: "Per day" },
           ].map((stat) => (
