@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
-import { Instrument_Serif, Inter } from "next/font/google";
+import { Instrument_Serif, Inter, Roboto } from "next/font/google";
 import { StudioProvider } from "@/contexts/StudioContext";
 import "@/styles/globals.css";
 
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
+});
+
+const roboto = Roboto({
+  variable: "--font-roboto",
+  subsets: ["latin"],
+  weight: ["400", "500", "700"],
 });
 
 const instrumentSerif = Instrument_Serif({
@@ -24,7 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${instrumentSerif.variable} h-full antialiased`}
+      className={`${inter.variable} ${roboto.variable} ${instrumentSerif.variable} h-full antialiased`}
     >
       <body className="min-h-full">
         <StudioProvider>{children}</StudioProvider>

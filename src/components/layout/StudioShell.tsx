@@ -45,22 +45,36 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
     onEscape: handleEscape,
   });
 
+  const isFullWidth = settings.containerWidth === "full";
   const maxWidthClass =
-    settings.containerWidth === "wide"
-      ? "max-w-[1580px]"
-      : settings.containerWidth === "full"
-        ? "max-w-full"
-        : "max-w-[1400px]";
+    settings.containerWidth === "compact"
+      ? "max-w-[1160px]"
+      : settings.containerWidth === "wide"
+        ? "max-w-[1580px]"
+        : isFullWidth
+          ? "w-full max-w-none"
+          : "max-w-[1400px]";
+
+  const outerPaddingClass = isFullWidth
+    ? "px-2 py-2 md:px-3 md:py-3"
+    : "px-4 py-4 md:px-10 md:py-6";
+
+  const stageMinHeightClass = isFullWidth
+    ? "min-h-[calc(100vh-16px)] md:min-h-[calc(100vh-24px)]"
+    : "min-h-[calc(100vh-48px)]";
 
   // Dedicated full-screen Settings experience (separate from Dashboard shell)
   if (activeNav === "settings") {
     return (
-      <div className="relative min-h-screen w-full overflow-x-clip px-4 py-4 md:px-10 md:py-6">
+      <div className={cn("relative min-h-screen w-full overflow-x-clip", outerPaddingClass)}>
         <RoomBackdrop />
 
         <div className={cn("relative z-10 mx-auto w-full", maxWidthClass)}>
           <main
-            className="studio-stage min-h-[calc(100vh-48px)] w-full rounded-[34px] p-4 md:p-6"
+            className={cn(
+              "studio-stage w-full rounded-[34px] p-4 md:p-6",
+              stageMinHeightClass
+            )}
             style={stageBlurStyle}
           >
             <div className="relative z-10">{children}</div>
@@ -85,7 +99,8 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
   return (
     <div
       className={cn(
-        "relative min-h-screen w-full overflow-x-clip px-4 py-4 md:px-10 md:py-6",
+        "relative min-h-screen w-full overflow-x-clip",
+        outerPaddingClass,
         settings.widgetDock.visible && !settings.widgetDock.collapsed && "pb-28 md:pb-28"
       )}
     >
@@ -95,7 +110,10 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
         <Sidebar />
 
         <main
-          className="studio-stage min-h-[calc(100vh-48px)] min-w-0 flex-1 rounded-[34px] p-6 md:p-8"
+          className={cn(
+            "studio-stage min-w-0 flex-1 rounded-[34px] p-6 md:p-8",
+            stageMinHeightClass
+          )}
           style={stageBlurStyle}
         >
           <div className="relative z-10">

@@ -1104,7 +1104,7 @@ export function SettingsView() {
                 options={[
                   { value: "standard", label: "Standard" },
                   { value: "wide", label: "Wide" },
-                  { value: "full", label: "Full" },
+                  { value: "full", label: "Full screen" },
                 ]}
               />
             </div>

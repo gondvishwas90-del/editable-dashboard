@@ -60,14 +60,17 @@ export function Sidebar() {
     setAccountMenuOpen,
   } = useStudio();
 
-  const isDock = settings.sidebarMode === "dock";
-  const isHeader = settings.sidebarPosition === "header";
-  const isRight = settings.sidebarPosition === "right";
-  const isFloating = settings.sidebarPosition === "floating";
-
   const [floatingOpen, setFloatingOpen] = useState(false);
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const [viewport, setViewport] = useState({ w: 1280, h: 780 });
+  const isDock =
+    settings.navigationStyle === "icon-only" ||
+    settings.sidebarBehaviour === "collapsed" ||
+    (settings.sidebarBehaviour === "auto" && viewport.w < 1100) ||
+    (settings.navigationStyle !== "icon-text" && settings.sidebarMode === "dock");
+  const isHeader = settings.sidebarPosition === "header";
+  const isRight = settings.sidebarPosition === "right";
+  const isFloating = settings.sidebarPosition === "floating";
   const [dragPos, setDragPos] = useState<{ x: number; y: number } | null>(null);
 
   const dragRef = useRef<{

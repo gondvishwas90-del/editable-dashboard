@@ -25,12 +25,19 @@ export interface NavSection {
 }
 
 export type AccentId =
+  | "forest"
+  | "ocean"
+  | "teal"
+  | "ember"
+  | "violet"
+  | "rose"
+  | "slate"
+  | "indigo"
   | "burgundy"
   | "coral"
   | "emerald"
   | "blue"
-  | "amber"
-  | "violet";
+  | "amber";
 
 export interface AccentTheme {
   id: AccentId;
@@ -49,12 +56,29 @@ export interface AccentTheme {
 
 export interface StudioProfile {
   displayName: string;
+  username: string;
   workspaceName: string;
   email: string;
+  phone: string;
   role: string;
   greetingPrefix: string;
+  avatarUrl: string; // "" = default photo, "removed" = initials, or data URL
   avatarInitials: string;
   avatarColor: string;
+  accountId: string;
+  plan: string;
+  memberSince: string;
+}
+
+export interface NotificationPreferences {
+  emailAlerts: boolean;
+  inAppAlerts: boolean;
+  pushAlerts: boolean;
+  soundEnabled: boolean;
+  taskAlerts: boolean;
+  reminderAlerts: boolean;
+  systemAlerts: boolean;
+  frequency: "instant" | "daily" | "weekly";
 }
 
 export type SidebarPosition = "left" | "right" | "header" | "floating";
@@ -93,16 +117,55 @@ export interface FloatingPosition {
 
 export type SettingsCategoryId =
   | "profile"
+  | "notifications"
   | "appearance"
   | "theme"
   | "widgets"
+  | "dashboard"
   | "layout"
   | "typography"
   | "styling"
   | "background"
+  | "table"
   | "accessibility"
   | "regional"
   | "more";
+
+export type DashboardWidgetId =
+  | "hero-schedule"
+  | "kpis"
+  | "quick-actions"
+  | "revenue-charts"
+  | "projects-timer"
+  | "team-focus-health"
+  | "tasks-upnext-target"
+  | "billing-notifications"
+  | "media-activity"
+  | "pipeline-performers";
+
+export interface DashboardCustomizationSettings {
+  defaultView: "overview" | "compact" | "custom";
+  showCharts: boolean;
+  showStatistics: boolean;
+  visibleWidgets: Record<DashboardWidgetId, boolean>;
+  widgetOrder: DashboardWidgetId[];
+}
+
+export interface TableDisplaySettings {
+  rowsPerPage: 10 | 25 | 50 | 100;
+  rowHeight: "small" | "medium" | "large";
+  visibleColumns: {
+    client: boolean;
+    status: boolean;
+    progress: boolean;
+    team: boolean;
+    due: boolean;
+  };
+  stickyHeader: boolean;
+  defaultSortColumn: "name" | "client" | "progress" | "due";
+  defaultSortOrder: "asc" | "desc";
+  showRowNumbers: boolean;
+}
 
 export interface WidgetDockApp {
   id: NavItemId;
@@ -131,7 +194,12 @@ export interface BackgroundPreset {
 
 export interface StudioSettings {
   accentId: AccentId;
+  customAccentColor: string; // "" = use accentId preset
   uiTheme: UiThemeId;
+  themeMode: "light" | "dark" | "system" | "schedule";
+  themeScheduleStart: string;
+  themeScheduleEnd: string;
+  interfaceDensity: "comfortable" | "standard" | "compact";
   glassFrost: number; // 0 - 100
   sidebarFrost: number; // 0 - 100
   cardFrost: number; // 0 - 100
@@ -146,30 +214,55 @@ export interface StudioSettings {
   textColor: string; // "" = auto
   textDensity: number; // 0 - 100
   surfaceContrast: "soft" | "balanced" | "crisp";
+  backgroundMode: "default" | "solid" | "custom" | "pattern";
+  backgroundColor: string;
+  backgroundPattern: "dots" | "grid" | "diagonal" | "mesh";
   backgroundImage: string;
   backdropBrightness: number; // 70 - 120
   backdropTone: "warm" | "natural" | "golden";
+  transparentSidebar: boolean;
   reduceMotion: boolean;
   highContrast: boolean;
   enhancedFocus: boolean;
   sidebarMode: "open" | "dock";
+  sidebarBehaviour: "expanded" | "collapsed" | "auto";
+  navigationStyle: "default" | "icon-only" | "icon-text";
   sidebarPosition: SidebarPosition;
   floatingPosition: FloatingPosition;
   widgetDock: WidgetDockSettings;
   gridGap: "compact" | "standard" | "relaxed";
-  containerWidth: "standard" | "wide" | "full";
-  bodyFont: "inter" | "system";
+  containerWidth: "compact" | "standard" | "wide" | "full";
+  dashboardLayout: "grid" | "list";
+  defaultLandingPage: "dashboard" | "last-opened" | "custom";
+  customLandingPage: NavItemId;
+  bodyFont: "inter" | "roboto" | "system";
   serifAccent: "instrument" | "georgia" | "sans";
   baseFontSize: 13 | 14 | 15;
+  fontWeight: "regular" | "medium" | "bold";
+  textScale: 90 | 100 | 110 | 120;
   tabularNumbers: boolean;
-  cardRadius: 16 | 24 | 30;
+  cardRadius: 0 | 10 | 18 | 30;
+  cardAppearance: "flat" | "bordered" | "elevated";
+  buttonAppearance: "solid" | "outline" | "soft";
+  shadowLevel: "none" | "subtle" | "medium";
   borderVisibility: "subtle" | "standard" | "crisp";
   cardElevation: "flat" | "soft" | "deep";
   chartStyle: "striped" | "solid";
+  inputStyle: "default" | "outlined" | "filled";
+  dropdownStyle: "default" | "outlined" | "filled";
+  tableStyle: "default" | "bordered" | "minimal";
+  checkboxStyle: "square" | "rounded";
+  toggleStyle: "default" | "compact";
+  modalStyle: "standard" | "rounded";
+  tooltipStyle: "light" | "dark";
+  dividerStyle: "none" | "subtle" | "visible";
   currency: "USD" | "EUR" | "GBP" | "INR";
   dateFormat: "mdy" | "dmy" | "iso";
   timeFormat: "12h" | "24h";
   weekStart: "monday" | "sunday";
+  notifications: NotificationPreferences;
+  dashboardCustomization: DashboardCustomizationSettings;
+  tableDisplay: TableDisplaySettings;
   profile: StudioProfile;
 }
 

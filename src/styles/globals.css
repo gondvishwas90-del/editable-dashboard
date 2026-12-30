@@ -49,6 +49,7 @@
   --card-border-alpha: 0.62;
   --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 20px 40px -30px rgba(45, 28, 18, 0.42);
   --base-font-size: 14px;
+  --font-weight-base: 400;
   --sidebar-tint-top: 55%;
   --sidebar-tint-bot: 47%;
 }
@@ -66,8 +67,13 @@ body {
   color: var(--ink);
   font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
   font-size: var(--base-font-size);
+  font-weight: var(--font-weight-base);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+html[data-body-font="roboto"] body {
+  font-family: var(--font-roboto), "Roboto", sans-serif;
 }
 
 html[data-body-font="system"] body {
@@ -122,6 +128,16 @@ html[data-enhanced-focus="true"] :focus-visible {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.42),
     0 24px 48px -22px rgba(18, 10, 8, 0.58);
+}
+
+html[data-transparent-sidebar="false"] .studio-sidebar {
+  background: linear-gradient(
+    170deg,
+    color-mix(in srgb, var(--chrome-tint) 78%, #261611) 0%,
+    color-mix(in srgb, var(--chrome-tint) 65%, #170d0a) 100%
+  ) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 .studio-sidebar-btn-hover:hover {
@@ -201,6 +217,105 @@ html[data-enhanced-focus="true"] :focus-visible {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.22),
     0 24px 46px -26px rgba(24, 10, 8, 0.74);
+}
+
+/* Dark Theme Mode */
+html[data-theme-mode="dark"] {
+  --line: rgba(255, 255, 255, 0.11);
+  --line-2: rgba(255, 255, 255, 0.2);
+  --solid: #f4f5f7;
+  --on-solid: #161412;
+}
+html[data-theme-mode="dark"] .studio-stage {
+  background: linear-gradient(
+    160deg,
+    rgba(24, 21, 20, calc(var(--stage-alpha) + 0.44)) 0%,
+    rgba(16, 14, 13, calc(var(--stage-alpha) + 0.52)) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.16);
+}
+html[data-theme-mode="dark"] .glass-card {
+  background: linear-gradient(
+    155deg,
+    rgba(36, 32, 30, calc(var(--card-alpha-top) + 0.14)) 0%,
+    rgba(26, 23, 21, calc(var(--card-alpha-bot) + 0.24)) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.16);
+}
+html[data-theme-mode="dark"] .glass-inset,
+html[data-theme-mode="dark"] .glass-pill {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* Interface Density */
+html[data-density="compact"] .glass-card {
+  padding: 1rem !important;
+}
+html[data-density="comfortable"] .glass-card {
+  padding: 1.85rem !important;
+}
+
+/* Card Appearance & Shadows */
+html[data-card-appearance="flat"] .glass-card {
+  box-shadow: none !important;
+  border-color: transparent !important;
+}
+html[data-card-appearance="bordered"] .glass-card {
+  box-shadow: none !important;
+  border: 1.5px solid var(--line-2) !important;
+}
+html[data-shadow-level="none"] .glass-card {
+  box-shadow: none !important;
+}
+
+/* Button Appearance */
+html[data-button-appearance="outline"] button[data-btn="primary"],
+html[data-button-appearance="outline"] button[data-btn="accent"] {
+  background: transparent !important;
+  color: var(--accent) !important;
+  border: 1.5px solid var(--accent) !important;
+}
+html[data-button-appearance="soft"] button[data-btn="primary"],
+html[data-button-appearance="soft"] button[data-btn="accent"] {
+  background: color-mix(in srgb, var(--accent) 18%, rgba(255, 255, 255, 0.72)) !important;
+  color: var(--accent-deep) !important;
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent) !important;
+}
+
+/* Component Styling: Inputs & Dropdowns */
+html[data-input-style="outlined"] input:not([type="range"]):not([type="color"]):not([type="file"]) {
+  background: transparent !important;
+  border: 1.5px solid var(--line-2) !important;
+  box-shadow: none !important;
+}
+html[data-input-style="filled"] input:not([type="range"]):not([type="color"]):not([type="file"]) {
+  background: rgba(40, 24, 20, 0.08) !important;
+  border-color: transparent !important;
+}
+html[data-dropdown-style="outlined"] select {
+  background: transparent !important;
+  border: 1.5px solid var(--line-2) !important;
+}
+html[data-dropdown-style="filled"] select {
+  background: rgba(40, 24, 20, 0.08) !important;
+  border-color: transparent !important;
+}
+
+/* Divider Style */
+html[data-divider-style="none"] {
+  --line: transparent;
+  --line-2: transparent;
+}
+html[data-divider-style="visible"] {
+  --line: rgba(40, 24, 20, 0.18);
+  --line-2: rgba(40, 24, 20, 0.28);
+}
+
+/* Modal Radius Style */
+html[data-modal-style="standard"] [role="dialog"] {
+  border-radius: 14px !important;
 }
 
 /* UI Theme Variants */

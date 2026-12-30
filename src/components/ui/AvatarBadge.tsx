@@ -1,5 +1,8 @@
+"use client";
+
 import React from "react";
 import { TEAM_AVATARS } from "@/constants/dashboard-data";
+import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
 
 interface AvatarBadgeProps {
@@ -28,12 +31,35 @@ export function AvatarBadge({
   className,
   ringColor,
 }: AvatarBadgeProps) {
+  const { settings } = useStudio();
   const avatar = TEAM_AVATARS[avatarId] ?? TEAM_AVATARS.owner;
   const resolvedId = VALID_AVATARS.has(avatarId) ? avatarId : "owner";
 
+  const isOwner = avatarId === "owner";
+  const ownerRemoved = isOwner && settings.profile.avatarUrl === "removed";
+  const customSrc =
+    isOwner && settings.profile.avatarUrl && !ownerRemoved
+      ? settings.profile.avatarUrl
+      : `/images/avatars/${resolvedId}.jpg`;
+
+  const displayTitle = isOwner
+    ? settings.profile.displayName || avatar.name
+    : avatar.name;
+  const initials = isOwner
+    ? (settings.profile.displayName || "CX")
+        .split(" ")
+        .map((p) => p[0])
+        .join("")
+        .slice(0, 2)
+        .toUpperCase()
+    : avatar.initials;
+
   return (
     <span
-      className={cn("relative inline-flex shrink-0 items-center justify-center rounded-full", className)}
+      className={cn(
+        "relative inline-flex shrink-0 items-center justify-center rounded-full",
+        className
+      )}
       style={{
         width: size,
         height: size,
@@ -41,18 +67,22 @@ export function AvatarBadge({
           ? `0 0 0 2px ${ringColor}, 0 4px 12px rgba(24,14,10,0.2)`
           : "0 2px 8px rgba(24,14,10,0.16)",
       }}
-      title={avatar.name}
+      title={displayTitle}
     >
       <span
-        className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-[1.5px] border-white/90"
-        style={{ background: avatar.bg }}
+        className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-[1.5px] border-white/90 text-[11px] font-bold"
+        style={{ background: avatar.bg, color: avatar.fg }}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={`/images/avatars/${resolvedId}.jpg`}
-          alt={avatar.name}
-          className="h-full w-full object-cover"
-        />
+        {ownerRemoved ? (
+          <span>{initials}</span>
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={customSrc}
+            alt={displayTitle}
+            className="h-full w-full object-cover"
+          />
+        )}
       </span>
       {online && (
         <span

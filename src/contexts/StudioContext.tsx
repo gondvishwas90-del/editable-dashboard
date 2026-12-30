@@ -18,21 +18,51 @@ import {
 import { useLiveTimer } from "@/hooks/useLiveTimer";
 import type {
   AccentId,
+  DashboardCustomizationSettings,
+  DashboardWidgetId,
   FloatingPosition,
   InvoiceItem,
   NavItemId,
   NotificationFilter,
   NotificationItem,
+  NotificationPreferences,
   RevenueTimeframe,
   SettingsCategoryId,
   SidebarPosition,
   StudioSettings,
+  TableDisplaySettings,
   TimeLogEntry,
   ToastMessage,
   UiThemeId,
   WidgetDockSettings,
 } from "@/types/dashboard";
 import { formatCompactDuration } from "@/utils/formatters";
+
+export const DEFAULT_WIDGET_ORDER: DashboardWidgetId[] = [
+  "hero-schedule",
+  "kpis",
+  "quick-actions",
+  "revenue-charts",
+  "projects-timer",
+  "team-focus-health",
+  "tasks-upnext-target",
+  "billing-notifications",
+  "media-activity",
+  "pipeline-performers",
+];
+
+export const DEFAULT_VISIBLE_WIDGETS: Record<DashboardWidgetId, boolean> = {
+  "hero-schedule": true,
+  kpis: true,
+  "quick-actions": true,
+  "revenue-charts": true,
+  "projects-timer": true,
+  "team-focus-health": true,
+  "tasks-upnext-target": true,
+  "billing-notifications": true,
+  "media-activity": true,
+  "pipeline-performers": true,
+};
 
 interface StudioContextValue {
   activeNav: NavItemId;
@@ -41,10 +71,20 @@ interface StudioContextValue {
   setActiveSettingsCategory: (cat: SettingsCategoryId) => void;
   settings: StudioSettings;
   updateSettings: (patch: Partial<StudioSettings>) => void;
+  updateNotifications: (patch: Partial<NotificationPreferences>) => void;
+  updateDashboardCustomization: (
+    patch: Partial<DashboardCustomizationSettings>
+  ) => void;
+  toggleDashboardWidget: (id: DashboardWidgetId) => void;
+  moveDashboardWidget: (id: DashboardWidgetId, direction: "up" | "down") => void;
+  resetDashboardLayout: () => void;
+  updateTableDisplay: (patch: Partial<TableDisplaySettings>) => void;
+  resetTableDisplay: () => void;
   resetSettings: () => void;
   resetAppearance: () => void;
   resetTheme: () => void;
   setAccentId: (id: AccentId) => void;
+  setCustomAccentColor: (hex: string) => void;
   setUiTheme: (theme: UiThemeId) => void;
   setGlassFrost: (frost: number) => void;
   setSidebarFrost: (frost: number) => void;
@@ -72,14 +112,12 @@ interface StudioContextValue {
   updateProfile: (patch: Partial<StudioSettings["profile"]>) => void;
   introKey: number;
   replayIntro: () => void;
-  // Interactive popovers & modals
   commandOpen: boolean;
   setCommandOpen: React.Dispatch<React.SetStateAction<boolean>>;
   notificationsPopoverOpen: boolean;
   setNotificationsPopoverOpen: React.Dispatch<React.SetStateAction<boolean>>;
   accountMenuOpen: boolean;
   setAccountMenuOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  // Dashboard widget states
   revenueTimeframe: RevenueTimeframe;
   setRevenueTimeframe: (tf: RevenueTimeframe) => void;
   projectSort: "due" | "progress";
@@ -96,19 +134,19 @@ interface StudioContextValue {
   markInvoicePaid: (id: string) => void;
   upNextDismissed: boolean;
   dismissUpNext: () => void;
-  // Timer
   timerRunning: boolean;
   timerSeconds: number;
   selectedTimerProject: string;
   setSelectedTimerProject: (project: string) => void;
   toggleTimer: () => void;
   timeLogs: TimeLogEntry[];
-  // Toasts
   toasts: ToastMessage[];
   pushToast: (title: string, detail?: string) => void;
 }
 
 const STORAGE_KEY = "codexr-studio-settings-v1";
+const LAST_NAV_KEY = "codexr-studio-last-nav-v1";
+const FULL_WIDTH_MIGRATION_KEY = "codexr-studio-full-width-v1";
 
 function getContrastInk(hex: string): string {
   const clean = hex.replace("#", "");
@@ -120,9 +158,27 @@ function getContrastInk(hex: string): string {
   return luminance > 0.64 ? "#161412" : "#ffffff";
 }
 
+function isTimeWithinSchedule(start: string, end: string): boolean {
+  const now = new Date();
+  const curMins = now.getHours() * 60 + now.getMinutes();
+  const [sh, sm] = start.split(":").map(Number);
+  const [eh, em] = end.split(":").map(Number);
+  const startMins = (sh || 0) * 60 + (sm || 0);
+  const endMins = (eh || 0) * 60 + (em || 0);
+  if (startMins <= endMins) {
+    return curMins >= startMins && curMins < endMins;
+  }
+  return curMins >= startMins || curMins < endMins;
+}
+
 export const DEFAULT_SETTINGS: StudioSettings = {
-  accentId: "coral",
+  accentId: "ember",
+  customAccentColor: "",
   uiTheme: "glassmorphism",
+  themeMode: "light",
+  themeScheduleStart: "19:00",
+  themeScheduleEnd: "07:00",
+  interfaceDensity: "standard",
   glassFrost: 85,
   sidebarFrost: 85,
   cardFrost: 85,
@@ -137,13 +193,19 @@ export const DEFAULT_SETTINGS: StudioSettings = {
   textColor: "",
   textDensity: 100,
   surfaceContrast: "balanced",
+  backgroundMode: "default",
+  backgroundColor: "#d9c6b4",
+  backgroundPattern: "dots",
   backgroundImage: "/images/room-backdrop.jpg",
   backdropBrightness: 95,
   backdropTone: "warm",
+  transparentSidebar: true,
   reduceMotion: false,
   highContrast: false,
   enhancedFocus: false,
   sidebarMode: "open",
+  sidebarBehaviour: "expanded",
+  navigationStyle: "default",
   sidebarPosition: "left",
   floatingPosition: { x: 24, y: -1 },
   widgetDock: {
@@ -157,27 +219,81 @@ export const DEFAULT_SETTINGS: StudioSettings = {
     position: { x: -1, y: -1 },
   },
   gridGap: "standard",
-  containerWidth: "standard",
+  containerWidth: "full",
+  dashboardLayout: "grid",
+  defaultLandingPage: "dashboard",
+  customLandingPage: "dashboard",
   bodyFont: "inter",
   serifAccent: "instrument",
   baseFontSize: 14,
+  fontWeight: "regular",
+  textScale: 100,
   tabularNumbers: true,
   cardRadius: 30,
+  cardAppearance: "elevated",
+  buttonAppearance: "solid",
+  shadowLevel: "subtle",
   borderVisibility: "standard",
   cardElevation: "soft",
   chartStyle: "striped",
+  inputStyle: "default",
+  dropdownStyle: "default",
+  tableStyle: "default",
+  checkboxStyle: "rounded",
+  toggleStyle: "default",
+  modalStyle: "rounded",
+  tooltipStyle: "dark",
+  dividerStyle: "subtle",
   currency: "USD",
   dateFormat: "mdy",
   timeFormat: "24h",
   weekStart: "monday",
+  notifications: {
+    emailAlerts: true,
+    inAppAlerts: true,
+    pushAlerts: false,
+    soundEnabled: true,
+    taskAlerts: true,
+    reminderAlerts: true,
+    systemAlerts: true,
+    frequency: "instant",
+  },
+  dashboardCustomization: {
+    defaultView: "overview",
+    showCharts: true,
+    showStatistics: true,
+    visibleWidgets: { ...DEFAULT_VISIBLE_WIDGETS },
+    widgetOrder: [...DEFAULT_WIDGET_ORDER],
+  },
+  tableDisplay: {
+    rowsPerPage: 10,
+    rowHeight: "medium",
+    visibleColumns: {
+      client: true,
+      status: true,
+      progress: true,
+      team: true,
+      due: true,
+    },
+    stickyHeader: true,
+    defaultSortColumn: "due",
+    defaultSortOrder: "asc",
+    showRowNumbers: false,
+  },
   profile: {
     displayName: "Code XR",
+    username: "codexr_studio",
     workspaceName: "Studio workspace",
     email: "hello@codexr.studio",
+    phone: "+1 (555) 234-8910",
     role: "Owner",
     greetingPrefix: "Good afternoon",
+    avatarUrl: "",
     avatarInitials: "CX",
     avatarColor: "#d8c7ba",
+    accountId: "CXR-84920",
+    plan: "Studio Pro",
+    memberSince: "Jan 2025",
   },
 };
 
@@ -188,10 +304,20 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   const [activeSettingsCategory, setActiveSettingsCategory] =
     useState<SettingsCategoryId>("profile");
   const [settings, setSettings] = useState<StudioSettings>(DEFAULT_SETTINGS);
+  const [systemPrefersDark, setSystemPrefersDark] = useState(false);
   const hydratedRef = useRef(false);
   const [introKey, setIntroKey] = useState(0);
 
-  // Hydrate persisted settings cleanly after initial mount
+  // Track device system dark preference for "System Default" Theme Mode
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const sync = () => setSystemPrefersDark(mq.matches);
+    queueMicrotask(sync);
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  // Hydrate persisted settings & landing page cleanly after initial mount
   useEffect(() => {
     let active = true;
     queueMicrotask(() => {
@@ -200,19 +326,56 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         const raw = window.localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw) as Partial<StudioSettings>;
-          setSettings((prev) => ({
-            ...prev,
+          const merged: StudioSettings = {
+            ...DEFAULT_SETTINGS,
             ...parsed,
+            profile: {
+              ...DEFAULT_SETTINGS.profile,
+              ...(parsed.profile ?? {}),
+            },
+            notifications: {
+              ...DEFAULT_SETTINGS.notifications,
+              ...(parsed.notifications ?? {}),
+            },
             widgetDock: {
-              ...prev.widgetDock,
+              ...DEFAULT_SETTINGS.widgetDock,
               ...(parsed.widgetDock ?? {}),
               collapsed: false,
             },
-            profile: {
-              ...prev.profile,
-              ...(parsed.profile ?? {}),
+            dashboardCustomization: {
+              ...DEFAULT_SETTINGS.dashboardCustomization,
+              ...(parsed.dashboardCustomization ?? {}),
+              visibleWidgets: {
+                ...DEFAULT_VISIBLE_WIDGETS,
+                ...(parsed.dashboardCustomization?.visibleWidgets ?? {}),
+              },
+              widgetOrder:
+                parsed.dashboardCustomization?.widgetOrder?.length ===
+                DEFAULT_WIDGET_ORDER.length
+                  ? parsed.dashboardCustomization.widgetOrder
+                  : [...DEFAULT_WIDGET_ORDER],
             },
-          }));
+            tableDisplay: {
+              ...DEFAULT_SETTINGS.tableDisplay,
+              ...(parsed.tableDisplay ?? {}),
+              visibleColumns: {
+                ...DEFAULT_SETTINGS.tableDisplay.visibleColumns,
+                ...(parsed.tableDisplay?.visibleColumns ?? {}),
+              },
+            },
+          };
+          if (!window.localStorage.getItem(FULL_WIDTH_MIGRATION_KEY)) {
+            merged.containerWidth = "full";
+            window.localStorage.setItem(FULL_WIDTH_MIGRATION_KEY, "1");
+          }
+          setSettings(merged);
+
+          if (merged.defaultLandingPage === "custom") {
+            setActiveNavState(merged.customLandingPage || "dashboard");
+          } else if (merged.defaultLandingPage === "last-opened") {
+            const lastNav = window.localStorage.getItem(LAST_NAV_KEY) as NavItemId | null;
+            if (lastNav) setActiveNavState(lastNav);
+          }
         }
       } catch {
         // ignore invalid storage
@@ -264,11 +427,101 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     setNotificationsPopoverOpen(false);
     setAccountMenuOpen(false);
     setCommandOpen(false);
+    try {
+      window.localStorage.setItem(LAST_NAV_KEY, id);
+    } catch {
+      // ignore
+    }
   }, []);
 
   const updateSettings = useCallback((patch: Partial<StudioSettings>) => {
     setSettings((prev) => ({ ...prev, ...patch }));
   }, []);
+
+  const updateNotifications = useCallback(
+    (patch: Partial<NotificationPreferences>) => {
+      setSettings((prev) => ({
+        ...prev,
+        notifications: { ...prev.notifications, ...patch },
+      }));
+    },
+    []
+  );
+
+  const updateDashboardCustomization = useCallback(
+    (patch: Partial<DashboardCustomizationSettings>) => {
+      setSettings((prev) => ({
+        ...prev,
+        dashboardCustomization: { ...prev.dashboardCustomization, ...patch },
+      }));
+    },
+    []
+  );
+
+  const toggleDashboardWidget = useCallback((id: DashboardWidgetId) => {
+    setSettings((prev) => ({
+      ...prev,
+      dashboardCustomization: {
+        ...prev.dashboardCustomization,
+        defaultView: "custom",
+        visibleWidgets: {
+          ...prev.dashboardCustomization.visibleWidgets,
+          [id]: !prev.dashboardCustomization.visibleWidgets[id],
+        },
+      },
+    }));
+  }, []);
+
+  const moveDashboardWidget = useCallback(
+    (id: DashboardWidgetId, direction: "up" | "down") => {
+      setSettings((prev) => {
+        const order = [...prev.dashboardCustomization.widgetOrder];
+        const idx = order.indexOf(id);
+        if (idx === -1) return prev;
+        const swapWith = direction === "up" ? idx - 1 : idx + 1;
+        if (swapWith < 0 || swapWith >= order.length) return prev;
+        [order[idx], order[swapWith]] = [order[swapWith], order[idx]];
+        return {
+          ...prev,
+          dashboardCustomization: {
+            ...prev.dashboardCustomization,
+            defaultView: "custom",
+            widgetOrder: order,
+          },
+        };
+      });
+    },
+    []
+  );
+
+  const resetDashboardLayout = useCallback(() => {
+    setSettings((prev) => ({
+      ...prev,
+      dashboardCustomization: {
+        defaultView: "overview",
+        showCharts: true,
+        showStatistics: true,
+        visibleWidgets: { ...DEFAULT_VISIBLE_WIDGETS },
+        widgetOrder: [...DEFAULT_WIDGET_ORDER],
+      },
+    }));
+    pushToast("Dashboard layout reset", "All widgets and order restored.");
+  }, [pushToast]);
+
+  const updateTableDisplay = useCallback((patch: Partial<TableDisplaySettings>) => {
+    setSettings((prev) => ({
+      ...prev,
+      tableDisplay: { ...prev.tableDisplay, ...patch },
+    }));
+  }, []);
+
+  const resetTableDisplay = useCallback(() => {
+    setSettings((prev) => ({
+      ...prev,
+      tableDisplay: DEFAULT_SETTINGS.tableDisplay,
+    }));
+    pushToast("Table settings reset", "Restored default columns and sort order.");
+  }, [pushToast]);
 
   const resetSettings = useCallback(() => {
     setSettings(DEFAULT_SETTINGS);
@@ -284,7 +537,10 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     setSettings((prev) => ({
       ...prev,
       accentId: DEFAULT_SETTINGS.accentId,
+      customAccentColor: DEFAULT_SETTINGS.customAccentColor,
       uiTheme: DEFAULT_SETTINGS.uiTheme,
+      themeMode: DEFAULT_SETTINGS.themeMode,
+      interfaceDensity: DEFAULT_SETTINGS.interfaceDensity,
       glassFrost: DEFAULT_SETTINGS.glassFrost,
       sidebarFrost: DEFAULT_SETTINGS.sidebarFrost,
       cardFrost: DEFAULT_SETTINGS.cardFrost,
@@ -298,6 +554,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       iconDensity: DEFAULT_SETTINGS.iconDensity,
       textColor: DEFAULT_SETTINGS.textColor,
       textDensity: DEFAULT_SETTINGS.textDensity,
+      backgroundMode: DEFAULT_SETTINGS.backgroundMode,
       backgroundImage: DEFAULT_SETTINGS.backgroundImage,
     }));
     pushToast("Appearance reset", "Colours, frost, theme and background restored.");
@@ -308,12 +565,17 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       uiTheme: DEFAULT_SETTINGS.uiTheme,
       accentId: DEFAULT_SETTINGS.accentId,
+      customAccentColor: "",
     }));
-    pushToast("Theme reset", "Restored Glassmorphism theme and Coral accent.");
+    pushToast("Theme reset", "Restored Glassmorphism theme and Ember accent.");
   }, [pushToast]);
 
   const setAccentId = useCallback((accentId: AccentId) => {
-    setSettings((prev) => ({ ...prev, accentId }));
+    setSettings((prev) => ({ ...prev, accentId, customAccentColor: "" }));
+  }, []);
+
+  const setCustomAccentColor = useCallback((customAccentColor: string) => {
+    setSettings((prev) => ({ ...prev, customAccentColor }));
   }, []);
 
   const setUiTheme = useCallback((uiTheme: UiThemeId) => {
@@ -405,7 +667,11 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const setSidebarMode = useCallback((sidebarMode: "open" | "dock") => {
-    setSettings((prev) => ({ ...prev, sidebarMode }));
+    setSettings((prev) => ({
+      ...prev,
+      sidebarMode,
+      sidebarBehaviour: sidebarMode === "dock" ? "collapsed" : "expanded",
+    }));
   }, []);
 
   const setSidebarPosition = useCallback((sidebarPosition: SidebarPosition) => {
@@ -455,10 +721,14 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   }, [pushToast]);
 
   const toggleSidebarMode = useCallback(() => {
-    setSettings((prev) => ({
-      ...prev,
-      sidebarMode: prev.sidebarMode === "open" ? "dock" : "open",
-    }));
+    setSettings((prev) => {
+      const next = prev.sidebarMode === "open" ? "dock" : "open";
+      return {
+        ...prev,
+        sidebarMode: next,
+        sidebarBehaviour: next === "dock" ? "collapsed" : "expanded",
+      };
+    });
   }, []);
 
   const updateProfile = useCallback((patch: Partial<StudioSettings["profile"]>) => {
@@ -532,14 +802,15 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   }, [timer, selectedTimerProject, settings.profile.displayName, pushToast]);
 
   const unreadCount = useMemo(() => {
+    if (!settings.notifications.inAppAlerts) return 0;
     const baseExtra = 8;
     const activeUnread = notifications.filter((n) => n.unread).length;
     return activeUnread === 0 ? 0 : activeUnread + baseExtra;
-  }, [notifications]);
+  }, [notifications, settings.notifications.inAppAlerts]);
 
-  // Apply live CSS variables across the entire app
+  // Apply live CSS variables & dataset tokens across the entire app
   useEffect(() => {
-    const theme = ACCENT_THEMES[settings.accentId];
+    const theme = ACCENT_THEMES[settings.accentId] ?? ACCENT_THEMES.ember;
     const root = document.documentElement;
     const frostRatio = settings.glassFrost / 100;
     const sidebarRatio = settings.sidebarFrost / 100;
@@ -552,6 +823,20 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
           ? -0.06
           : 0;
 
+    const resolvedThemeMode =
+      settings.themeMode === "system"
+        ? systemPrefersDark
+          ? "dark"
+          : "light"
+        : settings.themeMode === "schedule"
+          ? isTimeWithinSchedule(
+              settings.themeScheduleStart,
+              settings.themeScheduleEnd
+            )
+            ? "dark"
+            : "light"
+          : settings.themeMode;
+
     const blurPx = Math.round(frostRatio * 44);
     const sidebarBlurPx = Math.round(sidebarRatio * 40);
     const cardBlurPx = Math.round(cardRatio * 28);
@@ -562,13 +847,28 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     const sidebarTintTop = `${Math.round(12 + sidebarRatio * 50)}%`;
     const sidebarTintBot = `${Math.round(10 + sidebarRatio * 44)}%`;
 
-    root.style.setProperty("--accent", theme.accent);
-    root.style.setProperty("--accent-2", theme.accent2);
-    root.style.setProperty("--accent-deep", theme.accentDeep);
-    root.style.setProperty("--chrome-tint", theme.chromeTint);
-    root.style.setProperty("--card-tint", theme.cardTint);
-    root.style.setProperty("--hero-start", theme.heroStart);
-    root.style.setProperty("--hero-end", theme.heroEnd);
+    const customAccent = settings.customAccentColor.trim();
+    const resolvedAccent = customAccent || theme.accent;
+    const resolvedAccent2 = customAccent
+      ? `color-mix(in srgb, ${customAccent} 68%, #ffffff)`
+      : theme.accent2;
+    const resolvedAccentDeep = customAccent
+      ? `color-mix(in srgb, ${customAccent} 78%, #000000)`
+      : theme.accentDeep;
+    const resolvedHeroStart = customAccent
+      ? `color-mix(in srgb, ${customAccent} 92%, #ffffff)`
+      : theme.heroStart;
+    const resolvedHeroEnd = customAccent
+      ? `color-mix(in srgb, ${customAccent} 84%, #1a0c08)`
+      : theme.heroEnd;
+
+    root.style.setProperty("--accent", resolvedAccent);
+    root.style.setProperty("--accent-2", resolvedAccent2);
+    root.style.setProperty("--accent-deep", resolvedAccentDeep);
+    root.style.setProperty("--chrome-tint", customAccent || theme.chromeTint);
+    root.style.setProperty("--card-tint", customAccent || theme.cardTint);
+    root.style.setProperty("--hero-start", resolvedHeroStart);
+    root.style.setProperty("--hero-end", resolvedHeroEnd);
     root.style.setProperty("--pro-start", theme.proStart);
     root.style.setProperty("--pro-end", theme.proEnd);
     root.style.setProperty("--glass-blur", `${blurPx}px`);
@@ -582,7 +882,9 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     root.style.setProperty("--sidebar-tint-bot", sidebarTintBot);
 
     const uiThemeMeta = UI_THEME_MAP[settings.uiTheme];
-    const defaultTextBase = uiThemeMeta?.isDark ? "#f4f7ff" : "#161412";
+    const isDarkSurface = Boolean(uiThemeMeta?.isDark) || resolvedThemeMode === "dark";
+    const defaultTextBase = isDarkSurface ? "#f4f7ff" : "#161412";
+
     const themeCardBases: Record<string, string> = {
       minimalism: "#ffffff",
       skeuomorphism: "#f5efe4",
@@ -631,7 +933,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     const btnColor = settings.buttonColor || "";
     root.dataset.hasButtonColor = btnColor ? "true" : "false";
     root.dataset.hasButtonDensity = settings.buttonDensity < 100 ? "true" : "false";
-    root.style.setProperty("--custom-btn-color", btnColor || theme.accent);
+    root.style.setProperty("--custom-btn-color", btnColor || resolvedAccent);
     root.style.setProperty("--custom-btn-ink", btnColor ? getContrastInk(btnColor) : "#ffffff");
     root.style.setProperty("--custom-btn-density", `${settings.buttonDensity}%`);
 
@@ -654,21 +956,31 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
           ? "0.85"
           : "0.62"
     );
+
+    const resolvedShadow =
+      settings.shadowLevel === "none"
+        ? "inset 0 1px 0 rgba(255, 255, 255, 0.55)"
+        : settings.shadowLevel === "medium"
+          ? "inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 28px 56px -22px rgba(28, 16, 10, 0.55)"
+          : "inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 20px 40px -30px rgba(45, 28, 18, 0.42)";
+    root.style.setProperty("--card-shadow", resolvedShadow);
+
+    const scaledFontPx = ((settings.baseFontSize * settings.textScale) / 100).toFixed(2);
+    root.style.setProperty("--base-font-size", `${scaledFontPx}px`);
     root.style.setProperty(
-      "--card-shadow",
-      settings.cardElevation === "flat"
-        ? "inset 0 1px 0 rgba(255, 255, 255, 0.65)"
-        : settings.cardElevation === "deep"
-          ? "inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 28px 56px -24px rgba(32, 18, 10, 0.58)"
-          : "inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 20px 40px -30px rgba(45, 28, 18, 0.42)"
+      "--font-weight-base",
+      settings.fontWeight === "bold"
+        ? "600"
+        : settings.fontWeight === "medium"
+          ? "500"
+          : "400"
     );
-    root.style.setProperty("--base-font-size", `${settings.baseFontSize}px`);
 
     if (settings.highContrast && !settings.textColor) {
-      root.style.setProperty("--ink", "#0a0908");
-      root.style.setProperty("--ink-2", "#1c1917");
-      root.style.setProperty("--muted", "#2f2a25");
-      root.style.setProperty("--faint", "#4f4942");
+      root.style.setProperty("--ink", isDarkSurface ? "#ffffff" : "#0a0908");
+      root.style.setProperty("--ink-2", isDarkSurface ? "#e2e8f0" : "#1c1917");
+      root.style.setProperty("--muted", isDarkSurface ? "#cbd5e1" : "#2f2a25");
+      root.style.setProperty("--faint", isDarkSurface ? "#94a3b8" : "#4f4942");
     } else if (hasTextOverride) {
       const resolvedText = settings.textColor || defaultTextBase;
       const density = settings.textDensity;
@@ -689,28 +1001,39 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         `color-mix(in srgb, ${resolvedText} ${Math.round(density * 0.56)}%, transparent)`
       );
     } else {
-      root.style.setProperty("--ink", uiThemeMeta?.isDark ? "#f4f7ff" : "#161412");
-      root.style.setProperty(
-        "--ink-2",
-        uiThemeMeta?.isDark ? "#d6def5" : "#2f2b27"
-      );
+      root.style.setProperty("--ink", isDarkSurface ? "#f4f7ff" : "#161412");
+      root.style.setProperty("--ink-2", isDarkSurface ? "#d6def5" : "#2f2b27");
       root.style.setProperty(
         "--muted",
-        uiThemeMeta?.isDark ? "rgba(244,247,255,0.72)" : "#554f48"
+        isDarkSurface ? "rgba(244,247,255,0.72)" : "#554f48"
       );
       root.style.setProperty(
         "--faint",
-        uiThemeMeta?.isDark ? "rgba(244,247,255,0.52)" : "#857e75"
+        isDarkSurface ? "rgba(244,247,255,0.52)" : "#857e75"
       );
     }
 
+    root.dataset.themeMode = resolvedThemeMode;
+    root.dataset.density = settings.interfaceDensity;
+    root.dataset.cardAppearance = settings.cardAppearance;
+    root.dataset.buttonAppearance = settings.buttonAppearance;
+    root.dataset.shadowLevel = settings.shadowLevel;
+    root.dataset.inputStyle = settings.inputStyle;
+    root.dataset.dropdownStyle = settings.dropdownStyle;
+    root.dataset.tableStyle = settings.tableStyle;
+    root.dataset.checkboxStyle = settings.checkboxStyle;
+    root.dataset.toggleStyle = settings.toggleStyle;
+    root.dataset.modalStyle = settings.modalStyle;
+    root.dataset.tooltipStyle = settings.tooltipStyle;
+    root.dataset.dividerStyle = settings.dividerStyle;
+    root.dataset.transparentSidebar = settings.transparentSidebar ? "true" : "false";
     root.dataset.reduceMotion = settings.reduceMotion ? "true" : "false";
     root.dataset.enhancedFocus = settings.enhancedFocus ? "true" : "false";
     root.dataset.tabularNums = settings.tabularNumbers ? "true" : "false";
     root.dataset.bodyFont = settings.bodyFont;
     root.dataset.serifAccent = settings.serifAccent;
     root.dataset.uiTheme = settings.uiTheme;
-  }, [settings]);
+  }, [settings, systemPrefersDark]);
 
   const value = useMemo<StudioContextValue>(
     () => ({
@@ -720,10 +1043,18 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       setActiveSettingsCategory,
       settings,
       updateSettings,
+      updateNotifications,
+      updateDashboardCustomization,
+      toggleDashboardWidget,
+      moveDashboardWidget,
+      resetDashboardLayout,
+      updateTableDisplay,
+      resetTableDisplay,
       resetSettings,
       resetAppearance,
       resetTheme,
       setAccentId,
+      setCustomAccentColor,
       setUiTheme,
       setGlassFrost,
       setSidebarFrost,
@@ -788,10 +1119,18 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       activeSettingsCategory,
       settings,
       updateSettings,
+      updateNotifications,
+      updateDashboardCustomization,
+      toggleDashboardWidget,
+      moveDashboardWidget,
+      resetDashboardLayout,
+      updateTableDisplay,
+      resetTableDisplay,
       resetSettings,
       resetAppearance,
       resetTheme,
       setAccentId,
+      setCustomAccentColor,
       setUiTheme,
       setGlassFrost,
       setSidebarFrost,

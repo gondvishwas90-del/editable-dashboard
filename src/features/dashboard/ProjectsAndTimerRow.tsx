@@ -11,6 +11,7 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 
 export function ProjectsAndTimerRow() {
   const {
+    settings,
     projectSort,
     setProjectSort,
     setActiveNav,
@@ -23,8 +24,12 @@ export function ProjectsAndTimerRow() {
     timeLogs,
   } = useStudio();
 
+  const { tableDisplay, tableStyle } = settings;
+
   const sortedProjects = useMemo(() => {
     const list = [...PROJECTS_IN_FLIGHT];
+    const dir = tableDisplay.defaultSortOrder === "desc" ? -1 : 1;
+
     if (projectSort === "progress") {
       return list.sort((a, b) => {
         const pctA = a.tasksDone / a.tasksTotal;
@@ -33,14 +38,47 @@ export function ProjectsAndTimerRow() {
         return a.dueDays - b.dueDays;
       });
     }
-    return list.sort((a, b) => a.dueDays - b.dueDays);
-  }, [projectSort]);
+
+    return list
+      .sort((a, b) => {
+        if (tableDisplay.defaultSortColumn === "name") {
+          return a.name.localeCompare(b.name) * dir;
+        }
+        if (tableDisplay.defaultSortColumn === "client") {
+          return a.client.localeCompare(b.client) * dir;
+        }
+        if (tableDisplay.defaultSortColumn === "progress") {
+          return (
+            (a.tasksDone / a.tasksTotal - b.tasksDone / b.tasksTotal) * dir
+          );
+        }
+        return (a.dueDays - b.dueDays) * dir;
+      })
+      .slice(0, tableDisplay.rowsPerPage);
+  }, [
+    projectSort,
+    tableDisplay.defaultSortColumn,
+    tableDisplay.defaultSortOrder,
+    tableDisplay.rowsPerPage,
+  ]);
+
+  const rowHeightClass =
+    tableDisplay.rowHeight === "small"
+      ? "py-1.5"
+      : tableDisplay.rowHeight === "large"
+        ? "py-4"
+        : "py-2.5";
 
   return (
     <>
       {/* Projects in flight (8 cols) */}
       <section className="glass-card col-span-12 flex flex-col justify-between p-6 lg:col-span-8">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div
+          className={cn(
+            "mb-4 flex flex-wrap items-center justify-between gap-3",
+            tableDisplay.stickyHeader && "sticky top-0 z-10"
+          )}
+        >
           <div>
             <h3 className="text-[20px] font-semibold tracking-tight text-[var(--ink)]">
               Projects in flight
@@ -79,18 +117,36 @@ export function ProjectsAndTimerRow() {
           </div>
         </div>
 
-        <div className="space-y-2.5">
-          {sortedProjects.map((proj) => {
+        <div
+          className={cn(
+            "space-y-2.5",
+            tableStyle === "bordered" && "divide-y divide-[var(--line-2)] space-y-0 rounded-[20px] border border-[var(--line-2)] overflow-hidden"
+          )}
+        >
+          {sortedProjects.map((proj, index) => {
             const pct = Math.round((proj.tasksDone / proj.tasksTotal) * 100);
             const isTomorrow = proj.dueLabel === "Tomorrow";
             const isSoon = proj.dueLabel === "in 2 days";
             return (
               <div
                 key={proj.id}
-                className="glass-inset flex flex-wrap items-center justify-between gap-3 rounded-[20px] px-3.5 py-2.5 transition-colors hover:bg-white/65"
+                className={cn(
+                  "flex flex-wrap items-center justify-between gap-3 px-3.5 transition-colors",
+                  rowHeightClass,
+                  tableStyle === "minimal"
+                    ? "border-b border-[var(--line)] hover:bg-white/30"
+                    : tableStyle === "bordered"
+                      ? "bg-white/25 hover:bg-white/45"
+                      : "glass-inset rounded-[20px] hover:bg-white/65"
+                )}
               >
                 {/* Left Identity */}
                 <div className="flex min-w-[205px] flex-1 items-center gap-3">
+                  {tableDisplay.showRowNumbers && (
+                    <span className="w-5 shrink-0 text-center text-[11.5px] font-semibold tabular-nums text-[var(--faint)]">
+                      {index + 1}
+                    </span>
+                  )}
                   <span
                     className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] text-[13px] font-bold text-white shadow-xs"
                     style={{ backgroundColor: proj.monogramColor }}
@@ -101,56 +157,71 @@ export function ProjectsAndTimerRow() {
                     <div className="truncate text-[13.5px] font-semibold text-[var(--ink)]">
                       {proj.name}
                     </div>
-                    <div className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-[var(--muted)]">
-                      <span>{proj.client} ·</span>
-                      <span
-                        className={cn(
-                          "rounded-full px-2 py-0.5 text-[10.5px] font-medium",
-                          proj.status === "In review"
-                            ? "bg-[var(--amber-bg)] text-[#9a6507]"
-                            : "bg-[var(--red-bg)] text-[var(--accent-deep)]"
+                    {(tableDisplay.visibleColumns.client ||
+                      tableDisplay.visibleColumns.status) && (
+                      <div className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-[var(--muted)]">
+                        {tableDisplay.visibleColumns.client && (
+                          <span>{proj.client}</span>
                         )}
-                      >
-                        {proj.status}
-                      </span>
-                    </div>
+                        {tableDisplay.visibleColumns.client &&
+                          tableDisplay.visibleColumns.status && <span>·</span>}
+                        {tableDisplay.visibleColumns.status && (
+                          <span
+                            className={cn(
+                              "rounded-full px-2 py-0.5 text-[10.5px] font-medium",
+                              proj.status === "In review"
+                                ? "bg-[var(--amber-bg)] text-[#9a6507]"
+                                : "bg-[var(--red-bg)] text-[var(--accent-deep)]"
+                            )}
+                          >
+                            {proj.status}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
 
                 {/* Progress Bar */}
-                <div className="w-[140px] shrink-0">
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/8">
-                    <div
-                      className="h-full rounded-full transition-all"
-                      style={{
-                        width: `${pct}%`,
-                        backgroundColor: "var(--accent)",
-                      }}
-                    />
+                {tableDisplay.visibleColumns.progress && (
+                  <div className="w-[140px] shrink-0">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/8">
+                      <div
+                        className="h-full rounded-full transition-all"
+                        style={{
+                          width: `${pct}%`,
+                          backgroundColor: "var(--accent)",
+                        }}
+                      />
+                    </div>
+                    <div className="mt-1 text-[11px] tabular-nums text-[var(--muted)]">
+                      {proj.tasksDone}/{proj.tasksTotal} tasks · {pct}%
+                    </div>
                   </div>
-                  <div className="mt-1 text-[11px] tabular-nums text-[var(--muted)]">
-                    {proj.tasksDone}/{proj.tasksTotal} tasks · {pct}%
-                  </div>
-                </div>
+                )}
 
                 {/* Overlapping Avatars */}
-                <div className="flex items-center -space-x-2">
-                  {proj.assignees.map((avatarId) => (
-                    <AvatarBadge key={avatarId} avatarId={avatarId} size={26} />
-                  ))}
-                </div>
+                {tableDisplay.visibleColumns.team && (
+                  <div className="flex items-center -space-x-2">
+                    {proj.assignees.map((avatarId) => (
+                      <AvatarBadge key={avatarId} avatarId={avatarId} size={26} />
+                    ))}
+                  </div>
+                )}
 
                 {/* Due Pill */}
-                <span
-                  className={cn(
-                    "min-w-[78px] rounded-full px-3 py-1 text-center text-[11.5px] font-medium",
-                    isTomorrow || isSoon
-                      ? "bg-[#f3e1c2] text-[#7a5010]"
-                      : "bg-white/75 text-[var(--muted)]"
-                  )}
-                >
-                  {proj.dueLabel}
-                </span>
+                {tableDisplay.visibleColumns.due && (
+                  <span
+                    className={cn(
+                      "min-w-[78px] rounded-full px-3 py-1 text-center text-[11.5px] font-medium",
+                      isTomorrow || isSoon
+                        ? "bg-[#f3e1c2] text-[#7a5010]"
+                        : "bg-white/75 text-[var(--muted)]"
+                    )}
+                  >
+                    {proj.dueLabel}
+                  </span>
+                )}
               </div>
             );
           })}
