@@ -14,6 +14,7 @@ import {
   INITIAL_INVOICES,
   INITIAL_NOTIFICATIONS,
   INITIAL_TIME_LOGS,
+  LIVE_ACTIVITY_ITEMS,
 } from "@/constants/dashboard-data";
 import { useLiveTimer } from "@/hooks/useLiveTimer";
 import {
@@ -24,6 +25,7 @@ import {
 } from "@/lib/style-vars";
 import type {
   AccentId,
+  ActivityItem,
   DashboardCustomizationSettings,
   DashboardWidgetId,
   FloatingPosition,
@@ -120,6 +122,10 @@ interface StudioContextValue {
   replayIntro: () => void;
   commandOpen: boolean;
   setCommandOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  activityLogOpen: boolean;
+  setActivityLogOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  activityItems: ActivityItem[];
+  addActivityNote: (action: string) => void;
   notificationsPopoverOpen: boolean;
   setNotificationsPopoverOpen: React.Dispatch<React.SetStateAction<boolean>>;
   accountMenuOpen: boolean;
@@ -263,6 +269,7 @@ export const DEFAULT_SETTINGS: StudioSettings = {
   tabularNumbers: true,
   typographyRoles: DEFAULT_TYPOGRAPHY_ROLES,
   cardRadius: 30,
+  cardBorderColor: "",
   cardBorderWidth: 1,
   cardBorderOpacity: 62,
   cardDepth: 52,
@@ -458,6 +465,9 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   }, [settings]);
 
   const [commandOpen, setCommandOpen] = useState(false);
+  const [activityLogOpen, setActivityLogOpen] = useState(false);
+  const [activityItems, setActivityItems] =
+    useState<ActivityItem[]>(LIVE_ACTIVITY_ITEMS);
   const [notificationsPopoverOpen, setNotificationsPopoverOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
 
@@ -488,12 +498,31 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     setNotificationsPopoverOpen(false);
     setAccountMenuOpen(false);
     setCommandOpen(false);
+    setActivityLogOpen(false);
     try {
       window.localStorage.setItem(LAST_NAV_KEY, id);
     } catch {
       // ignore
     }
   }, []);
+
+  const addActivityNote = useCallback(
+    (action: string) => {
+      const trimmed = action.trim();
+      if (!trimmed) return;
+      const newEntry: ActivityItem = {
+        id: `act-${Date.now()}`,
+        actor: settings.profile.displayName || "Code XR",
+        action: trimmed,
+        timeLabel: "Just now",
+        iconBg: "rgba(26,158,92,0.16)",
+        iconType: "check",
+      };
+      setActivityItems((prev) => [newEntry, ...prev]);
+      pushToast("Activity logged", trimmed);
+    },
+    [settings.profile.displayName, pushToast]
+  );
 
   const updateSettings = useCallback((patch: Partial<StudioSettings>) => {
     setSettings((prev) => ({ ...prev, ...patch }));
@@ -609,6 +638,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       backgroundCardDensity: DEFAULT_SETTINGS.backgroundCardDensity,
       cardColor: DEFAULT_SETTINGS.cardColor,
       cardDensity: DEFAULT_SETTINGS.cardDensity,
+      cardBorderColor: DEFAULT_SETTINGS.cardBorderColor,
       buttonColor: DEFAULT_SETTINGS.buttonColor,
       buttonDensity: DEFAULT_SETTINGS.buttonDensity,
       iconColor: DEFAULT_SETTINGS.iconColor,
@@ -1016,6 +1046,12 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     );
     root.style.setProperty("--custom-card-density", `${settings.cardDensity}%`);
 
+    root.dataset.hasBorderColor = settings.cardBorderColor ? "true" : "false";
+    root.style.setProperty(
+      "--card-border-color",
+      settings.cardBorderColor || "#ffffff"
+    );
+
     const btnColor = settings.buttonColor || "";
     root.dataset.hasButtonColor = btnColor ? "true" : "false";
     root.dataset.hasButtonDensity = settings.buttonDensity < 100 ? "true" : "false";
@@ -1123,6 +1159,10 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       replayIntro,
       commandOpen,
       setCommandOpen,
+      activityLogOpen,
+      setActivityLogOpen,
+      activityItems,
+      addActivityNote,
       notificationsPopoverOpen,
       setNotificationsPopoverOpen,
       accountMenuOpen,
@@ -1199,6 +1239,9 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       introKey,
       replayIntro,
       commandOpen,
+      activityLogOpen,
+      activityItems,
+      addActivityNote,
       notificationsPopoverOpen,
       accountMenuOpen,
       revenueTimeframe,

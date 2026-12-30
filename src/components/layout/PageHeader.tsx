@@ -11,6 +11,7 @@ export function PageHeader() {
     unreadCount,
     pushToast,
     setActiveNav,
+    setActivityLogOpen,
     resetSettings,
     resetTheme,
   } = useStudio();
@@ -128,9 +129,7 @@ export function PageHeader() {
       <div className="flex items-center gap-2.5">
         <button
           type="button"
-          onClick={() =>
-            pushToast("Activity log", "Showing latest 5 workspace events below.")
-          }
+          onClick={() => setActivityLogOpen(true)}
           className="glass-pill flex cursor-pointer items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-medium text-[var(--ink)] transition-colors hover:bg-white/75"
         >
           <Clock className="h-3.5 w-3.5 text-[var(--muted)]" />

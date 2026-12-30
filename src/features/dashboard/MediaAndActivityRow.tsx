@@ -10,7 +10,7 @@ import {
   Star,
   Upload,
 } from "lucide-react";
-import { LIVE_ACTIVITY_ITEMS, MEDIA_VIDEOS } from "@/constants/dashboard-data";
+import { MEDIA_VIDEOS } from "@/constants/dashboard-data";
 import { useStudio } from "@/contexts/StudioContext";
 
 const MEDIA_IMAGE_PATHS = [
@@ -22,7 +22,8 @@ const MEDIA_IMAGE_PATHS = [
 ];
 
 export function MediaAndActivityRow() {
-  const { setActiveNav, pushToast } = useStudio();
+  const { setActiveNav, pushToast, activityItems, setActivityLogOpen } =
+    useStudio();
   const featured = MEDIA_VIDEOS[0];
   const secondary = MEDIA_VIDEOS.slice(1);
 
@@ -163,7 +164,7 @@ export function MediaAndActivityRow() {
             </span>
             <button
               type="button"
-              onClick={() => setActiveNav("activity")}
+              onClick={() => setActivityLogOpen(true)}
               title="View full activity"
               className="glass-pill flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--ink)] hover:bg-white"
             >
@@ -173,7 +174,7 @@ export function MediaAndActivityRow() {
         </div>
 
         <div className="space-y-3.5">
-          {LIVE_ACTIVITY_ITEMS.map((item) => (
+          {activityItems.slice(0, 5).map((item) => (
             <div key={item.id} className="flex items-start justify-between gap-2.5">
               <div className="flex min-w-0 items-start gap-2.5">
                 <span

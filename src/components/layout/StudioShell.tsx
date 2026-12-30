@@ -5,6 +5,7 @@ import { UI_THEME_MAP } from "@/config/themes";
 import { useStudio } from "@/contexts/StudioContext";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { cn } from "@/lib/cn";
+import { ActivityLogModal } from "./ActivityLogModal";
 import { CommandPalette } from "./CommandPalette";
 import { PageHeader } from "./PageHeader";
 import { RoomBackdrop } from "./RoomBackdrop";
@@ -17,6 +18,7 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
     activeNav,
     settings,
     setCommandOpen,
+    setActivityLogOpen,
     toggleSidebarMode,
     setNotificationsPopoverOpen,
     setAccountMenuOpen,
@@ -35,9 +37,15 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
 
   const handleEscape = useCallback(() => {
     setCommandOpen(false);
+    setActivityLogOpen(false);
     setNotificationsPopoverOpen(false);
     setAccountMenuOpen(false);
-  }, [setCommandOpen, setNotificationsPopoverOpen, setAccountMenuOpen]);
+  }, [
+    setCommandOpen,
+    setActivityLogOpen,
+    setNotificationsPopoverOpen,
+    setAccountMenuOpen,
+  ]);
 
   useKeyboardShortcuts({
     onCommandPalette: handleCommandPalette,
@@ -82,6 +90,7 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
         </div>
 
         <CommandPalette />
+        <ActivityLogModal />
         <ToastContainer />
       </div>
     );
@@ -124,6 +133,7 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <CommandPalette />
+      <ActivityLogModal />
       <WidgetDock />
       <ToastContainer />
     </div>
