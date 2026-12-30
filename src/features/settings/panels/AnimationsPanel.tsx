@@ -1,32 +1,63 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { ChevronDown, Play, RotateCcw, Search } from "lucide-react";
+import { Check, ChevronDown, Play, Search, VolumeX } from "lucide-react";
 import {
   ALL_ANIMATION_ITEMS,
   ANIMATION_CATEGORIES,
   ANIMATION_ITEM_MAP,
+  DEFAULT_ANIMATION_BY_CATEGORY,
 } from "@/config/animations";
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
 import type { AnimationCategoryId } from "@/types/dashboard";
-import { PreviewSplitLayout, ToggleSwitch } from "../SettingsControls";
+import { PremiumDropdown } from "@/components/ui/PremiumDropdown";
+import { PreviewSaveBar, PreviewSplitLayout } from "../SettingsControls";
 import { AnimationPreviewStage } from "./AnimationPreviewStage";
 
+interface AnimDraft {
+  speedMultiplier: 0.5 | 0.75 | 1 | 1.25 | 1.5;
+  selectedByCategory: Record<AnimationCategoryId, string | null>;
+}
+
+function buildSavedDraft(settings: ReturnType<typeof useStudio>["settings"]): AnimDraft {
+  return {
+    speedMultiplier: settings.animations?.speedMultiplier ?? 1,
+    selectedByCategory: {
+      ...DEFAULT_ANIMATION_BY_CATEGORY,
+      ...(settings.animations?.selectedByCategory ?? {}),
+    },
+  };
+}
+
 export function AnimationsPanel() {
-  const { settings, toggleAnimation, resetAnimations } = useStudio();
+  const { settings, saveAnimations } = useStudio();
+
+  const savedDraft = useMemo(() => buildSavedDraft(settings), [settings]);
+  const [draft, setDraft] = useState<AnimDraft>(() => buildSavedDraft(settings));
+  const [prevSavedKey, setPrevSavedKey] = useState(() =>
+    JSON.stringify(buildSavedDraft(settings))
+  );
 
   const [expandedCategoryId, setExpandedCategoryId] =
     useState<AnimationCategoryId | null>("page-navigation");
-  const [selectedAnimationId, setSelectedAnimationId] =
-    useState<string>("page-transition");
+  const [previewItemId, setPreviewItemId] = useState<string>(
+    () =>
+      savedDraft.selectedByCategory["page-navigation"] ??
+      ALL_ANIMATION_ITEMS[0].id
+  );
+  const [playTrigger, setPlayTrigger] = useState(0);
   const [filterQuery, setFilterQuery] = useState("");
 
-  const enabledMap = settings.animations?.enabled ?? {};
-  const speedMultiplier = settings.animations?.speedMultiplier ?? 1;
+  const currentSavedKey = JSON.stringify(savedDraft);
+  if (currentSavedKey !== prevSavedKey) {
+    setPrevSavedKey(currentSavedKey);
+    setDraft(savedDraft);
+  }
 
-  const selectedItem =
-    ANIMATION_ITEM_MAP[selectedAnimationId] ?? ALL_ANIMATION_ITEMS[0];
+  const hasChanges = JSON.stringify(draft) !== currentSavedKey;
+  const previewItem =
+    ANIMATION_ITEM_MAP[previewItemId] ?? ALL_ANIMATION_ITEMS[0];
 
   const filteredCategories = useMemo(() => {
     const q = filterQuery.trim().toLowerCase();
@@ -58,27 +89,77 @@ export function AnimationsPanel() {
     }
 
     setExpandedCategoryId(catId);
-    if (selectedItem.categoryId !== catId && cat.items[0]) {
-      setSelectedAnimationId(cat.items[0].id);
+    const activeInCat = draft.selectedByCategory[catId];
+    const targetId = activeInCat || cat.items[0]?.id;
+    if (targetId) {
+      setPreviewItemId(targetId);
+      setPlayTrigger((n) => n + 1);
     }
   };
 
-  const totalEnabled = ALL_ANIMATION_ITEMS.filter(
-    (it) => enabledMap[it.id] ?? it.defaultEnabled
+  const handleSelectRingtone = (catId: AnimationCategoryId, itemId: string | null) => {
+    setDraft((prev) => ({
+      ...prev,
+      selectedByCategory: {
+        ...prev.selectedByCategory,
+        [catId]: itemId,
+      },
+    }));
+    if (itemId) {
+      setPreviewItemId(itemId);
+      setPlayTrigger((n) => n + 1);
+    }
+  };
+
+  const handleResetDraft = () => {
+    setDraft({
+      speedMultiplier: 1,
+      selectedByCategory: { ...DEFAULT_ANIMATION_BY_CATEGORY },
+    });
+    const first = DEFAULT_ANIMATION_BY_CATEGORY["page-navigation"];
+    if (first) {
+      setPreviewItemId(first);
+      setPlayTrigger((n) => n + 1);
+    }
+  };
+
+  const activeCategoryCount = Object.values(draft.selectedByCategory).filter(
+    Boolean
   ).length;
+
+  const confirmDetails = [
+    `${activeCategoryCount}/${ANIMATION_CATEGORIES.length} categories active`,
+    `Speed: ${draft.speedMultiplier}x`,
+    `Active preview: ${previewItem.title}`,
+  ];
 
   return (
     <PreviewSplitLayout
       preview={
-        <AnimationPreviewStage
-          item={selectedItem}
-          enabled={enabledMap[selectedItem.id] ?? selectedItem.defaultEnabled}
-          onToggleEnabled={() => toggleAnimation(selectedItem.id)}
-          speedMultiplier={speedMultiplier}
-        />
+        <>
+          <PreviewSaveBar
+            title="Animation Preview"
+            hasChanges={hasChanges}
+            onSave={() => saveAnimations(draft)}
+            onDiscard={() => setDraft(savedDraft)}
+            onReset={handleResetDraft}
+            confirmTitle="Save animation selections?"
+            confirmDescription="Your chosen ringtone-style animations per category and playback speed will be saved and applied across the workspace."
+            confirmLabel="Save Changes"
+            confirmDetails={confirmDetails}
+          />
+          <AnimationPreviewStage
+            item={previewItem}
+            isSelected={
+              draft.selectedByCategory[previewItem.categoryId] === previewItem.id
+            }
+            playTrigger={playTrigger}
+            speedMultiplier={draft.speedMultiplier}
+          />
+        </>
       }
     >
-      {/* Category Filter & Summary Header */}
+      {/* Ringtone-style Selector Header & Speed Control */}
       <section className="glass-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -86,9 +167,9 @@ export function AnimationsPanel() {
               Animation Categories ({ANIMATION_CATEGORIES.length})
             </h2>
             <p className="mt-0.5 text-[12px] text-[var(--muted)]">
-              Tap a category heading to inspect its animations and update the previewer above ·{" "}
+              Tap any animation once to select it (like choosing a ringtone) and watch it play once above ·{" "}
               <span className="font-semibold text-[var(--ink)]">
-                {totalEnabled}/{ALL_ANIMATION_ITEMS.length} active
+                {activeCategoryCount} of {ANIMATION_CATEGORIES.length} categories set
               </span>
             </p>
           </div>
@@ -102,39 +183,49 @@ export function AnimationsPanel() {
                 onChange={(e) => setFilterQuery(e.target.value)}
                 placeholder="Filter animations..."
                 aria-label="Filter animations"
-                className="w-40 bg-transparent text-[12.5px] text-[var(--ink)] outline-none placeholder:text-[var(--faint)]"
+                className="w-36 bg-transparent text-[12.5px] text-[var(--ink)] outline-none placeholder:text-[var(--faint)]"
               />
             </div>
 
-            <button
-              type="button"
-              data-no-btn-override="true"
-              onClick={resetAnimations}
-              className="glass-pill flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium text-[var(--ink)] hover:bg-white"
-            >
-              <RotateCcw className="h-3 w-3" />
-              <span>Reset animations</span>
-            </button>
+            <PremiumDropdown<"0.5" | "0.75" | "1" | "1.25" | "1.5">
+              size="sm"
+              ariaLabel="Animation playback speed"
+              value={String(draft.speedMultiplier) as "0.5" | "0.75" | "1" | "1.25" | "1.5"}
+              onChange={(v) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  speedMultiplier: Number(v) as AnimDraft["speedMultiplier"],
+                }))
+              }
+              options={[
+                { value: "0.5", label: "0.5× Fast" },
+                { value: "0.75", label: "0.75× Quick" },
+                { value: "1", label: "1× Normal" },
+                { value: "1.25", label: "1.25× Relaxed" },
+                { value: "1.5", label: "1.5× Slow" },
+              ]}
+            />
           </div>
         </div>
       </section>
 
-      {/* Expandable List of All 12 Main Headings */}
+      {/* Expandable Ringtone-Picker List of All 12 Categories */}
       <div className="space-y-3">
         {filteredCategories.map((cat) => {
           const isOpen =
             filterQuery.trim().length > 0 || expandedCategoryId === cat.id;
-          const activeCount = cat.items.filter(
-            (it) => enabledMap[it.id] ?? it.defaultEnabled
-          ).length;
-          const hasSelectedChild = selectedItem.categoryId === cat.id;
+          const selectedIdInCat = draft.selectedByCategory[cat.id] ?? null;
+          const selectedMetaInCat = selectedIdInCat
+            ? ANIMATION_ITEM_MAP[selectedIdInCat]
+            : null;
+          const isPreviewingCat = previewItem.categoryId === cat.id;
 
           return (
             <section
               key={cat.id}
               className={cn(
                 "glass-card overflow-hidden transition-all",
-                hasSelectedChild && "ring-1 ring-[var(--accent)]/35"
+                isPreviewingCat && "ring-1 ring-[var(--accent)]/40"
               )}
             >
               {/* Main Category Accordion Heading */}
@@ -149,7 +240,7 @@ export function AnimationsPanel() {
                   <span
                     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[12px] font-bold text-white shadow-xs"
                     style={{
-                      backgroundColor: hasSelectedChild
+                      backgroundColor: isPreviewingCat
                         ? "var(--accent)"
                         : "var(--solid)",
                     }}
@@ -161,7 +252,10 @@ export function AnimationsPanel() {
                       {cat.title}
                     </div>
                     <div className="truncate text-[12px] text-[var(--muted)]">
-                      {cat.subtitle}
+                      Selected:{" "}
+                      <span className="font-semibold text-[var(--ink)]">
+                        {selectedMetaInCat ? selectedMetaInCat.title : "None (Off)"}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -171,7 +265,7 @@ export function AnimationsPanel() {
                     {cat.timingLabel}
                   </span>
                   <span className="glass-pill rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--ink)]">
-                    {activeCount}/{cat.items.length}
+                    {cat.items.length} styles
                   </span>
                   <ChevronDown
                     className={cn(
@@ -182,7 +276,7 @@ export function AnimationsPanel() {
                 </div>
               </button>
 
-              {/* Sub-list of Animations under This Heading */}
+              {/* Ringtone-Style Tap-to-Select Items */}
               <div
                 className={cn(
                   "grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
@@ -192,77 +286,95 @@ export function AnimationsPanel() {
                 )}
               >
                 <div className="overflow-hidden">
-                  <div className="space-y-2 border-t border-[var(--line)] px-5 py-4">
-                    {cat.items.map((item, idx) => {
-                      const isSelected = selectedAnimationId === item.id;
-                      const isEnabled =
-                        enabledMap[item.id] ?? item.defaultEnabled;
+                  <div className="space-y-1.5 border-t border-[var(--line)] px-5 py-3.5">
+                    {/* None Option */}
+                    <button
+                      type="button"
+                      data-no-btn-override="true"
+                      onClick={() => handleSelectRingtone(cat.id, null)}
+                      className={cn(
+                        "flex w-full cursor-pointer items-center justify-between gap-3 rounded-[14px] px-3.5 py-2.5 text-left transition-colors",
+                        selectedIdInCat === null
+                          ? "bg-[var(--accent)]/12 ring-1 ring-[var(--accent)]"
+                          : "glass-inset hover:bg-white/55"
+                      )}
+                    >
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={cn(
+                            "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors",
+                            selectedIdInCat === null
+                              ? "border-[var(--accent)] bg-[var(--accent)] text-white"
+                              : "border-[var(--line-2)] text-[var(--muted)]"
+                          )}
+                        >
+                          {selectedIdInCat === null ? (
+                            <Check className="h-3 w-3" data-no-icon-override="true" />
+                          ) : (
+                            <VolumeX className="h-2.5 w-2.5" data-no-icon-override="true" />
+                          )}
+                        </span>
+                        <div>
+                          <div className="text-[13px] font-semibold text-[var(--ink)]">
+                            None (Turn off this category)
+                          </div>
+                        </div>
+                      </div>
+                    </button>
+
+                    {cat.items.map((item) => {
+                      const isPicked = selectedIdInCat === item.id;
+                      const isNowPreviewing = previewItemId === item.id;
 
                       return (
-                        <div
+                        <button
                           key={item.id}
-                          role="button"
+                          type="button"
+                          data-no-btn-override="true"
                           tabIndex={isOpen ? 0 : -1}
-                          onClick={() => setSelectedAnimationId(item.id)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              setSelectedAnimationId(item.id);
-                            }
-                          }}
+                          onClick={() => handleSelectRingtone(cat.id, item.id)}
                           className={cn(
-                            "glass-inset flex cursor-pointer flex-wrap items-center justify-between gap-3 rounded-[16px] px-4 py-3 transition-all duration-200 hover:bg-white/60",
-                            isOpen
-                              ? "translate-y-0 opacity-100"
-                              : "translate-y-1 opacity-0",
-                            isSelected &&
-                              "ring-2 ring-[var(--accent)] bg-white/55"
+                            "flex w-full cursor-pointer items-center justify-between gap-3 rounded-[14px] px-3.5 py-2.5 text-left transition-all",
+                            isPicked
+                              ? "bg-[var(--accent)]/12 ring-2 ring-[var(--accent)]"
+                              : "glass-inset hover:bg-white/60"
                           )}
-                          style={{
-                            transitionDelay: isOpen ? `${Math.min(idx * 22, 160)}ms` : "0ms",
-                          }}
                         >
-                          <div className="flex min-w-0 flex-1 items-start gap-3">
+                          <div className="flex min-w-0 flex-1 items-center gap-3">
+                            {/* Phone-Ringtone Checkmark Radio */}
                             <span
                               className={cn(
-                                "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors",
-                                isSelected
-                                  ? "text-white"
-                                  : "bg-black/8 text-[var(--muted)]"
+                                "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-all",
+                                isPicked
+                                  ? "border-[var(--accent)] bg-[var(--accent)] text-white"
+                                  : "border-[var(--line-2)] bg-white/40 text-transparent"
                               )}
-                              style={
-                                isSelected
-                                  ? { backgroundColor: "var(--accent)" }
-                                  : undefined
-                              }
                             >
-                              <Play className="h-3 w-3" />
+                              <Check className="h-3 w-3" data-no-icon-override="true" />
                             </span>
 
-                            <div className="min-w-0">
-                              <div className="text-[13.5px] font-semibold text-[var(--ink)]">
-                                {item.title}
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2">
+                                <span className="truncate text-[13px] font-semibold text-[var(--ink)]">
+                                  {item.title}
+                                </span>
+                                {isNowPreviewing && (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent)]/15 px-2 py-0.5 text-[10px] font-semibold text-[var(--accent)]">
+                                    <Play className="h-2.5 w-2.5" data-no-icon-override="true" />
+                                    Previewed
+                                  </span>
+                                )}
                               </div>
-                              <div className="mt-0.5 text-[11.5px] text-[var(--muted)]">
+                              <div className="mt-0.5 truncate text-[11.5px] text-[var(--muted)]">
                                 {item.description}
                               </div>
                             </div>
                           </div>
 
-                          <div
-                            className="flex shrink-0 items-center gap-3"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <span className="glass-pill rounded-full px-2.5 py-0.5 text-[10.5px] font-medium tabular-nums text-[var(--muted)]">
-                              {item.durationLabel}
-                            </span>
-                            <ToggleSwitch
-                              checked={isEnabled}
-                              onChange={() => toggleAnimation(item.id)}
-                              label={`Enable ${item.title}`}
-                            />
-                          </div>
-                        </div>
+                          <span className="glass-pill shrink-0 rounded-full px-2.5 py-0.5 text-[10.5px] font-medium tabular-nums text-[var(--muted)]">
+                            {item.durationLabel}
+                          </span>
+                        </button>
                       );
                     })}
                   </div>

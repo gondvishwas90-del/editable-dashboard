@@ -149,6 +149,7 @@ export type AnimationCategoryId =
 
 export interface AnimationSettings {
   speedMultiplier: 0.5 | 0.75 | 1 | 1.25 | 1.5;
+  selectedByCategory: Record<AnimationCategoryId, string | null>;
   enabled: Record<string, boolean>;
 }
 

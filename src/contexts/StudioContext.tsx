@@ -9,7 +9,11 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { DEFAULT_ANIMATION_ENABLED } from "@/config/animations";
+import {
+  DEFAULT_ANIMATION_BY_CATEGORY,
+  DEFAULT_ANIMATION_ENABLED,
+  buildEnabledMapFromSelections,
+} from "@/config/animations";
 import { ACCENT_THEMES, UI_THEME_MAP } from "@/config/themes";
 import {
   INITIAL_INVOICES,
@@ -29,6 +33,7 @@ import { applyCustomThemePatch } from "@/lib/custom-theme";
 import type {
   AccentId,
   ActivityItem,
+  AnimationCategoryId,
   CustomThemeConfig,
   CustomThemePreset,
   DashboardBoardCardItem,
@@ -97,6 +102,10 @@ interface StudioContextValue {
   saveBoardLayout: (layout: DashboardBoardCardItem[]) => void;
   toggleAnimation: (id: string) => void;
   setAnimationSpeed: (speed: 0.5 | 0.75 | 1 | 1.25 | 1.5) => void;
+  saveAnimations: (next: {
+    speedMultiplier: 0.5 | 0.75 | 1 | 1.25 | 1.5;
+    selectedByCategory: Record<AnimationCategoryId, string | null>;
+  }) => void;
   resetAnimations: () => void;
   updateTableDisplay: (patch: Partial<TableDisplaySettings>) => void;
   resetTableDisplay: () => void;
@@ -328,6 +337,7 @@ export const DEFAULT_SETTINGS: StudioSettings = {
   },
   animations: {
     speedMultiplier: 1,
+    selectedByCategory: { ...DEFAULT_ANIMATION_BY_CATEGORY },
     enabled: { ...DEFAULT_ANIMATION_ENABLED },
   },
   dashboardCustomization: {
@@ -413,15 +423,19 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
               ...DEFAULT_SETTINGS.notifications,
               ...(parsed.notifications ?? {}),
             },
-            animations: {
-              speedMultiplier:
-                parsed.animations?.speedMultiplier ??
-                DEFAULT_SETTINGS.animations.speedMultiplier,
-              enabled: {
-                ...DEFAULT_ANIMATION_ENABLED,
-                ...(parsed.animations?.enabled ?? {}),
-              },
-            },
+            animations: (() => {
+              const sel = {
+                ...DEFAULT_ANIMATION_BY_CATEGORY,
+                ...(parsed.animations?.selectedByCategory ?? {}),
+              };
+              return {
+                speedMultiplier:
+                  parsed.animations?.speedMultiplier ??
+                  DEFAULT_SETTINGS.animations.speedMultiplier,
+                selectedByCategory: sel,
+                enabled: buildEnabledMapFromSelections(sel),
+              };
+            })(),
             typographyRoles: {
               h1: {
                 ...DEFAULT_TYPOGRAPHY_ROLES.h1,
@@ -764,11 +778,35 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const saveAnimations = useCallback(
+    (next: {
+      speedMultiplier: 0.5 | 0.75 | 1 | 1.25 | 1.5;
+      selectedByCategory: Record<AnimationCategoryId, string | null>;
+    }) => {
+      const enabled = buildEnabledMapFromSelections(next.selectedByCategory);
+      setSettings((prev) => ({
+        ...prev,
+        animations: {
+          speedMultiplier: next.speedMultiplier,
+          selectedByCategory: { ...next.selectedByCategory },
+          enabled,
+        },
+      }));
+      const count = Object.values(next.selectedByCategory).filter(Boolean).length;
+      pushToast(
+        "Animations saved",
+        `${count} category style${count === 1 ? "" : "s"} active at ${next.speedMultiplier}x speed.`
+      );
+    },
+    [pushToast]
+  );
+
   const resetAnimations = useCallback(() => {
     setSettings((prev) => ({
       ...prev,
       animations: {
         speedMultiplier: 1,
+        selectedByCategory: { ...DEFAULT_ANIMATION_BY_CATEGORY },
         enabled: { ...DEFAULT_ANIMATION_ENABLED },
       },
     }));
@@ -1426,6 +1464,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       saveBoardLayout,
       toggleAnimation,
       setAnimationSpeed,
+      saveAnimations,
       resetAnimations,
       updateTableDisplay,
       resetTableDisplay,
@@ -1516,6 +1555,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       saveBoardLayout,
       toggleAnimation,
       setAnimationSpeed,
+      saveAnimations,
       resetAnimations,
       updateTableDisplay,
       resetTableDisplay,

@@ -18,24 +18,23 @@ import {
 import type { AnimationItemMeta } from "@/config/animations";
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
-import { ToggleSwitch } from "../SettingsControls";
 
 interface AnimationPreviewStageProps {
   item: AnimationItemMeta;
-  enabled: boolean;
-  onToggleEnabled: () => void;
+  isSelected: boolean;
+  playTrigger: number;
   speedMultiplier: 0.5 | 0.75 | 1 | 1.25 | 1.5;
 }
 
 export function AnimationPreviewStage({
   item,
-  enabled,
-  onToggleEnabled,
+  isSelected,
+  playTrigger,
   speedMultiplier,
 }: AnimationPreviewStageProps) {
   const { settings } = useStudio();
-  const [replayKey, setReplayKey] = useState(0);
-  const [pulsePhase, setPulsePhase] = useState(false);
+  const [localReplay, setLocalReplay] = useState(0);
+  const [played, setPlayed] = useState(false);
 
   // Interactive demo states inside preview
   const [activeTab, setActiveTab] = useState(0);
@@ -63,20 +62,37 @@ export function AnimationPreviewStage({
   const [userStatus, setUserStatus] = useState<"Online" | "Focus" | "Away">("Online");
   const [previewDark, setPreviewDark] = useState(false);
   const [countVal, setCountVal] = useState(0);
+  const [isAnimatingOnce, setIsAnimatingOnce] = useState(false);
 
   const effectiveMs = Math.round(item.durationMs * speedMultiplier);
+  const runKey = `${item.id}-${playTrigger}-${localReplay}`;
+  const [prevRunKey, setPrevRunKey] = useState(runKey);
 
-  // Periodic loop driver for preview transitions & counter easing
+  if (runKey !== prevRunKey) {
+    setPrevRunKey(runKey);
+    setPlayed(false);
+    setIsAnimatingOnce(true);
+    setCardFlipped(false);
+  }
+
+  // Play animation ONCE whenever item changes, row is tapped, or Replay is clicked
   useEffect(() => {
-    const startTimer = window.setTimeout(() => setPulsePhase(true), 45);
-    const interval = window.setInterval(() => {
-      setPulsePhase((p) => !p);
-    }, Math.max(1300, effectiveMs + 950));
+    const kickTimer = window.setTimeout(() => {
+      setPlayed(true);
+      if (item.id === "card-flip") {
+        setCardFlipped(true);
+      }
+    }, 45);
+
+    const doneTimer = window.setTimeout(() => {
+      setIsAnimatingOnce(false);
+    }, Math.max(450, effectiveMs + 220));
+
     return () => {
-      window.clearTimeout(startTimer);
-      window.clearInterval(interval);
+      window.clearTimeout(kickTimer);
+      window.clearTimeout(doneTimer);
     };
-  }, [item.id, replayKey, effectiveMs]);
+  }, [item.id, playTrigger, localReplay, effectiveMs]);
 
   useEffect(() => {
     if (
@@ -102,11 +118,10 @@ export function AnimationPreviewStage({
     };
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [item.id, replayKey, effectiveMs]);
+  }, [item.id, playTrigger, localReplay, effectiveMs]);
 
   const handleReplay = () => {
-    setPulsePhase(false);
-    setReplayKey((k) => k + 1);
+    setLocalReplay((k) => k + 1);
   };
 
   const transitionStyle: React.CSSProperties = {
@@ -118,7 +133,7 @@ export function AnimationPreviewStage({
     switch (item.categoryId) {
       case "page-navigation":
         return (
-          <div className="flex h-[205px] w-full gap-3">
+          <div className="flex h-[188px] w-full gap-3">
             {/* Animated Mini Sidebar */}
             <div
               className={cn(
@@ -165,8 +180,8 @@ export function AnimationPreviewStage({
               <div
                 className={cn(
                   "flex items-center justify-between gap-2 transition-all",
-                  item.id === "header-reveal" && !pulsePhase
-                    ? "-translate-y-2 opacity-40"
+                  item.id === "header-reveal" && !played
+                    ? "-translate-y-3 opacity-25"
                     : "translate-y-0 opacity-100"
                 )}
                 style={transitionStyle}
@@ -174,10 +189,7 @@ export function AnimationPreviewStage({
                 <div className="flex items-center gap-1.5 text-[11px] text-[var(--muted)]">
                   <span>Studio</span>
                   <ChevronRight className="h-3 w-3" />
-                  <span
-                    key={`${activeTab}-${replayKey}`}
-                    className="font-semibold text-[var(--ink)] intro-animate"
-                  >
+                  <span className="font-semibold text-[var(--ink)]">
                     {["Overview", "Projects", "Analytics", "Settings"][activeTab]}
                   </span>
                 </div>
@@ -204,18 +216,20 @@ export function AnimationPreviewStage({
               </div>
 
               <div
-                key={`${activeTab}-${pulsePhase}-${replayKey}`}
+                key={`${activeTab}-${runKey}`}
                 className={cn(
-                  "glass-inset relative flex flex-1 items-center justify-between rounded-[14px] px-4 py-3 mt-3 transition-all",
+                  "glass-inset relative mt-3 flex flex-1 items-center justify-between rounded-[14px] px-4 py-3 transition-all",
                   item.id === "modal-popup" || item.id === "fullscreen-overlay"
-                    ? pulsePhase
+                    ? played
                       ? "scale-100 opacity-100"
-                      : "scale-90 opacity-60"
+                      : "scale-90 opacity-30"
                     : item.id === "dropdown-open-close"
-                      ? pulsePhase
+                      ? played
                         ? "translate-y-0 opacity-100"
-                        : "-translate-y-2 opacity-70"
-                      : "intro-animate"
+                        : "-translate-y-3 opacity-35"
+                      : played
+                        ? "translate-x-0 opacity-100"
+                        : "translate-x-4 opacity-30"
                 )}
                 style={transitionStyle}
               >
@@ -224,7 +238,7 @@ export function AnimationPreviewStage({
                     {item.title}
                   </div>
                   <div className="mt-0.5 text-[11px] text-[var(--muted)]">
-                    Click tabs or sidebar items to preview transition at {effectiveMs}ms
+                    Played once ({effectiveMs}ms) · Click Replay to watch again
                   </div>
                 </div>
                 <span
@@ -239,39 +253,41 @@ export function AnimationPreviewStage({
         );
 
       case "dashboard-data": {
-        const pct = pulsePhase ? 86 : 34;
+        const pct = played ? 86 : 12;
         const ringCirc = 2 * Math.PI * 30;
         return (
           <div
-            key={replayKey}
+            key={runKey}
             className="grid w-full grid-cols-1 gap-3 sm:grid-cols-3"
           >
             <div className="glass-card flex flex-col justify-between p-4">
               <div className="flex items-center justify-between text-[11px] text-[var(--muted)]">
                 <span>Live KPI Revenue</span>
-                <span className="relative flex h-2.5 w-2.5">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--green)] opacity-75" />
-                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[var(--green)]" />
-                </span>
+                <span
+                  className={cn(
+                    "h-2.5 w-2.5 rounded-full bg-[var(--green)] transition-transform",
+                    isAnimatingOnce ? "scale-125" : "scale-100"
+                  )}
+                />
               </div>
               <div
                 className={cn(
                   "my-2 text-[28px] font-semibold tabular-nums text-[var(--ink)] transition-all",
-                  item.id === "data-highlight" && pulsePhase && "text-[var(--accent)] scale-[1.03]"
+                  item.id === "data-highlight" && played && "text-[var(--accent)] scale-[1.03]"
                 )}
                 style={transitionStyle}
               >
                 $
                 {item.id.includes("count") || item.id === "animated-counter"
                   ? `${countVal}.5K`
-                  : pulsePhase
+                  : played
                     ? "124.5K"
-                    : "98.2K"}
+                    : "42.0K"}
               </div>
               <span
                 className={cn(
                   "w-fit rounded-full bg-[var(--green-bg)] px-2 py-0.5 text-[10.5px] font-semibold text-[var(--green)] transition-transform",
-                  pulsePhase ? "translate-y-0" : "translate-y-1"
+                  played ? "translate-y-0 opacity-100" : "translate-y-2 opacity-40"
                 )}
                 style={transitionStyle}
               >
@@ -300,7 +316,7 @@ export function AnimationPreviewStage({
                 </div>
               </div>
               <div className="text-[10.5px] text-[var(--muted)]">
-                Easing: {effectiveMs}ms
+                Duration: {effectiveMs}ms (1× play)
               </div>
             </div>
 
@@ -342,32 +358,32 @@ export function AnimationPreviewStage({
       }
 
       case "charts-graphs": {
-        const bars = pulsePhase ? [48, 76, 60, 92, 70, 98] : [20, 32, 24, 44, 30, 48];
+        const bars = played ? [48, 76, 60, 92, 70, 98] : [8, 12, 10, 14, 10, 16];
         return (
           <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-12">
-            <div className="glass-card flex h-[190px] flex-col justify-between p-4 sm:col-span-7">
+            <div className="glass-card flex h-[178px] flex-col justify-between p-4 sm:col-span-7">
               <div className="flex items-center justify-between text-[11.5px]">
                 <span className="font-semibold text-[var(--ink)]">
                   {item.title}
                 </span>
                 <span className="studio-tooltip rounded-full px-2 py-0.5 text-[10px]">
-                  Hover bar or wait for loop
+                  {isAnimatingOnce ? "Playing once..." : "Finished"}
                 </span>
               </div>
 
               {item.id === "line-chart-draw" || item.id === "area-chart-reveal" ? (
-                <svg viewBox="0 0 260 100" className="h-28 w-full overflow-visible">
+                <svg viewBox="0 0 260 100" className="h-26 w-full overflow-visible">
                   <path
                     d="M 8 82 Q 52 38, 92 56 T 174 28 T 252 14 L 252 96 L 8 96 Z"
                     fill="color-mix(in srgb, var(--accent) 20%, transparent)"
                     className={cn(
                       "transition-opacity",
-                      pulsePhase ? "opacity-100" : "opacity-25"
+                      played ? "opacity-100" : "opacity-10"
                     )}
                     style={transitionStyle}
                   />
                   <path
-                    key={replayKey}
+                    key={runKey}
                     d="M 8 82 Q 52 38, 92 56 T 174 28 T 252 14"
                     fill="none"
                     stroke="var(--accent)"
@@ -375,13 +391,13 @@ export function AnimationPreviewStage({
                     strokeLinecap="round"
                     strokeDasharray="320"
                     style={{
-                      animation: `anim-draw-path ${effectiveMs}ms ${item.easing} forwards`,
+                      animation: `anim-draw-path ${effectiveMs}ms ${item.easing} 1 forwards`,
                     }}
                   />
                   <circle
                     cx="252"
                     cy="14"
-                    r={pulsePhase ? 6 : 4}
+                    r={played ? 5.5 : 3}
                     fill="#ffffff"
                     stroke="var(--accent)"
                     strokeWidth="2.5"
@@ -389,7 +405,7 @@ export function AnimationPreviewStage({
                   />
                 </svg>
               ) : (
-                <div className="flex h-28 items-end gap-2.5 px-2 pt-3">
+                <div className="flex h-26 items-end gap-2.5 px-2 pt-3">
                   {bars.map((val, idx) => (
                     <div
                       key={idx}
@@ -414,8 +430,8 @@ export function AnimationPreviewStage({
               )}
             </div>
 
-            <div className="glass-card flex h-[190px] flex-col items-center justify-center gap-2 p-4 sm:col-span-5">
-              <svg viewBox="0 0 110 110" className="h-28 w-28 -rotate-90">
+            <div className="glass-card flex h-[178px] flex-col items-center justify-center gap-2 p-4 sm:col-span-5">
+              <svg viewBox="0 0 110 110" className="h-24 w-24 -rotate-90">
                 <circle
                   cx="55"
                   cy="55"
@@ -433,7 +449,7 @@ export function AnimationPreviewStage({
                   strokeWidth="14"
                   strokeLinecap="round"
                   strokeDasharray={251}
-                  strokeDashoffset={pulsePhase ? 68 : 210}
+                  strokeDashoffset={played ? 68 : 240}
                   style={{
                     transitionProperty: "stroke-dashoffset",
                     ...transitionStyle,
@@ -441,7 +457,7 @@ export function AnimationPreviewStage({
                 />
               </svg>
               <div className="text-[11.5px] font-medium text-[var(--muted)]">
-                Donut / Pie Fill ({effectiveMs}ms)
+                Donut Fill ({effectiveMs}ms)
               </div>
             </div>
           </div>
@@ -457,7 +473,7 @@ export function AnimationPreviewStage({
               const isGrad = item.id === "gradient-movement" && idx === 0;
               return (
                 <div
-                  key={`${idx}-${replayKey}`}
+                  key={`${idx}-${runKey}`}
                   onMouseMove={(e) => {
                     if (!isTilt) return;
                     const rect = e.currentTarget.getBoundingClientRect();
@@ -472,29 +488,29 @@ export function AnimationPreviewStage({
                   }}
                   className={cn(
                     "glass-card cursor-pointer p-4 transition-all",
-                    item.id === "card-hover-lift" && "hover:-translate-y-2 hover:shadow-2xl",
+                    item.id === "card-hover-lift" &&
+                      (played ? "-translate-y-1.5 shadow-xl" : "translate-y-0"),
                     item.id === "card-border-reveal" &&
-                      pulsePhase &&
+                      played &&
                       "!border-[var(--accent)] ring-2 ring-[var(--accent)]/25"
                   )}
                   style={{
                     ...transitionStyle,
-                    transitionDelay: `${idx * 65}ms`,
+                    transitionDelay: `${idx * 75}ms`,
                     transform: isTilt
                       ? `perspective(600px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`
-                      : isFlip && (cardFlipped || pulsePhase)
+                      : isFlip && cardFlipped
                         ? "perspective(600px) rotateY(180deg)"
-                        : item.id === "staggered-card-entrance" && !pulsePhase
-                          ? "translateY(10px)"
+                        : !played
+                          ? "translateY(14px)"
                           : undefined,
-                    opacity:
-                      item.id === "staggered-card-entrance" && !pulsePhase ? 0.45 : 1,
+                    opacity: !played ? 0.35 : 1,
                     background: isGrad
                       ? "linear-gradient(125deg, color-mix(in srgb, var(--accent) 26%, white), color-mix(in srgb, var(--accent-2) 32%, white), rgba(255,255,255,0.85))"
                       : undefined,
                     backgroundSize: isGrad ? "220% 220%" : undefined,
                     animation: isGrad
-                      ? `anim-gradient-drift ${Math.max(1400, effectiveMs * 2)}ms ease-in-out infinite`
+                      ? `anim-gradient-drift ${Math.max(1200, effectiveMs * 2)}ms ease-in-out 1 forwards`
                       : undefined,
                   }}
                 >
@@ -503,8 +519,8 @@ export function AnimationPreviewStage({
                   </div>
                   <div className="mt-1 text-[14px] font-semibold text-[var(--ink)]">
                     {isFlip
-                      ? cardFlipped || pulsePhase
-                        ? "Flipped Back View"
+                      ? cardFlipped
+                        ? "Flipped View"
                         : "Front Surface"
                       : isTilt
                         ? "Hover to 3D Tilt"
@@ -513,7 +529,7 @@ export function AnimationPreviewStage({
                   <div className="mt-1 text-[11px] text-[var(--muted)]">
                     {item.id === "card-expand-collapse" && cardExpanded
                       ? "Expanded card details visible inside animated drawer."
-                      : "Hover or click to interact."}
+                      : "Plays once on select · click Replay."}
                   </div>
                 </div>
               );
@@ -550,9 +566,7 @@ export function AnimationPreviewStage({
                 <button
                   type="button"
                   data-no-btn-override="true"
-                  onClick={() =>
-                    setTableRows((prev) => [...prev].reverse())
-                  }
+                  onClick={() => setTableRows((prev) => [...prev].reverse())}
                   className="glass-pill cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold text-[var(--ink)]"
                 >
                   ⇅ Sort
@@ -563,14 +577,15 @@ export function AnimationPreviewStage({
             <div className="space-y-1.5">
               {tableRows.map((row, idx) => (
                 <div
-                  key={row.id}
+                  key={`${row.id}-${runKey}`}
                   className={cn(
                     "glass-inset flex items-center justify-between rounded-[12px] px-3 py-2 text-[12px] transition-all",
-                    row.checked && "ring-1 ring-[var(--accent)]/40"
+                    row.checked && "ring-1 ring-[var(--accent)]/40",
+                    played ? "translate-y-0 opacity-100" : "translate-y-2 opacity-30"
                   )}
                   style={{
                     ...transitionStyle,
-                    transitionDelay: `${idx * 40}ms`,
+                    transitionDelay: `${idx * 55}ms`,
                   }}
                 >
                   <label className="flex cursor-pointer items-center gap-2.5">
@@ -645,7 +660,10 @@ export function AnimationPreviewStage({
                   window.setTimeout(() => setBtnSuccess(false), 1100);
                 }, 450);
               }}
-              className="relative flex cursor-pointer items-center gap-2 overflow-hidden rounded-full px-5 py-2.5 text-[13px] font-semibold text-white shadow-md transition-all active:scale-95"
+              className={cn(
+                "relative flex cursor-pointer items-center gap-2 overflow-hidden rounded-full px-5 py-2.5 text-[13px] font-semibold text-white shadow-md transition-all active:scale-95",
+                played ? "scale-100 opacity-100" : "scale-90 opacity-60"
+              )}
               style={{
                 backgroundColor: btnSuccess ? "var(--green)" : "var(--accent)",
                 transform:
@@ -658,8 +676,12 @@ export function AnimationPreviewStage({
               {ripple && (
                 <span
                   key={ripple.id}
-                  className="pointer-events-none absolute h-20 w-20 -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full bg-white/35"
-                  style={{ left: ripple.x, top: ripple.y }}
+                  className="pointer-events-none absolute h-20 w-20 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/35"
+                  style={{
+                    left: ripple.x,
+                    top: ripple.y,
+                    animation: "ping 500ms ease-out 1 forwards",
+                  }}
                 />
               )}
               {btnLoading ? (
@@ -675,11 +697,22 @@ export function AnimationPreviewStage({
             </button>
 
             <div className="flex items-center gap-3">
-              <ToggleSwitch
-                checked={sampleSwitch}
-                onChange={setSampleSwitch}
-                label="Preview switch"
-              />
+              <button
+                type="button"
+                data-no-btn-override="true"
+                onClick={() => setSampleSwitch((v) => !v)}
+                className={cn(
+                  "relative h-7 w-12 cursor-pointer rounded-full p-0.5 transition-colors",
+                  sampleSwitch ? "bg-[var(--accent)]" : "bg-black/15"
+                )}
+              >
+                <span
+                  className={cn(
+                    "block h-6 w-6 rounded-full bg-white shadow-sm transition-transform",
+                    sampleSwitch ? "translate-x-5" : "translate-x-0"
+                  )}
+                />
+              </button>
               <div className="flex items-center gap-1.5">
                 {[0, 1].map((idx) => (
                   <button
@@ -707,7 +740,13 @@ export function AnimationPreviewStage({
               </div>
             </div>
 
-            <div className="studio-tooltip rounded-[10px] px-3 py-1.5 text-[11.5px] font-medium shadow-md">
+            <div
+              className={cn(
+                "studio-tooltip rounded-[10px] px-3 py-1.5 text-[11.5px] font-medium shadow-md transition-all",
+                played ? "translate-y-0 opacity-100" : "translate-y-2 opacity-30"
+              )}
+              style={transitionStyle}
+            >
               Tooltip Reveal ({effectiveMs}ms)
             </div>
           </div>
@@ -718,32 +757,37 @@ export function AnimationPreviewStage({
           <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="glass-card space-y-3 p-4">
               <div className="flex items-center justify-between text-[11.5px] font-semibold text-[var(--ink)]">
-                <span>Skeleton &amp; Shimmer Loader</span>
-                <Loader2 className="h-4 w-4 animate-spin text-[var(--accent)]" />
+                <span>One-Shot Shimmer &amp; Progress</span>
+                <span className="text-[10.5px] text-[var(--muted)]">
+                  {effectiveMs}ms
+                </span>
               </div>
               <div className="relative h-4 w-3/4 overflow-hidden rounded-full bg-black/10">
                 <div
-                  className="absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/75 to-transparent"
+                  key={`shim-${runKey}`}
+                  className="absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/80 to-transparent"
                   style={{
-                    animation: `anim-shimmer-sweep ${Math.max(850, effectiveMs * 1.4)}ms linear infinite`,
+                    animation: `anim-shimmer-sweep ${Math.max(650, effectiveMs * 1.3)}ms ease-in-out 1 forwards`,
                   }}
                 />
               </div>
               <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-black/10">
                 <div
-                  className="h-full w-1/3 rounded-full bg-[var(--accent)]"
+                  className="h-full rounded-full bg-[var(--accent)] transition-all"
                   style={{
-                    animation: `anim-indeterminate ${Math.max(800, effectiveMs * 1.2)}ms infinite`,
+                    width: played ? "100%" : "8%",
+                    ...transitionStyle,
                   }}
                 />
               </div>
             </div>
 
             <div
+              key={`fb-${runKey}`}
               className="glass-card flex flex-col justify-between p-4"
               style={
-                item.id === "error-shake" && pulsePhase
-                  ? { animation: `anim-error-shake ${effectiveMs}ms ease-in-out` }
+                item.id === "error-shake"
+                  ? { animation: `anim-error-shake ${Math.max(450, effectiveMs)}ms ease-in-out 1` }
                   : undefined
               }
             >
@@ -760,8 +804,8 @@ export function AnimationPreviewStage({
                 <div>
                   <div className="text-[12.5px] font-semibold text-[var(--ink)]">
                     {item.id === "error-shake"
-                      ? "Validation Error Shake"
-                      : "Success & Toast State"}
+                      ? "Validation Error Shake (1×)"
+                      : "Success & Toast State (1×)"}
                   </div>
                   <div className="text-[11px] text-[var(--muted)]">
                     Feedback timing: {effectiveMs}ms
@@ -772,9 +816,9 @@ export function AnimationPreviewStage({
               <div
                 className={cn(
                   "mt-2 rounded-full bg-[#171513] px-3 py-1.5 text-[11px] text-white transition-all",
-                  pulsePhase
+                  played
                     ? "translate-y-0 opacity-100"
-                    : "translate-y-2 opacity-60"
+                    : "translate-y-3 opacity-25"
                 )}
                 style={transitionStyle}
               >
@@ -809,13 +853,16 @@ export function AnimationPreviewStage({
                   maxScroll > 0 ? Math.round((el.scrollTop / maxScroll) * 100) : 0
                 );
               }}
-              className="h-[132px] space-y-2 overflow-y-auto pr-1"
+              className="h-[120px] space-y-2 overflow-y-auto pr-1"
             >
               {[1, 2, 3, 4, 5].map((row) => (
                 <div
-                  key={row}
-                  className="glass-inset flex items-center justify-between rounded-[12px] px-3 py-2.5 text-[12px] transition-all"
-                  style={transitionStyle}
+                  key={`${row}-${runKey}`}
+                  className={cn(
+                    "glass-inset flex items-center justify-between rounded-[12px] px-3 py-2 text-[12px] transition-all",
+                    played ? "translate-y-0 opacity-100" : "translate-y-2 opacity-40"
+                  )}
+                  style={{ ...transitionStyle, transitionDelay: `${row * 40}ms` }}
                 >
                   <span className="font-semibold text-[var(--ink)]">
                     Scroll Section #{row}
@@ -839,7 +886,7 @@ export function AnimationPreviewStage({
                 y: Math.round(((e.clientY - r.top) / r.height) * 100),
               });
             }}
-            className="glass-card relative flex h-[200px] w-full items-center justify-between overflow-hidden p-5"
+            className="glass-card relative flex h-[182px] w-full items-center justify-between overflow-hidden p-5"
             style={{
               background:
                 item.id === "animated-gradient-bg" || item.id === "interactive-mesh-bg"
@@ -864,7 +911,7 @@ export function AnimationPreviewStage({
                 {item.title}
               </span>
               <p className="text-[12px] text-[var(--ink-2)]">
-                Move your pointer over the canvas or watch the organic motion stage ({effectiveMs}ms).
+                Single-shot motion preview ({effectiveMs}ms). Click Replay to run again.
               </p>
             </div>
 
@@ -872,7 +919,7 @@ export function AnimationPreviewStage({
               {item.id === "svg-path-drawing" ? (
                 <svg viewBox="0 0 120 80" className="h-24 w-32">
                   <path
-                    key={replayKey}
+                    key={runKey}
                     d="M 10 60 C 28 12, 54 12, 62 46 S 94 74, 112 18"
                     fill="none"
                     stroke="var(--accent)"
@@ -880,29 +927,36 @@ export function AnimationPreviewStage({
                     strokeLinecap="round"
                     strokeDasharray="320"
                     style={{
-                      animation: `anim-draw-path ${effectiveMs}ms ${item.easing} forwards`,
+                      animation: `anim-draw-path ${effectiveMs}ms ${item.easing} 1 forwards`,
                     }}
                   />
                 </svg>
               ) : (
                 <div
-                  className="flex h-24 w-24 items-center justify-center text-white shadow-xl transition-all"
+                  key={runKey}
+                  className="flex h-22 w-22 items-center justify-center text-white shadow-xl transition-all"
                   style={{
                     background:
                       "linear-gradient(135deg, var(--accent) 0%, var(--violet) 100%)",
                     animation:
                       item.id === "liquid-morph"
-                        ? `anim-liquid-morph ${Math.max(1200, effectiveMs * 2)}ms ease-in-out infinite`
+                        ? `anim-liquid-morph ${Math.max(850, effectiveMs * 1.4)}ms ease-in-out 1 forwards`
                         : item.id === "rive-character" || item.id === "lottie-illustration"
-                          ? `anim-float-bob ${Math.max(1000, effectiveMs * 1.6)}ms ease-in-out infinite`
+                          ? `anim-float-bob ${Math.max(750, effectiveMs * 1.2)}ms ease-in-out 1 forwards`
                           : undefined,
                     borderRadius:
-                      item.id === "liquid-morph" ? "58% 42% 62% 38%" : "22px",
+                      item.id === "liquid-morph"
+                        ? played
+                          ? "38% 62% 42% 58% / 60% 36% 64% 40%"
+                          : "58% 42% 62% 38%"
+                        : "22px",
                     transform:
                       item.id === "interactive-3d-object" ||
                       item.id === "perspective-3d-transition"
                         ? `perspective(400px) rotateX(${(cursorFx.y - 50) * 0.4}deg) rotateY(${(cursorFx.x - 50) * 0.5}deg)`
-                        : undefined,
+                        : played
+                          ? "scale(1)"
+                          : "scale(0.84)",
                     ...transitionStyle,
                   }}
                 >
@@ -970,8 +1024,12 @@ export function AnimationPreviewStage({
                 </button>
               </div>
               <div
-                key={formStep}
-                className="mt-2 rounded-[10px] bg-white/55 p-2.5 text-[11px] text-[#161412] intro-animate"
+                key={`${formStep}-${runKey}`}
+                className={cn(
+                  "mt-2 rounded-[10px] bg-white/55 p-2.5 text-[11px] text-[#161412] transition-all",
+                  played ? "translate-y-0 opacity-100" : "translate-y-2 opacity-30"
+                )}
+                style={transitionStyle}
               >
                 {formStep === 1
                   ? "Step 1: Workspace Details & Date Picker"
@@ -988,28 +1046,30 @@ export function AnimationPreviewStage({
               <button
                 type="button"
                 data-no-btn-override="true"
-                onClick={() => setBadgeCount((c) => c + 1)}
+                onClick={() => {
+                  setBadgeCount((c) => c + 1);
+                  handleReplay();
+                }}
                 className="glass-pill relative flex h-12 w-12 cursor-pointer items-center justify-center rounded-full text-[var(--ink)]"
-                title="Click to increment badge"
+                title="Click to ring once & increment badge"
               >
                 <Bell
+                  key={`bell-${runKey}`}
                   className="h-5 w-5"
                   style={{
-                    animation: pulsePhase
-                      ? `anim-bell-swing ${Math.max(450, effectiveMs * 1.4)}ms ease-in-out`
-                      : undefined,
+                    animation: `anim-bell-swing ${Math.max(480, effectiveMs * 1.4)}ms ease-in-out 1`,
                   }}
                 />
                 <span
                   key={badgeCount}
-                  className="absolute -top-1 -right-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#e0484d] px-1 text-[10px] font-bold text-white intro-animate"
+                  className="absolute -top-1 -right-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#e0484d] px-1 text-[10px] font-bold text-white"
                 >
                   {badgeCount}
                 </span>
               </button>
               <div>
                 <div className="text-[12.5px] font-semibold text-[var(--ink)]">
-                  Click bell to trigger count pop
+                  Played once · tap Bell or Replay to test again
                 </div>
                 <div className="text-[11px] text-[var(--muted)]">
                   Bell ring &amp; activity slide ({effectiveMs}ms)
@@ -1020,10 +1080,12 @@ export function AnimationPreviewStage({
             <div className="space-y-1.5">
               {["Daniel left a comment", "Sophia uploaded assets"].map((msg, i) => (
                 <div
-                  key={`${msg}-${pulsePhase}-${i}`}
-                  className="glass-inset rounded-full px-3 py-1.5 text-[11px] font-medium text-[var(--ink)] transition-all"
+                  key={`${msg}-${runKey}`}
+                  className={cn(
+                    "glass-inset rounded-full px-3 py-1.5 text-[11px] font-medium text-[var(--ink)] transition-all",
+                    played ? "translate-x-0 opacity-100" : "translate-x-5 opacity-25"
+                  )}
                   style={{
-                    transform: pulsePhase ? "translateX(0)" : "translateX(8px)",
                     transitionDelay: `${i * 80}ms`,
                     ...transitionStyle,
                   }}
@@ -1039,10 +1101,11 @@ export function AnimationPreviewStage({
         return (
           <div
             className={cn(
-              "flex w-full items-center justify-between gap-4 rounded-[22px] border p-4 transition-colors",
+              "flex w-full items-center justify-between gap-4 rounded-[22px] border p-4 transition-all",
               previewDark
                 ? "border-white/15 bg-[#1b1918] text-white"
-                : "glass-card text-[var(--ink)]"
+                : "glass-card text-[var(--ink)]",
+              played ? "scale-100 opacity-100" : "scale-95 opacity-45"
             )}
             style={transitionStyle}
           >
@@ -1099,42 +1162,39 @@ export function AnimationPreviewStage({
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-[17px] font-semibold text-[var(--ink)]">
-            Animation Preview
-          </h2>
-          <p className="mt-0.5 text-[12px] text-[var(--muted)]">
-            {item.title} · {item.description}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            data-no-btn-override="true"
-            onClick={handleReplay}
-            className="glass-pill flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-semibold text-[var(--ink)] hover:bg-white"
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className={cn(
+              "rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide",
+              isSelected
+                ? "bg-[var(--green-bg)] text-[var(--green)]"
+                : "glass-pill text-[var(--muted)]"
+            )}
           >
-            <Play className="h-3.5 w-3.5 text-[var(--accent)]" />
-            <span>Replay</span>
-          </button>
-
-          <div className="flex items-center gap-2 pl-1">
-            <span className="text-[11.5px] font-medium text-[var(--muted)]">
-              {enabled ? "Active" : "Off"}
-            </span>
-            <ToggleSwitch
-              checked={enabled}
-              onChange={onToggleEnabled}
-              label={`Toggle ${item.title}`}
-            />
-          </div>
+            {isSelected ? "Selected for category" : "Previewing"}
+          </span>
+          <span className="text-[13.5px] font-semibold text-[var(--ink)]">
+            {item.title}
+          </span>
+          <span className="text-[11.5px] text-[var(--muted)]">
+            · Plays once ({effectiveMs}ms)
+          </span>
         </div>
+
+        <button
+          type="button"
+          data-no-btn-override="true"
+          onClick={handleReplay}
+          className="glass-pill flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-semibold text-[var(--ink)] hover:bg-white"
+        >
+          <Play className="h-3.5 w-3.5 text-[var(--accent)]" data-no-icon-override="true" />
+          <span>Play Again</span>
+        </button>
       </div>
 
       {/* Live Preview Stage */}
-      <div className="relative flex min-h-[205px] items-center justify-center overflow-hidden rounded-[20px] border border-white/40 p-4">
+      <div className="relative flex min-h-[188px] items-center justify-center overflow-hidden rounded-[20px] border border-white/40 p-3.5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={settings.backgroundImage || "/images/room-backdrop.jpg"}

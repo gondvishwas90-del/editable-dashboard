@@ -1329,6 +1329,21 @@ export const ANIMATION_ITEM_MAP: Record<string, AnimationItemMeta> = Object.from
   ALL_ANIMATION_ITEMS.map((item) => [item.id, item])
 );
 
-export const DEFAULT_ANIMATION_ENABLED: Record<string, boolean> = Object.fromEntries(
-  ALL_ANIMATION_ITEMS.map((item) => [item.id, item.defaultEnabled])
-);
+export const DEFAULT_ANIMATION_BY_CATEGORY: Record<AnimationCategoryId, string | null> =
+  Object.fromEntries(
+    ANIMATION_CATEGORIES.map((cat) => [cat.id, cat.items[0]?.id ?? null])
+  ) as Record<AnimationCategoryId, string | null>;
+
+export function buildEnabledMapFromSelections(
+  selectedByCategory: Record<AnimationCategoryId, string | null>
+): Record<string, boolean> {
+  const chosen = new Set(
+    Object.values(selectedByCategory).filter((v): v is string => Boolean(v))
+  );
+  return Object.fromEntries(
+    ALL_ANIMATION_ITEMS.map((item) => [item.id, chosen.has(item.id)])
+  );
+}
+
+export const DEFAULT_ANIMATION_ENABLED: Record<string, boolean> =
+  buildEnabledMapFromSelections(DEFAULT_ANIMATION_BY_CATEGORY);
