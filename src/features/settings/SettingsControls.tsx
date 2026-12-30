@@ -319,16 +319,26 @@ export function PreviewSplitLayout({
   }
 
   return (
-    <div className="flex flex-col gap-4 lg:h-[calc(100vh-148px)] lg:min-h-[540px]">
+    <div className="flex flex-col gap-3.5 lg:h-[calc(100vh-156px)] lg:min-h-[540px]">
       {/* Fixed Upper Preview Pane — no internal scroll, never overlapped or underlapped */}
-      <section className="glass-card shrink-0 p-4">
+      <section className="glass-card shrink-0 p-3.5">
         {pinButton}
         <div>{preview}</div>
       </section>
 
-      {/* Independent Lower Scrollable Options Pane */}
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto pr-1.5 pb-4">
-        {children}
+      {/* Framed Lower Scrollable Options Tray — stays cleanly inside stage with soft edge fade */}
+      <div className="min-h-[260px] flex-1 overflow-hidden rounded-[28px] border border-white/45 bg-white/14 p-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)]">
+        <div
+          className="h-full space-y-4 overflow-y-auto rounded-[20px] px-1.5 py-2"
+          style={{
+            maskImage:
+              "linear-gradient(to bottom, transparent 0px, black 10px, black calc(100% - 12px), transparent 100%)",
+            WebkitMaskImage:
+              "linear-gradient(to bottom, transparent 0px, black 10px, black calc(100% - 12px), transparent 100%)",
+          }}
+        >
+          {children}
+        </div>
       </div>
     </div>
   );

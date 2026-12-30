@@ -183,7 +183,7 @@ function CanvaFontCombobox({
       </div>
 
       {open && (
-        <div className="studio-modal absolute left-0 right-0 z-50 mt-1.5 max-h-[260px] overflow-y-auto rounded-[14px] border border-[var(--line-2)] bg-white/95 p-1.5 text-[#161412] shadow-2xl backdrop-blur-xl">
+        <div className="premium-dropdown-animate studio-modal absolute left-0 right-0 z-50 mt-1.5 max-h-[260px] overflow-y-auto rounded-[14px] border border-[var(--line-2)] bg-white/95 p-1.5 text-[#161412] shadow-2xl backdrop-blur-xl">
           {trimmedQuery && !hasExactMatch && (
             <button
               type="button"
@@ -381,7 +381,7 @@ function CanvaNumberSelector({
       </div>
 
       {open && (
-        <div className="studio-modal absolute right-0 top-full z-50 mt-1.5 max-h-[220px] min-w-[110px] overflow-y-auto rounded-[14px] border border-[var(--line-2)] bg-white/95 p-1 text-[#161412] shadow-2xl backdrop-blur-xl">
+        <div className="premium-dropdown-animate studio-modal absolute right-0 top-full z-50 mt-1.5 max-h-[220px] min-w-[110px] overflow-y-auto rounded-[14px] border border-[var(--line-2)] bg-white/95 p-1 text-[#161412] shadow-2xl backdrop-blur-xl">
           {presets.map((preset) => {
             const active = Math.abs(preset - value) < 0.001;
             const text = decimals > 0 ? preset.toFixed(decimals) : String(preset);

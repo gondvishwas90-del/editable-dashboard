@@ -5,7 +5,7 @@ import { Check, ImagePlus, Pipette, RotateCcw } from "lucide-react";
 import { BACKGROUND_PRESETS } from "@/config/themes";
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { PremiumDropdown } from "@/components/ui/PremiumDropdown";
 import { ToggleSwitch, sliderTrackBg } from "../SettingsControls";
 
 export function BackgroundPanel() {
@@ -40,7 +40,7 @@ export function BackgroundPanel() {
             </div>
           </div>
 
-          <SegmentedControl<"default" | "solid" | "custom" | "pattern">
+          <PremiumDropdown<"default" | "solid" | "custom" | "pattern">
             size="sm"
             value={settings.backgroundMode}
             onChange={(backgroundMode) => updateSettings({ backgroundMode })}
@@ -116,7 +116,7 @@ export function BackgroundPanel() {
                 Choose a subtle architectural texture
               </div>
             </div>
-            <SegmentedControl<"dots" | "grid" | "diagonal" | "mesh">
+            <PremiumDropdown<"dots" | "grid" | "diagonal" | "mesh">
               size="sm"
               value={settings.backgroundPattern}
               onChange={(backgroundPattern) => updateSettings({ backgroundPattern })}
@@ -238,7 +238,7 @@ export function BackgroundPanel() {
                   Color temperature of the backdrop
                 </div>
               </div>
-              <SegmentedControl<"warm" | "natural" | "golden">
+              <PremiumDropdown<"warm" | "natural" | "golden">
                 size="sm"
                 value={settings.backdropTone}
                 onChange={(backdropTone) => updateSettings({ backdropTone })}
@@ -317,7 +317,7 @@ export function TableDataPanel() {
             Maximum rows shown per table view
           </div>
         </div>
-        <SegmentedControl<"10" | "25" | "50" | "100">
+        <PremiumDropdown<"10" | "25" | "50" | "100">
           size="sm"
           value={String(td.rowsPerPage) as "10" | "25" | "50" | "100"}
           onChange={(v) =>
@@ -341,7 +341,7 @@ export function TableDataPanel() {
             Vertical spacing of rows
           </div>
         </div>
-        <SegmentedControl<"small" | "medium" | "large">
+        <PremiumDropdown<"small" | "medium" | "large">
           size="sm"
           value={td.rowHeight}
           onChange={(rowHeight) => updateTableDisplay({ rowHeight })}
@@ -404,7 +404,7 @@ export function TableDataPanel() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <SegmentedControl<"due" | "name" | "client" | "progress">
+          <PremiumDropdown<"due" | "name" | "client" | "progress">
             size="sm"
             value={td.defaultSortColumn}
             onChange={(defaultSortColumn) => updateTableDisplay({ defaultSortColumn })}
@@ -415,7 +415,7 @@ export function TableDataPanel() {
               { value: "progress", label: "Progress" },
             ]}
           />
-          <SegmentedControl<"asc" | "desc">
+          <PremiumDropdown<"asc" | "desc">
             size="sm"
             value={td.defaultSortOrder}
             onChange={(defaultSortOrder) => updateTableDisplay({ defaultSortOrder })}

@@ -798,8 +798,154 @@ html[data-has-text-override="true"] select {
   }
 }
 
+@keyframes anim-shimmer-sweep {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+@keyframes anim-bell-swing {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(15deg);
+  }
+  40% {
+    transform: rotate(-13deg);
+  }
+  60% {
+    transform: rotate(9deg);
+  }
+  80% {
+    transform: rotate(-6deg);
+  }
+}
+
+@keyframes anim-error-shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20%, 60% {
+    transform: translateX(-6px);
+  }
+  40%, 80% {
+    transform: translateX(6px);
+  }
+}
+
+@keyframes anim-liquid-morph {
+  0%, 100% {
+    border-radius: 58% 42% 62% 38% / 44% 56% 44% 56%;
+  }
+  50% {
+    border-radius: 38% 62% 42% 58% / 60% 36% 64% 40%;
+  }
+}
+
+@keyframes anim-gradient-drift {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes anim-float-bob {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes anim-draw-path {
+  from {
+    stroke-dashoffset: 320;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes anim-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+html[data-anim-card-lift="true"] .glass-card:hover {
+  transform: translateY(-2px);
+}
+
+html[data-anim-btn-press="true"] button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+html[data-anim-theme-transition="true"] .studio-stage,
+html[data-anim-theme-switch="true"] .studio-stage,
+html[data-anim-theme-switch="true"] .studio-sidebar,
+html[data-anim-theme-switch="true"] .glass-card {
+  transition-duration: calc(420ms * var(--anim-speed, 1));
+}
+
+@keyframes anim-dropdown-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes anim-dropdown-up-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes anim-option-stagger {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.premium-dropdown-animate {
+  transform-origin: top right;
+  animation: anim-dropdown-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.premium-dropdown-animate-up {
+  transform-origin: bottom right;
+  animation: anim-dropdown-up-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.premium-dropdown-option {
+  animation: anim-option-stagger 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 .intro-animate {
-  animation: card-rise 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: card-rise calc(0.38s * var(--anim-speed, 1)) cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 html[data-reduce-motion="true"] *,
@@ -816,16 +962,14 @@ html[data-reduce-motion="true"] *::after {
   }
 }
 
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+/* Hide visible scrollbars everywhere while keeping scrolling functional */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgba(40, 28, 22, 0.22);
-  border-radius: 999px;
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }

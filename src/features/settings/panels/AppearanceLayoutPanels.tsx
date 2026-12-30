@@ -319,7 +319,7 @@ export function DashboardCustomizationPanel() {
           />
         </div>
 
-        <div className="flex items-center justify-between gap-4 pt-5">
+        <div className="flex items-center justify-between gap-4 py-5">
           <div>
             <div className="text-[14px] font-semibold text-[var(--ink)]">
               Show Charts (Revenue &amp; Client Donut)
@@ -332,6 +332,24 @@ export function DashboardCustomizationPanel() {
             checked={dc.showCharts}
             onChange={(showCharts) => updateDashboardCustomization({ showCharts })}
             label="Show charts"
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-4 pt-5">
+          <div>
+            <div className="text-[14px] font-semibold text-[var(--ink)]">
+              Hover Name on Pointer
+            </div>
+            <div className="mt-0.5 text-[12px] text-[var(--muted)]">
+              Follow the cursor with the name of hovered cards, charts &amp; controls on Dashboard
+            </div>
+          </div>
+          <ToggleSwitch
+            checked={dc.showHoverLabels}
+            onChange={(showHoverLabels) =>
+              updateDashboardCustomization({ showHoverLabels })
+            }
+            label="Hover name on pointer"
           />
         </div>
       </section>

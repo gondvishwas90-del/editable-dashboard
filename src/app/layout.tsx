@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Agentation } from "agentation";
 import { Instrument_Serif, Inter, Roboto } from "next/font/google";
 import { StudioProvider } from "@/contexts/StudioContext";
 import "@/styles/globals.css";
@@ -34,6 +35,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full">
         <StudioProvider>{children}</StudioProvider>
+        {process.env.NODE_ENV === "development" && (
+          <Agentation endpoint="http://localhost:4747" />
+        )}
       </body>
     </html>
   );
