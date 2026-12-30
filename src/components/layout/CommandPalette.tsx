@@ -61,7 +61,7 @@ export function CommandPalette() {
       aria-label="Command palette"
     >
       <div
-        className="w-full max-w-[540px] overflow-hidden rounded-[24px] border border-white/70 bg-[#f6e6df]/95 shadow-2xl backdrop-blur-xl"
+        className="studio-modal w-full max-w-[540px] overflow-hidden rounded-[24px] border border-white/70 bg-[#f6e6df]/95 shadow-2xl backdrop-blur-xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Input */}

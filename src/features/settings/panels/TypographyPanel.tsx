@@ -1,14 +1,17 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { RotateCcw, Type } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Check, ChevronDown, Minus, Pipette, Plus, RotateCcw, Search, Type } from "lucide-react";
 import { UI_THEME_MAP } from "@/config/themes";
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
 import {
+  CURATED_FONT_OPTIONS,
   DEFAULT_TYPOGRAPHY_ROLES,
   TYPOGRAPHY_ROLE_METAS,
   computeTypographyCssVars,
+  getFontDisplayLabel,
+  loadGoogleFont,
   resolveFontFamilyCss,
 } from "@/lib/style-vars";
 import type {
@@ -19,13 +22,7 @@ import type {
   TypographyRoleTarget,
 } from "@/types/dashboard";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import {
-  ColorDensityCard,
-  type ColorDensityConfig,
-  CustomRangeSlider,
-  PreviewSaveBar,
-  ToggleSwitch,
-} from "../SettingsControls";
+import { PreviewSaveBar, ToggleSwitch } from "../SettingsControls";
 
 type TypoDraft = Pick<
   StudioSettings,
@@ -60,6 +57,498 @@ function extractTypoDraft(s: StudioSettings): TypoDraft {
   };
 }
 
+const GLOBAL_WEIGHT_NUM: Record<StudioSettings["fontWeight"], number> = {
+  light: 300,
+  regular: 400,
+  medium: 500,
+  semibold: 600,
+  bold: 700,
+  extrabold: 800,
+};
+
+const NUM_TO_GLOBAL_WEIGHT: Array<{
+  value: number;
+  globalKey: StudioSettings["fontWeight"];
+  label: string;
+}> = [
+  { value: 300, globalKey: "light", label: "Light (300)" },
+  { value: 400, globalKey: "regular", label: "Regular (400)" },
+  { value: 500, globalKey: "medium", label: "Medium (500)" },
+  { value: 600, globalKey: "semibold", label: "SemiBold (600)" },
+  { value: 700, globalKey: "bold", label: "Bold (700)" },
+  { value: 800, globalKey: "extrabold", label: "ExtraBold (800)" },
+];
+
+const SIZE_PRESETS = [
+  10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 28, 32, 36, 40, 44, 48, 56, 64, 72,
+];
+
+function CanvaFontCombobox({
+  value,
+  onChange,
+  allowInherit = false,
+  ariaLabel = "Font family",
+}: {
+  value: string;
+  onChange: (font: string) => void;
+  allowInherit?: boolean;
+  ariaLabel?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const displayLabel = getFontDisplayLabel(value);
+
+  const filteredOptions = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return CURATED_FONT_OPTIONS;
+    return CURATED_FONT_OPTIONS.filter(
+      (opt) =>
+        opt.label.toLowerCase().includes(q) ||
+        opt.category.toLowerCase().includes(q)
+    );
+  }, [query]);
+
+  const trimmedQuery = query.trim();
+  const hasExactMatch = CURATED_FONT_OPTIONS.some(
+    (o) =>
+      o.label.toLowerCase() === trimmedQuery.toLowerCase() ||
+      o.value.toLowerCase() === trimmedQuery.toLowerCase()
+  );
+
+  const selectFont = (fontVal: string) => {
+    loadGoogleFont(fontVal);
+    onChange(fontVal);
+    setQuery("");
+    setOpen(false);
+  };
+
+  return (
+    <div ref={containerRef} className="relative min-w-[200px] flex-1 sm:max-w-[250px]">
+      <div className="glass-inset flex h-10 items-center justify-between gap-1.5 rounded-[12px] border border-[var(--line-2)] px-3 transition-colors focus-within:border-[var(--accent)]">
+        <Search className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" />
+        <input
+          type="text"
+          aria-label={ariaLabel}
+          value={open ? query : displayLabel}
+          placeholder={open ? "Type font name (e.g. Poppins)..." : displayLabel}
+          onFocus={() => {
+            setOpen(true);
+            setQuery("");
+          }}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            if (!open) setOpen(true);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && trimmedQuery) {
+              e.preventDefault();
+              if (filteredOptions.length === 1) {
+                selectFont(filteredOptions[0].value);
+              } else {
+                selectFont(trimmedQuery);
+              }
+            } else if (e.key === "Escape") {
+              setOpen(false);
+              setQuery("");
+            }
+          }}
+          style={{
+            fontFamily: open ? undefined : resolveFontFamilyCss(value, "inter"),
+          }}
+          className="min-w-0 flex-1 bg-transparent text-[13px] font-medium text-[var(--ink)] outline-none placeholder:text-[var(--faint)]"
+        />
+        <button
+          type="button"
+          data-no-btn-override="true"
+          onClick={() => setOpen((v) => !v)}
+          aria-label="Toggle font dropdown"
+          className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-[8px] text-[var(--muted)] hover:bg-black/8 hover:text-[var(--ink)]"
+        >
+          <ChevronDown
+            className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")}
+          />
+        </button>
+      </div>
+
+      {open && (
+        <div className="studio-modal absolute left-0 right-0 z-50 mt-1.5 max-h-[260px] overflow-y-auto rounded-[14px] border border-[var(--line-2)] bg-white/95 p-1.5 text-[#161412] shadow-2xl backdrop-blur-xl">
+          {trimmedQuery && !hasExactMatch && (
+            <button
+              type="button"
+              data-no-btn-override="true"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                selectFont(trimmedQuery);
+              }}
+              className="mb-1 flex w-full cursor-pointer items-center justify-between rounded-[10px] bg-[var(--accent)]/12 px-2.5 py-2 text-left text-[12.5px] font-semibold text-[var(--accent-deep)] hover:bg-[var(--accent)]/20"
+            >
+              <span>Use custom font &ldquo;{trimmedQuery}&rdquo;</span>
+              <span className="text-[10.5px] uppercase tracking-wider">Enter</span>
+            </button>
+          )}
+
+          {allowInherit && (!trimmedQuery || "inherit global".includes(trimmedQuery.toLowerCase())) && (
+            <button
+              type="button"
+              data-no-btn-override="true"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                selectFont("inherit");
+              }}
+              className={cn(
+                "flex w-full cursor-pointer items-center justify-between rounded-[10px] px-2.5 py-2 text-left text-[12.5px] hover:bg-black/6",
+                value === "inherit" && "bg-black/8 font-semibold"
+              )}
+            >
+              <span>Inherit Global Font</span>
+              {value === "inherit" && <Check className="h-3.5 w-3.5 text-[var(--accent)]" />}
+            </button>
+          )}
+
+          {filteredOptions.map((opt) => {
+            const active =
+              value.toLowerCase() === opt.value.toLowerCase() ||
+              value.toLowerCase() === opt.label.toLowerCase();
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                data-no-btn-override="true"
+                onMouseEnter={() => loadGoogleFont(opt.value)}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  selectFont(opt.value);
+                }}
+                className={cn(
+                  "flex w-full cursor-pointer items-center justify-between rounded-[10px] px-2.5 py-2 text-left text-[13px] hover:bg-black/6",
+                  active && "bg-black/8 font-semibold"
+                )}
+              >
+                <span style={{ fontFamily: opt.cssStack }}>{opt.label}</span>
+                <span className="flex items-center gap-1.5">
+                  <span className="text-[10px] uppercase tracking-wider text-black/45">
+                    {opt.category}
+                  </span>
+                  {active && <Check className="h-3.5 w-3.5 text-[var(--accent)]" />}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CanvaNumberSelector({
+  value,
+  onChange,
+  min,
+  max,
+  step = 1,
+  decimals = 0,
+  unit = "",
+  presets,
+  ariaLabel,
+}: {
+  value: number;
+  onChange: (next: number) => void;
+  min: number;
+  max: number;
+  step?: number;
+  decimals?: number;
+  unit?: string;
+  presets: number[];
+  ariaLabel: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [editingText, setEditingText] = useState<string | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const clampValue = (num: number) => {
+    const clamped = Math.max(min, Math.min(max, num));
+    return Number(clamped.toFixed(decimals));
+  };
+
+  const commitTyped = (raw: string) => {
+    const parsed = Number(raw.replace(/[^\d.-]/g, ""));
+    if (!Number.isNaN(parsed) && raw.trim() !== "") {
+      onChange(clampValue(parsed));
+    }
+    setEditingText(null);
+  };
+
+  const formattedVal = decimals > 0 ? value.toFixed(decimals) : String(value);
+
+  return (
+    <div ref={containerRef} className="relative inline-flex">
+      <div className="glass-inset inline-flex h-10 items-center rounded-[12px] border border-[var(--line-2)] px-1 focus-within:border-[var(--accent)]">
+        <button
+          type="button"
+          data-no-btn-override="true"
+          onClick={() => onChange(clampValue(value - step))}
+          aria-label={`Decrease ${ariaLabel}`}
+          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-[8px] text-[var(--ink)] hover:bg-black/8"
+        >
+          <Minus className="h-3.5 w-3.5" />
+        </button>
+
+        <div className="flex items-center px-1">
+          <input
+            type="text"
+            inputMode="decimal"
+            aria-label={ariaLabel}
+            value={editingText !== null ? editingText : formattedVal}
+            onFocus={(e) => {
+              setEditingText(formattedVal);
+              e.currentTarget.select();
+            }}
+            onChange={(e) => {
+              const nextRaw = e.target.value;
+              setEditingText(nextRaw);
+              const parsed = Number(nextRaw);
+              if (!Number.isNaN(parsed) && nextRaw.trim() !== "" && !nextRaw.endsWith(".")) {
+                if (parsed >= min && parsed <= max) {
+                  onChange(clampValue(parsed));
+                }
+              }
+            }}
+            onBlur={(e) => commitTyped(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                commitTyped((e.target as HTMLInputElement).value);
+                (e.target as HTMLInputElement).blur();
+              } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                onChange(clampValue(value + step));
+              } else if (e.key === "ArrowDown") {
+                e.preventDefault();
+                onChange(clampValue(value - step));
+              }
+            }}
+            className="w-11 bg-transparent text-center text-[13px] font-semibold tabular-nums text-[var(--ink)] outline-none"
+          />
+          {unit && (
+            <span className="pr-1 text-[11px] font-medium text-[var(--muted)]">
+              {unit}
+            </span>
+          )}
+        </div>
+
+        <button
+          type="button"
+          data-no-btn-override="true"
+          onClick={() => onChange(clampValue(value + step))}
+          aria-label={`Increase ${ariaLabel}`}
+          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-[8px] text-[var(--ink)] hover:bg-black/8"
+        >
+          <Plus className="h-3.5 w-3.5" />
+        </button>
+
+        <button
+          type="button"
+          data-no-btn-override="true"
+          onClick={() => setOpen((v) => !v)}
+          aria-label={`${ariaLabel} presets`}
+          className="ml-0.5 flex h-7 w-6 cursor-pointer items-center justify-center rounded-[8px] text-[var(--muted)] hover:bg-black/8 hover:text-[var(--ink)]"
+        >
+          <ChevronDown
+            className={cn("h-3 w-3 transition-transform", open && "rotate-180")}
+          />
+        </button>
+      </div>
+
+      {open && (
+        <div className="studio-modal absolute right-0 top-full z-50 mt-1.5 max-h-[220px] min-w-[110px] overflow-y-auto rounded-[14px] border border-[var(--line-2)] bg-white/95 p-1 text-[#161412] shadow-2xl backdrop-blur-xl">
+          {presets.map((preset) => {
+            const active = Math.abs(preset - value) < 0.001;
+            const text = decimals > 0 ? preset.toFixed(decimals) : String(preset);
+            return (
+              <button
+                key={preset}
+                type="button"
+                data-no-btn-override="true"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  onChange(clampValue(preset));
+                  setOpen(false);
+                }}
+                className={cn(
+                  "flex w-full cursor-pointer items-center justify-between rounded-[9px] px-2.5 py-1.5 text-[12.5px] tabular-nums hover:bg-black/6",
+                  active && "bg-black/8 font-semibold text-[var(--accent-deep)]"
+                )}
+              >
+                <span>
+                  {text}
+                  {unit}
+                </span>
+                {active && <Check className="h-3 w-3 text-[var(--accent)]" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CanvaWeightSelector({
+  value,
+  onChange,
+  ariaLabel = "Font weight",
+}: {
+  value: number;
+  onChange: (weight: number) => void;
+  ariaLabel?: string;
+}) {
+  return (
+    <div className="relative inline-flex items-center">
+      <select
+        aria-label={ariaLabel}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="glass-inset h-10 cursor-pointer appearance-none rounded-[12px] border border-[var(--line-2)] pr-8 pl-3 text-[13px] font-medium text-[var(--ink)] outline-none focus:border-[var(--accent)]"
+      >
+        {NUM_TO_GLOBAL_WEIGHT.map((w) => (
+          <option key={w.value} value={w.value}>
+            {w.label}
+          </option>
+        ))}
+      </select>
+      <ChevronDown className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-[var(--muted)]" />
+    </div>
+  );
+}
+
+function CanvaColorOpacityControl({
+  label,
+  subtitle,
+  color,
+  onColorChange,
+  opacity,
+  onOpacityChange,
+  swatches,
+}: {
+  label: string;
+  subtitle: string;
+  color: string;
+  onColorChange: (hex: string) => void;
+  opacity: number;
+  onOpacityChange: (pct: number) => void;
+  swatches: string[];
+}) {
+  const isCustomized = Boolean(color) || opacity !== 100;
+
+  return (
+    <div className="glass-inset flex flex-col gap-4 rounded-[20px] p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="text-[13.5px] font-semibold text-[var(--ink)]">
+              {label}
+            </span>
+            <span className="rounded-full bg-black/8 px-2 py-0.5 text-[10px] font-medium uppercase text-[var(--muted)]">
+              {color || "Auto"}
+            </span>
+          </div>
+          <div className="mt-0.5 text-[11.5px] text-[var(--muted)]">{subtitle}</div>
+        </div>
+
+        {isCustomized && (
+          <button
+            type="button"
+            data-no-btn-override="true"
+            onClick={() => {
+              onColorChange("");
+              onOpacityChange(100);
+            }}
+            className="cursor-pointer rounded-full bg-black/8 px-2.5 py-1 text-[11px] font-medium text-[var(--ink)] hover:bg-black/14"
+          >
+            Reset
+          </button>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-2">
+          {swatches.map((hex) => (
+            <button
+              key={hex}
+              type="button"
+              data-no-btn-override="true"
+              onClick={() => onColorChange(hex)}
+              aria-label={`${label} ${hex}`}
+              className={cn(
+                "h-6 w-6 cursor-pointer rounded-full border border-black/15 transition-transform hover:scale-110",
+                color.toLowerCase() === hex.toLowerCase() &&
+                  "ring-2 ring-[var(--accent)] ring-offset-1"
+              )}
+              style={{ backgroundColor: hex }}
+            />
+          ))}
+
+          <div className="glass-pill flex h-8 items-center gap-1.5 rounded-[10px] px-2">
+            <label className="relative flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-black/15">
+              <Pipette className="pointer-events-none h-2.5 w-2.5 text-[#161412]" />
+              <input
+                type="color"
+                value={color || "#161412"}
+                onChange={(e) => onColorChange(e.target.value)}
+                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                aria-label={`Color picker for ${label}`}
+              />
+            </label>
+            <input
+              type="text"
+              value={color}
+              onChange={(e) => onColorChange(e.target.value)}
+              placeholder="#HEX / Auto"
+              aria-label={`Type HEX color for ${label}`}
+              className="w-20 bg-transparent text-[12px] font-medium text-[var(--ink)] outline-none placeholder:text-[var(--faint)]"
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span className="text-[12px] font-medium text-[var(--muted)]">Opacity</span>
+          <CanvaNumberSelector
+            value={opacity}
+            onChange={onOpacityChange}
+            min={10}
+            max={100}
+            step={5}
+            unit="%"
+            presets={[100, 90, 80, 70, 60, 50, 40]}
+            ariaLabel={`${label} opacity`}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function TypographyPanel() {
   const { settings, updateSettings, pushToast } = useStudio();
 
@@ -75,6 +564,13 @@ export function TypographyPanel() {
     setPrevSavedKey(currentSavedKey);
     setDraft(savedDraft);
   }
+
+  useEffect(() => {
+    loadGoogleFont(draft.bodyFont);
+    for (const role of Object.values(draft.typographyRoles)) {
+      if (role?.fontFamily) loadGoogleFont(role.fontFamily);
+    }
+  }, [draft.bodyFont, draft.typographyRoles]);
 
   const hasChanges = JSON.stringify(draft) !== currentSavedKey;
 
@@ -149,7 +645,7 @@ export function TypographyPanel() {
     }));
   };
 
-  const applyAllRoleFont = (fontFamily: TypographyRoleStyle["fontFamily"]) => {
+  const applyAllRoleFont = (fontFamily: string) => {
     const updatedRoles = (Object.keys(draft.typographyRoles) as TypographyRoleKey[]).reduce(
       (acc, k) => {
         acc[k] = { ...draft.typographyRoles[k], fontFamily };
@@ -167,35 +663,8 @@ export function TypographyPanel() {
     TYPOGRAPHY_ROLE_METAS.find((m) => m.id === selectedRole) ??
     TYPOGRAPHY_ROLE_METAS[0];
 
-  const textColorControl: ColorDensityConfig = {
-    id: "text",
-    label: "Global text ink & opacity",
-    subtitle: "Applies across all headings, body text & controls unless customized per type",
-    color: draft.textColor,
-    setColor: (textColor) => setDraft((prev) => ({ ...prev, textColor })),
-    density: draft.textDensity,
-    setDensity: (textDensity) => setDraft((prev) => ({ ...prev, textDensity })),
-    defaultDensity: 100,
-    swatches: ["#161412", "#2b303f", "#4a221b", "#1c382c", "#8b62f5", "#f4f7ff"],
-  };
-
   const activeRoleStyle: TypographyRoleStyle | null =
     selectedRole === "all" ? null : draft.typographyRoles[selectedRole];
-
-  const roleColorControl: ColorDensityConfig | null =
-    selectedRole !== "all" && activeRoleStyle
-      ? {
-          id: `role-${selectedRole}`,
-          label: `${activeRoleMeta.shortLabel} colour & opacity`,
-          subtitle: `Custom ink and opacity only for ${activeRoleMeta.label}`,
-          color: activeRoleStyle.color,
-          setColor: (color) => updateRole(selectedRole, { color }),
-          density: activeRoleStyle.opacity,
-          setDensity: (opacity) => updateRole(selectedRole, { opacity }),
-          defaultDensity: 100,
-          swatches: ["#161412", "#2b303f", "#4a221b", "#1c382c", "#8b62f5", "#ffffff"],
-        }
-      : null;
 
   const serifSampleCss =
     draft.serifAccent === "georgia"
@@ -203,6 +672,15 @@ export function TypographyPanel() {
       : draft.serifAccent === "sans"
         ? resolveFontFamilyCss(draft.typographyRoles.h1.fontFamily, draft.bodyFont)
         : 'var(--font-instrument-serif), Georgia, serif';
+
+  const activeToolbarFont =
+    selectedRole === "all" ? draft.bodyFont : activeRoleStyle?.fontFamily ?? "inherit";
+  const activeToolbarSize =
+    selectedRole === "all" ? draft.baseFontSize : activeRoleStyle?.fontSize ?? 14;
+  const activeToolbarWeight =
+    selectedRole === "all"
+      ? GLOBAL_WEIGHT_NUM[draft.fontWeight] ?? 400
+      : activeRoleStyle?.fontWeight ?? 400;
 
   return (
     <div className="space-y-5">
@@ -247,7 +725,7 @@ export function TypographyPanel() {
               )}
             >
               <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--accent)]">
-                H1 Page Title
+                H1 Page Title · {getFontDisplayLabel(draft.typographyRoles.h1.fontFamily)} ({draft.typographyRoles.h1.fontSize}px)
               </div>
               <div
                 style={{
@@ -287,7 +765,7 @@ export function TypographyPanel() {
                   )}
                 >
                   <div className="mb-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--accent)]">
-                    Card Heading (H2 / H3)
+                    Card Heading · {getFontDisplayLabel(draft.typographyRoles.heading.fontFamily)} ({draft.typographyRoles.heading.fontSize}px)
                   </div>
                   <div
                     style={{
@@ -315,7 +793,7 @@ export function TypographyPanel() {
                   )}
                 >
                   <div className="mb-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--accent)]">
-                    Description &amp; Body
+                    Description · {getFontDisplayLabel(draft.typographyRoles.description.fontFamily)} ({draft.typographyRoles.description.fontSize}px)
                   </div>
                   <div
                     style={{
@@ -346,7 +824,7 @@ export function TypographyPanel() {
                   )}
                 >
                   <div className="mb-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--accent)]">
-                    KPI Metric
+                    KPI · {draft.typographyRoles.kpi.fontSize}px
                   </div>
                   <div
                     className={draft.tabularNumbers ? "tabular-nums" : ""}
@@ -375,7 +853,7 @@ export function TypographyPanel() {
                   )}
                 >
                   <div className="mb-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--accent)]">
-                    Caption &amp; Label
+                    Caption · {draft.typographyRoles.caption.fontSize}px
                   </div>
                   <div
                     style={{
@@ -396,9 +874,9 @@ export function TypographyPanel() {
         </div>
       </section>
 
-      {/* 2. TOP TYPOGRAPHY ROLE SELECTOR BAR */}
-      <section className="glass-card p-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      {/* 2. TOP TYPOGRAPHY ELEMENT SELECTOR + CANVA-STYLE FONT TOOLBAR */}
+      <section className="glass-card relative z-20 space-y-4 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Type className="h-4 w-4 text-[var(--accent)]" />
             <h2 className="text-[16px] font-semibold text-[var(--ink)]">
@@ -432,151 +910,109 @@ export function TypographyPanel() {
             );
           })}
         </div>
+
+        {/* Canva-Style Quick Font Toolbar for the Active Element */}
+        <div className="glass-inset flex flex-wrap items-center gap-2.5 rounded-[18px] p-3">
+          <CanvaFontCombobox
+            value={activeToolbarFont}
+            allowInherit={selectedRole !== "all"}
+            ariaLabel={`${activeRoleMeta.shortLabel} font family`}
+            onChange={(fontFamily) => {
+              if (selectedRole === "all") {
+                setDraft((prev) => ({ ...prev, bodyFont: fontFamily }));
+              } else {
+                updateRole(selectedRole, { fontFamily });
+              }
+            }}
+          />
+
+          <CanvaNumberSelector
+            value={activeToolbarSize}
+            onChange={(nextSize) => {
+              if (selectedRole === "all") {
+                setDraft((prev) => ({ ...prev, baseFontSize: nextSize }));
+              } else {
+                updateRole(selectedRole, { fontSize: nextSize });
+              }
+            }}
+            min={selectedRole === "all" ? 10 : 8}
+            max={selectedRole === "all" ? 24 : 96}
+            step={1}
+            unit="px"
+            presets={
+              selectedRole === "all"
+                ? [11, 12, 13, 14, 15, 16, 18, 20, 22]
+                : SIZE_PRESETS
+            }
+            ariaLabel={`${activeRoleMeta.shortLabel} font size`}
+          />
+
+          <CanvaWeightSelector
+            value={activeToolbarWeight}
+            ariaLabel={`${activeRoleMeta.shortLabel} font weight`}
+            onChange={(weightNum) => {
+              if (selectedRole === "all") {
+                const matched = NUM_TO_GLOBAL_WEIGHT.find((w) => w.value === weightNum);
+                setDraft((prev) => ({
+                  ...prev,
+                  fontWeight: matched?.globalKey ?? "regular",
+                }));
+              } else {
+                updateRole(selectedRole, { fontWeight: weightNum });
+              }
+            }}
+          />
+
+          {selectedRole !== "all" && activeRoleStyle ? (
+            <button
+              type="button"
+              data-no-btn-override="true"
+              onClick={() =>
+                updateRole(selectedRole, DEFAULT_TYPOGRAPHY_ROLES[selectedRole])
+              }
+              className="glass-pill ml-auto flex h-10 cursor-pointer items-center gap-1.5 rounded-[12px] px-3 text-[12px] font-medium text-[var(--ink)] hover:bg-white"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Reset {activeRoleMeta.shortLabel}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              data-no-btn-override="true"
+              onClick={() => applyAllRoleFont("inherit")}
+              className="glass-pill ml-auto cursor-pointer rounded-[12px] px-3 py-2 text-[12px] font-medium text-[var(--ink)] hover:bg-white"
+              title="Reset per-element fonts to match Global Font Family"
+            >
+              Sync all types
+            </button>
+          )}
+        </div>
       </section>
 
-      {/* 3A. ALL TYPOGRAPHY CONTROLS */}
+      {/* 3A. ALL TYPOGRAPHY CONTROLS (Selectors & Typing Only) */}
       {selectedRole === "all" && (
         <>
-          <section className="glass-card divide-y divide-[var(--line)] p-6">
+          <section className="glass-card relative z-10 divide-y divide-[var(--line)] p-6">
             <div className="flex flex-wrap items-center justify-between gap-4 pb-5">
               <div>
                 <div className="text-[14px] font-semibold text-[var(--ink)]">
-                  Font Family (Global)
+                  Text Scaling
                 </div>
                 <div className="mt-0.5 text-[12px] text-[var(--muted)]">
-                  Primary typeface used across cards, labels and tables
+                  Type or select overall typography zoom percentage ({draft.textScale}%)
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <SegmentedControl<"inter" | "roboto" | "system">
-                  size="sm"
-                  value={draft.bodyFont}
-                  onChange={(bodyFont) =>
-                    setDraft((prev) => ({ ...prev, bodyFont }))
-                  }
-                  options={[
-                    { value: "inter", label: "Inter" },
-                    { value: "roboto", label: "Roboto" },
-                    { value: "system", label: "System Default" },
-                  ]}
-                />
-                <button
-                  type="button"
-                  data-no-btn-override="true"
-                  onClick={() => applyAllRoleFont("inherit")}
-                  className="glass-pill cursor-pointer rounded-full px-3 py-1.5 text-[11.5px] font-medium text-[var(--ink)] hover:bg-white"
-                  title="Reset per-element fonts to match Global Font Family"
-                >
-                  Sync all types
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-3 py-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <div className="text-[14px] font-semibold text-[var(--ink)]">
-                    Base Font Size
-                  </div>
-                  <div className="mt-0.5 text-[12px] text-[var(--muted)]">
-                    Smoothly tune base size ({draft.baseFontSize}px) or pick a preset
-                  </div>
-                </div>
-                <SegmentedControl<"13" | "14" | "15">
-                  size="sm"
-                  value={
-                    draft.baseFontSize === 13 ||
-                    draft.baseFontSize === 14 ||
-                    draft.baseFontSize === 15
-                      ? (String(draft.baseFontSize) as "13" | "14" | "15")
-                      : "14"
-                  }
-                  onChange={(v) =>
-                    setDraft((prev) => ({
-                      ...prev,
-                      baseFontSize: Number(v),
-                    }))
-                  }
-                  options={[
-                    { value: "13", label: "Small (13)" },
-                    { value: "14", label: "Medium (14)" },
-                    { value: "15", label: "Large (15)" },
-                  ]}
-                />
-              </div>
-              <CustomRangeSlider
-                label="Custom base font size"
-                valueLabel={`${draft.baseFontSize}px`}
-                value={draft.baseFontSize}
-                min={12}
-                max={18}
-                step={0.5}
-                onChange={(baseFontSize) =>
-                  setDraft((prev) => ({ ...prev, baseFontSize }))
-                }
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-4 py-5">
-              <div>
-                <div className="text-[14px] font-semibold text-[var(--ink)]">
-                  Font Weight
-                </div>
-                <div className="mt-0.5 text-[12px] text-[var(--muted)]">
-                  Default body copy weight
-                </div>
-              </div>
-              <SegmentedControl<"regular" | "medium" | "bold">
-                size="sm"
-                value={draft.fontWeight}
-                onChange={(fontWeight) =>
-                  setDraft((prev) => ({ ...prev, fontWeight }))
-                }
-                options={[
-                  { value: "regular", label: "Regular" },
-                  { value: "medium", label: "Medium" },
-                  { value: "bold", label: "Bold" },
-                ]}
-              />
-            </div>
-
-            <div className="space-y-3 py-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <div className="text-[14px] font-semibold text-[var(--ink)]">
-                    Text Scaling
-                  </div>
-                  <div className="mt-0.5 text-[12px] text-[var(--muted)]">
-                    Zoom typography proportionally across all types ({draft.textScale}%)
-                  </div>
-                </div>
-                <SegmentedControl<"90" | "100" | "110" | "120">
-                  size="sm"
-                  value={
-                    [90, 100, 110, 120].includes(draft.textScale)
-                      ? (String(draft.textScale) as "90" | "100" | "110" | "120")
-                      : "100"
-                  }
-                  onChange={(v) =>
-                    setDraft((prev) => ({ ...prev, textScale: Number(v) }))
-                  }
-                  options={[
-                    { value: "90", label: "90%" },
-                    { value: "100", label: "100%" },
-                    { value: "110", label: "110%" },
-                    { value: "120", label: "120%" },
-                  ]}
-                />
-              </div>
-              <CustomRangeSlider
-                label="Custom overall scale"
-                valueLabel={`${draft.textScale}%`}
+              <CanvaNumberSelector
                 value={draft.textScale}
-                min={85}
-                max={125}
                 onChange={(textScale) =>
                   setDraft((prev) => ({ ...prev, textScale }))
                 }
+                min={75}
+                max={150}
+                step={5}
+                unit="%"
+                presets={[80, 90, 95, 100, 105, 110, 115, 120, 125, 135]}
+                ariaLabel="Overall text scaling"
               />
             </div>
 
@@ -623,124 +1059,81 @@ export function TypographyPanel() {
           </section>
 
           <section className="glass-card p-6">
-            <ColorDensityCard ctrl={textColorControl} />
+            <CanvaColorOpacityControl
+              label="Global text ink & opacity"
+              subtitle="Applies across all headings, body text & controls unless customized per type"
+              color={draft.textColor}
+              onColorChange={(textColor) => setDraft((prev) => ({ ...prev, textColor }))}
+              opacity={draft.textDensity}
+              onOpacityChange={(textDensity) =>
+                setDraft((prev) => ({ ...prev, textDensity }))
+              }
+              swatches={["#161412", "#2b303f", "#4a221b", "#1c382c", "#8b62f5", "#f4f7ff"]}
+            />
           </section>
         </>
       )}
 
-      {/* 3B. INDIVIDUAL ROLE TYPOGRAPHY CONTROLS */}
-      {selectedRole !== "all" && activeRoleStyle && roleColorControl && (
+      {/* 3B. INDIVIDUAL ROLE SPACING & INK CONTROLS (Selectors & Typing Only) */}
+      {selectedRole !== "all" && activeRoleStyle && (
         <>
-          <section className="glass-card divide-y divide-[var(--line)] p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
-              <div>
-                <h3 className="text-[17px] font-semibold text-[var(--ink)]">
-                  {activeRoleMeta.label}
-                </h3>
-                <p className="text-[12px] text-[var(--muted)]">
-                  {activeRoleMeta.description}
-                </p>
-              </div>
-              <button
-                type="button"
-                data-no-btn-override="true"
-                onClick={() =>
-                  updateRole(selectedRole, DEFAULT_TYPOGRAPHY_ROLES[selectedRole])
-                }
-                className="glass-pill flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium text-[var(--ink)] hover:bg-white"
-              >
-                <RotateCcw className="h-3 w-3" />
-                <span>Reset {activeRoleMeta.shortLabel}</span>
-              </button>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-4 py-5">
+          <section className="glass-card relative z-10 divide-y divide-[var(--line)] p-6">
+            <div className="flex flex-wrap items-center justify-between gap-4 pb-5">
               <div>
                 <div className="text-[14px] font-semibold text-[var(--ink)]">
-                  Font Family
+                  Line Height
                 </div>
                 <div className="mt-0.5 text-[12px] text-[var(--muted)]">
-                  Choose a dedicated typeface or inherit Global Font Family
+                  Type or choose line spacing for {activeRoleMeta.shortLabel}
                 </div>
               </div>
-              <SegmentedControl<TypographyRoleStyle["fontFamily"]>
-                size="sm"
-                value={activeRoleStyle.fontFamily}
-                onChange={(fontFamily) => updateRole(selectedRole, { fontFamily })}
-                options={[
-                  { value: "inherit", label: "Inherit" },
-                  { value: "inter", label: "Inter" },
-                  { value: "roboto", label: "Roboto" },
-                  { value: "system", label: "System" },
-                  { value: "instrument", label: "Instrument" },
-                  { value: "georgia", label: "Georgia" },
-                ]}
-              />
-            </div>
-
-            <div className="py-5">
-              <CustomRangeSlider
-                label="Font Size"
-                valueLabel={`${activeRoleStyle.fontSize}px`}
-                value={activeRoleStyle.fontSize}
-                min={activeRoleMeta.minPx}
-                max={activeRoleMeta.maxPx}
-                onChange={(fontSize) => updateRole(selectedRole, { fontSize })}
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-4 py-5">
-              <div>
-                <div className="text-[14px] font-semibold text-[var(--ink)]">
-                  Font Weight
-                </div>
-                <div className="mt-0.5 text-[12px] text-[var(--muted)]">
-                  Weight applied specifically to {activeRoleMeta.shortLabel}
-                </div>
-              </div>
-              <SegmentedControl<"400" | "500" | "600" | "700">
-                size="sm"
-                value={String(activeRoleStyle.fontWeight) as "400" | "500" | "600" | "700"}
-                onChange={(v) =>
-                  updateRole(selectedRole, {
-                    fontWeight: Number(v) as 400 | 500 | 600 | 700,
-                  })
-                }
-                options={[
-                  { value: "400", label: "Regular" },
-                  { value: "500", label: "Medium" },
-                  { value: "600", label: "Semibold" },
-                  { value: "700", label: "Bold" },
-                ]}
-              />
-            </div>
-
-            <div className="grid grid-cols-1 gap-6 pt-5 md:grid-cols-2">
-              <CustomRangeSlider
-                label="Line Height"
-                valueLabel={activeRoleStyle.lineHeight.toFixed(2)}
+              <CanvaNumberSelector
                 value={activeRoleStyle.lineHeight}
-                min={0.95}
-                max={1.85}
-                step={0.05}
                 onChange={(lineHeight) => updateRole(selectedRole, { lineHeight })}
+                min={0.85}
+                max={2.4}
+                step={0.05}
+                decimals={2}
+                presets={[0.95, 1.05, 1.15, 1.25, 1.35, 1.5, 1.65, 1.8, 2.0]}
+                ariaLabel={`${activeRoleMeta.shortLabel} line height`}
               />
-              <CustomRangeSlider
-                label="Letter Spacing"
-                valueLabel={`${activeRoleStyle.letterSpacing > 0 ? "+" : ""}${activeRoleStyle.letterSpacing.toFixed(1)}px`}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-4 pt-5">
+              <div>
+                <div className="text-[14px] font-semibold text-[var(--ink)]">
+                  Letter Spacing
+                </div>
+                <div className="mt-0.5 text-[12px] text-[var(--muted)]">
+                  Type or choose character tracking in pixels
+                </div>
+              </div>
+              <CanvaNumberSelector
                 value={activeRoleStyle.letterSpacing}
-                min={-2}
-                max={2}
-                step={0.1}
                 onChange={(letterSpacing) =>
                   updateRole(selectedRole, { letterSpacing })
                 }
+                min={-4}
+                max={8}
+                step={0.1}
+                decimals={1}
+                unit="px"
+                presets={[-2.0, -1.4, -0.8, -0.3, 0, 0.2, 0.5, 1.0, 1.5, 2.0]}
+                ariaLabel={`${activeRoleMeta.shortLabel} letter spacing`}
               />
             </div>
           </section>
 
           <section className="glass-card p-6">
-            <ColorDensityCard ctrl={roleColorControl} />
+            <CanvaColorOpacityControl
+              label={`${activeRoleMeta.shortLabel} colour & opacity`}
+              subtitle={`Custom ink and opacity only for ${activeRoleMeta.label}`}
+              color={activeRoleStyle.color}
+              onColorChange={(color) => updateRole(selectedRole, { color })}
+              opacity={activeRoleStyle.opacity}
+              onOpacityChange={(opacity) => updateRole(selectedRole, { opacity })}
+              swatches={["#161412", "#2b303f", "#4a221b", "#1c382c", "#8b62f5", "#ffffff"]}
+            />
           </section>
         </>
       )}

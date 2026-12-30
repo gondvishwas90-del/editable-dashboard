@@ -6,10 +6,12 @@ import { CLIENT_REVENUE_SLICES, REVENUE_SERIES } from "@/constants/dashboard-dat
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
 import type { RevenueTimeframe } from "@/types/dashboard";
+import { getCurrencySymbol } from "@/utils/formatters";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 
 export function RevenueChartsRow() {
   const { revenueTimeframe, setRevenueTimeframe, settings, pushToast } = useStudio();
+  const sym = getCurrencySymbol(settings.currency);
   const [hoveredMonth, setHoveredMonth] = useState<string | null>(null);
   const [hoveredClientId, setHoveredClientId] = useState<string | null>(null);
 
@@ -66,7 +68,9 @@ export function RevenueChartsRow() {
               Revenue
             </h3>
             <p className="mt-0.5 text-[12.5px] text-[var(--muted)]">
-              ${totals.paid}K paid and ${totals.profit}K profit in the last {periodText}
+              {sym}
+              {totals.paid}K paid and {sym}
+              {totals.profit}K profit in the last {periodText}
             </p>
           </div>
 
@@ -154,8 +158,10 @@ export function RevenueChartsRow() {
                   >
                     {/* Hover tooltip */}
                     {isHovered && (
-                      <div className="pointer-events-none absolute -top-3 z-20 whitespace-nowrap rounded-[10px] bg-[#171513] px-2.5 py-1 text-[11px] font-medium text-white shadow-lg">
-                        {pt.month}: ${total}K (${pt.profit}K profit)
+                      <div className="studio-tooltip pointer-events-none absolute -top-3 z-20 whitespace-nowrap rounded-[10px] px-2.5 py-1 text-[11px] font-medium shadow-lg">
+                        {pt.month}: {sym}
+                        {total}K ({sym}
+                        {pt.profit}K profit)
                       </div>
                     )}
 
@@ -242,7 +248,7 @@ export function RevenueChartsRow() {
             </svg>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
               <span className="text-[26px] font-semibold leading-none tracking-tight text-[var(--ink)] tabular-nums">
-                {hoveredSlice ? `$${hoveredSlice.amountK}K` : "$315K"}
+                {hoveredSlice ? `${sym}${hoveredSlice.amountK}K` : `${sym}315K`}
               </span>
               <span className="mt-1 text-[11.5px] text-[var(--muted)]">
                 {hoveredSlice ? hoveredSlice.client : "paid"}
@@ -268,7 +274,8 @@ export function RevenueChartsRow() {
                 <span className="truncate text-[var(--muted)]">{slice.client}</span>
               </span>
               <span className="shrink-0 font-semibold tabular-nums text-[var(--ink)]">
-                ${slice.amountK}K
+                {sym}
+                {slice.amountK}K
               </span>
             </div>
           ))}

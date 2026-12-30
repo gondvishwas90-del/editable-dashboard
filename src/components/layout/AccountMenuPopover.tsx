@@ -35,7 +35,7 @@ export function AccountMenuPopover({ alignRight = false }: AccountMenuPopoverPro
   return (
     <div
       className={cn(
-        "absolute z-40 w-[230px] rounded-[20px] border border-white/65 bg-[#f8eae3]/95 p-1.5 text-[var(--ink)] shadow-2xl backdrop-blur-xl",
+        "studio-modal absolute z-40 w-[230px] rounded-[20px] border border-white/65 bg-[#f8eae3]/95 p-1.5 text-[var(--ink)] shadow-2xl backdrop-blur-xl",
         positionClass
       )}
       role="menu"

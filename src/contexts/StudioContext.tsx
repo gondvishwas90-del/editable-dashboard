@@ -20,6 +20,7 @@ import {
   DEFAULT_TYPOGRAPHY_ROLES,
   computeComponentCssVars,
   computeTypographyCssVars,
+  loadGoogleFont,
 } from "@/lib/style-vars";
 import type {
   AccentId,
@@ -1036,6 +1037,13 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     const typoVars = computeTypographyCssVars(settings, isDarkSurface);
     for (const [k, v] of Object.entries(typoVars)) {
       root.style.setProperty(k, v);
+    }
+
+    loadGoogleFont(settings.bodyFont);
+    if (settings.typographyRoles) {
+      for (const roleStyle of Object.values(settings.typographyRoles)) {
+        if (roleStyle?.fontFamily) loadGoogleFont(roleStyle.fontFamily);
+      }
     }
 
     const compVars = computeComponentCssVars(settings);

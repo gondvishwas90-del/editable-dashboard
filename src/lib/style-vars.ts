@@ -114,24 +114,215 @@ export const TYPOGRAPHY_ROLE_METAS: TypographyRoleMeta[] = [
   },
 ];
 
+export interface FontOption {
+  value: string;
+  label: string;
+  category: "Built-in" | "Sans" | "Serif" | "Display" | "Mono";
+  cssStack: string;
+  googleFamily?: string;
+}
+
+export const CURATED_FONT_OPTIONS: FontOption[] = [
+  {
+    value: "inter",
+    label: "Inter",
+    category: "Built-in",
+    cssStack: 'var(--font-inter), "Inter", sans-serif',
+  },
+  {
+    value: "roboto",
+    label: "Roboto",
+    category: "Built-in",
+    cssStack: 'var(--font-roboto), "Roboto", sans-serif',
+  },
+  {
+    value: "system",
+    label: "System UI",
+    category: "Built-in",
+    cssStack: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+  },
+  {
+    value: "instrument",
+    label: "Instrument Serif",
+    category: "Built-in",
+    cssStack: 'var(--font-instrument-serif), "Instrument Serif", Georgia, serif',
+  },
+  {
+    value: "georgia",
+    label: "Georgia",
+    category: "Built-in",
+    cssStack: 'Georgia, "Times New Roman", serif',
+  },
+  {
+    value: "Poppins",
+    label: "Poppins",
+    category: "Sans",
+    cssStack: '"Poppins", sans-serif',
+    googleFamily: "Poppins",
+  },
+  {
+    value: "Plus Jakarta Sans",
+    label: "Plus Jakarta Sans",
+    category: "Sans",
+    cssStack: '"Plus Jakarta Sans", sans-serif',
+    googleFamily: "Plus Jakarta Sans",
+  },
+  {
+    value: "DM Sans",
+    label: "DM Sans",
+    category: "Sans",
+    cssStack: '"DM Sans", sans-serif',
+    googleFamily: "DM Sans",
+  },
+  {
+    value: "Montserrat",
+    label: "Montserrat",
+    category: "Sans",
+    cssStack: '"Montserrat", sans-serif',
+    googleFamily: "Montserrat",
+  },
+  {
+    value: "Outfit",
+    label: "Outfit",
+    category: "Sans",
+    cssStack: '"Outfit", sans-serif',
+    googleFamily: "Outfit",
+  },
+  {
+    value: "Space Grotesk",
+    label: "Space Grotesk",
+    category: "Display",
+    cssStack: '"Space Grotesk", sans-serif',
+    googleFamily: "Space Grotesk",
+  },
+  {
+    value: "Manrope",
+    label: "Manrope",
+    category: "Sans",
+    cssStack: '"Manrope", sans-serif',
+    googleFamily: "Manrope",
+  },
+  {
+    value: "Open Sans",
+    label: "Open Sans",
+    category: "Sans",
+    cssStack: '"Open Sans", sans-serif',
+    googleFamily: "Open Sans",
+  },
+  {
+    value: "Lato",
+    label: "Lato",
+    category: "Sans",
+    cssStack: '"Lato", sans-serif',
+    googleFamily: "Lato",
+  },
+  {
+    value: "Playfair Display",
+    label: "Playfair Display",
+    category: "Serif",
+    cssStack: '"Playfair Display", Georgia, serif',
+    googleFamily: "Playfair Display",
+  },
+  {
+    value: "Lora",
+    label: "Lora",
+    category: "Serif",
+    cssStack: '"Lora", Georgia, serif',
+    googleFamily: "Lora",
+  },
+  {
+    value: "Merriweather",
+    label: "Merriweather",
+    category: "Serif",
+    cssStack: '"Merriweather", Georgia, serif',
+    googleFamily: "Merriweather",
+  },
+  {
+    value: "JetBrains Mono",
+    label: "JetBrains Mono",
+    category: "Mono",
+    cssStack: '"JetBrains Mono", monospace',
+    googleFamily: "JetBrains Mono",
+  },
+  {
+    value: "Fira Code",
+    label: "Fira Code",
+    category: "Mono",
+    cssStack: '"Fira Code", monospace',
+    googleFamily: "Fira Code",
+  },
+];
+
+const BUILTIN_FONTS = new Set([
+  "",
+  "inherit",
+  "inter",
+  "roboto",
+  "system",
+  "instrument",
+  "georgia",
+]);
+
+const loadedFontsCache = new Set<string>();
+
+export function loadGoogleFont(fontName: string): void {
+  if (typeof document === "undefined") return;
+  const trimmed = fontName.trim();
+  const lower = trimmed.toLowerCase();
+  if (!trimmed || BUILTIN_FONTS.has(lower)) return;
+  const matched = CURATED_FONT_OPTIONS.find(
+    (o) => o.value.toLowerCase() === lower || o.label.toLowerCase() === lower
+  );
+  const familyName = matched?.googleFamily ?? trimmed;
+  if (BUILTIN_FONTS.has(familyName.toLowerCase()) || loadedFontsCache.has(familyName)) {
+    return;
+  }
+  loadedFontsCache.add(familyName);
+  const id = `studio-gfont-${familyName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+  if (document.getElementById(id)) return;
+  const link = document.createElement("link");
+  link.id = id;
+  link.rel = "stylesheet";
+  link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(familyName).replace(/%20/g, "+")}:wght@300;400;500;600;700;800&display=swap`;
+  document.head.appendChild(link);
+}
+
+export function getFontDisplayLabel(value: string): string {
+  if (!value || value === "inherit") return "Inherit Global";
+  const lower = value.toLowerCase();
+  const found = CURATED_FONT_OPTIONS.find(
+    (o) => o.value.toLowerCase() === lower || o.label.toLowerCase() === lower
+  );
+  return found ? found.label : value;
+}
+
 export function resolveFontFamilyCss(
   family: TypographyRoleStyle["fontFamily"],
   bodyFont: StudioSettings["bodyFont"]
 ): string {
-  const effective = family === "inherit" ? bodyFont : family;
-  if (effective === "roboto") {
+  const effective = !family || family === "inherit" ? bodyFont : family;
+  const normalized = effective.trim().toLowerCase();
+  if (normalized === "roboto") {
     return 'var(--font-roboto), "Roboto", sans-serif';
   }
-  if (effective === "system") {
+  if (normalized === "system") {
     return '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
   }
-  if (effective === "instrument") {
+  if (normalized === "instrument") {
     return 'var(--font-instrument-serif), "Iowan Old Style", Georgia, serif';
   }
-  if (effective === "georgia") {
+  if (normalized === "georgia") {
     return 'Georgia, "Times New Roman", serif';
   }
-  return 'var(--font-inter), -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif';
+  if (normalized === "inter") {
+    return 'var(--font-inter), -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif';
+  }
+  const matched = CURATED_FONT_OPTIONS.find(
+    (o) => o.value.toLowerCase() === normalized || o.label.toLowerCase() === normalized
+  );
+  if (matched) return matched.cssStack;
+  const safeName = effective.replace(/["'\\;{}]/g, "");
+  return `"${safeName}", var(--font-inter), -apple-system, BlinkMacSystemFont, sans-serif`;
 }
 
 export function computeCardShadowCss(
@@ -194,11 +385,17 @@ export function computeTypographyCssVars(
   const scale = settings.textScale / 100;
   const scaledFontPx = (settings.baseFontSize * scale).toFixed(2);
   const baseWeight =
-    settings.fontWeight === "bold"
-      ? "600"
+    settings.fontWeight === "light"
+      ? "300"
       : settings.fontWeight === "medium"
         ? "500"
-        : "400";
+        : settings.fontWeight === "semibold"
+          ? "600"
+          : settings.fontWeight === "bold"
+            ? "700"
+            : settings.fontWeight === "extrabold"
+              ? "800"
+              : "400";
 
   const vars: Record<string, string> = {
     "--ink": ink,

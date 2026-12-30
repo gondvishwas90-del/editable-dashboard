@@ -1,9 +1,19 @@
 "use client";
 
-import React from "react";
-import { ArrowDown, ArrowUp, RotateCcw } from "lucide-react";
+import React, { useState } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  BarChart3,
+  FolderKanban,
+  Home,
+  Layers,
+  RotateCcw,
+  Settings,
+} from "lucide-react";
 import { SIDEBAR_SECTIONS } from "@/config/navigation";
 import { useStudio } from "@/contexts/StudioContext";
+import { cn } from "@/lib/cn";
 import type { DashboardWidgetId, NavItemId, SidebarPosition } from "@/types/dashboard";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { ToggleSwitch, sliderTrackBg } from "../SettingsControls";
@@ -387,6 +397,374 @@ export function DashboardCustomizationPanel() {
   );
 }
 
+function LayoutNavigationPreview() {
+  const { settings } = useStudio();
+  const [miniFloatingOpen, setMiniFloatingOpen] = useState(false);
+
+  const allNavItems = SIDEBAR_SECTIONS.flatMap((s) => s.items);
+  const landingId =
+    settings.defaultLandingPage === "custom"
+      ? settings.customLandingPage
+      : settings.defaultLandingPage === "last-opened"
+        ? "last-opened"
+        : "dashboard";
+  const landingLabel =
+    landingId === "last-opened"
+      ? "Last Opened Page"
+      : allNavItems.find((item) => item.id === landingId)?.label ?? "Dashboard";
+
+  const isCollapsed =
+    settings.navigationStyle === "icon-only" ||
+    settings.sidebarBehaviour === "collapsed" ||
+    (settings.navigationStyle !== "icon-text" &&
+      settings.sidebarBehaviour !== "auto" &&
+      settings.sidebarMode === "dock");
+
+  const widthClass =
+    settings.containerWidth === "compact"
+      ? "max-w-[58%]"
+      : settings.containerWidth === "standard"
+        ? "max-w-[74%]"
+        : settings.containerWidth === "wide"
+          ? "max-w-[88%]"
+          : "max-w-full";
+
+  const miniGapClass =
+    settings.gridGap === "compact"
+      ? "gap-1"
+      : settings.gridGap === "relaxed"
+        ? "gap-3"
+        : "gap-2";
+
+  const miniItems = [
+    { id: "dashboard", label: "Dashboard", icon: Home },
+    { id: "analytics", label: "Analytics", icon: BarChart3 },
+    { id: "projects", label: "Projects", icon: FolderKanban },
+    { id: "settings", label: "Settings", icon: Settings },
+  ];
+
+  const renderSidebarPreview = () => {
+    if (settings.sidebarPosition === "floating") {
+      return null;
+    }
+
+    if (settings.sidebarPosition === "header") {
+      return (
+        <div className="studio-sidebar flex items-center justify-between gap-2 rounded-[14px] px-2.5 py-1.5 transition-all duration-300">
+          <div className="flex items-center gap-1.5">
+            <span
+              className="flex h-5 w-5 items-center justify-center rounded-[7px] bg-white text-[9px] font-bold"
+              style={{ color: "var(--accent)" }}
+            >
+              {"//"}
+            </span>
+            {!isCollapsed && (
+              <span className="text-[10px] font-semibold text-[var(--sidebar-ink)]">
+                Studio
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-1">
+            {miniItems.map((item, idx) => {
+              const Icon = item.icon;
+              const active = idx === 0;
+              return (
+                <span
+                  key={item.id}
+                  className={cn(
+                    "flex items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] font-medium transition-all",
+                    active
+                      ? "bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-ink)]"
+                      : "text-[var(--sidebar-ink)] opacity-80"
+                  )}
+                >
+                  <Icon className="h-2.5 w-2.5 shrink-0" />
+                  {!isCollapsed && <span>{item.label}</span>}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div
+        className={cn(
+          "studio-sidebar flex shrink-0 flex-col justify-between rounded-[16px] p-2 transition-all duration-300",
+          isCollapsed ? "w-[40px] items-center" : "w-[116px]"
+        )}
+      >
+        <div className="w-full space-y-2">
+          <div
+            className={cn(
+              "flex items-center gap-1.5",
+              isCollapsed ? "justify-center" : "px-1"
+            )}
+          >
+            <span
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[7px] bg-white text-[9px] font-bold"
+              style={{ color: "var(--accent)" }}
+            >
+              {"//"}
+            </span>
+            {!isCollapsed && (
+              <span className="truncate text-[10px] font-semibold text-[var(--sidebar-ink)]">
+                {settings.profile.displayName || "Code XR"}
+              </span>
+            )}
+          </div>
+
+          <div className="space-y-1">
+            {miniItems.map((item, idx) => {
+              const Icon = item.icon;
+              const active = idx === 0;
+              return (
+                <div
+                  key={item.id}
+                  className={cn(
+                    "flex items-center gap-1.5 rounded-full py-1 text-[9.5px] font-medium transition-all",
+                    isCollapsed ? "justify-center px-1" : "px-2",
+                    active
+                      ? "bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-ink)] shadow-xs"
+                      : "text-[var(--sidebar-ink)] opacity-85"
+                  )}
+                >
+                  <Icon className="h-2.5 w-2.5 shrink-0" />
+                  {!isCollapsed && <span className="truncate">{item.label}</span>}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div
+          className={cn(
+            "mt-2 flex items-center gap-1.5 rounded-full bg-white/15 px-1.5 py-1 text-[9px] text-[var(--sidebar-ink)]",
+            isCollapsed && "h-5 w-5 justify-center p-0"
+          )}
+        >
+          <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-white/80" />
+          {!isCollapsed && <span className="truncate">Owner</span>}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <section className="glass-card p-6">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-[18px] font-semibold text-[var(--ink)]">
+            Live preview
+          </h2>
+          <p className="mt-0.5 text-[12px] text-[var(--muted)]">
+            Every layout, sidebar &amp; width change below updates this miniature stage live
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="glass-pill rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize text-[var(--ink)]">
+            {settings.sidebarPosition} sidebar
+          </span>
+          <span className="glass-pill rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize text-[var(--ink)]">
+            {settings.containerWidth} width
+          </span>
+          <span className="glass-pill rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize text-[var(--ink)]">
+            {settings.dashboardLayout} · {settings.gridGap}
+          </span>
+        </div>
+      </div>
+
+      {/* Miniature Backdrop + Workspace Preview Frame */}
+      <div
+        className="relative overflow-hidden rounded-[22px] border border-white/40 p-3.5 sm:p-4"
+        style={
+          settings.backgroundMode !== "default"
+            ? { backgroundColor: settings.backgroundColor || "#d9c6b4" }
+            : undefined
+        }
+      >
+        {settings.backgroundMode === "default" && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={settings.backgroundImage || "/images/room-backdrop.jpg"}
+            alt=""
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+            style={{ filter: "brightness(0.88) saturate(1.08)" }}
+          />
+        )}
+
+        <div
+          className={cn(
+            "relative z-10 mx-auto w-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            widthClass
+          )}
+        >
+          <div
+            className={cn(
+              "relative flex gap-2.5 transition-all duration-300",
+              settings.sidebarPosition === "header" ||
+                settings.sidebarPosition === "floating"
+                ? "flex-col"
+                : settings.sidebarPosition === "right"
+                  ? "flex-row-reverse"
+                  : "flex-row"
+            )}
+          >
+            {renderSidebarPreview()}
+
+            {/* Miniature Stage */}
+            <div className="studio-stage min-w-0 flex-1 rounded-[20px] p-3 transition-all duration-300">
+              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-[11px] font-semibold text-[var(--ink)]">
+                    {settings.profile.greetingPrefix || "Good afternoon"},{" "}
+                    {settings.profile.displayName || "Code XR"}
+                  </div>
+                  <div className="text-[9.5px] text-[var(--muted)]">
+                    Launches to: <strong className="text-[var(--ink)]">{landingLabel}</strong>
+                    {settings.sidebarBehaviour === "auto" && " · Auto responsive rail"}
+                  </div>
+                </div>
+                <span
+                  className="rounded-full px-2 py-0.5 text-[9px] font-semibold text-white"
+                  style={{ backgroundColor: "var(--accent)" }}
+                >
+                  {settings.navigationStyle === "icon-only"
+                    ? "Icons only"
+                    : settings.navigationStyle === "icon-text"
+                      ? "Icon + Text"
+                      : isCollapsed
+                        ? "Collapsed"
+                        : "Expanded"}
+                </span>
+              </div>
+
+              {/* Miniature Dashboard Cards (Grid vs List + Gap) */}
+              <div
+                className={cn(
+                  "transition-all duration-300",
+                  settings.dashboardLayout === "list"
+                    ? cn("flex flex-col", miniGapClass)
+                    : cn("grid grid-cols-12", miniGapClass)
+                )}
+              >
+                <div
+                  className="hero-card col-span-8 flex h-12 items-center justify-between rounded-[12px] px-3 text-white"
+                  style={{ borderRadius: "12px" }}
+                >
+                  <div className="space-y-1">
+                    <div className="h-2 w-20 rounded-full bg-white/85" />
+                    <div className="h-1.5 w-12 rounded-full bg-white/55" />
+                  </div>
+                  <div className="h-7 w-7 rounded-full border-2 border-white/85 bg-white/15" />
+                </div>
+
+                <div
+                  className="glass-card col-span-4 flex h-12 flex-col justify-center gap-1 rounded-[12px] px-2.5"
+                  style={{ borderRadius: "12px" }}
+                >
+                  <div className="h-2 w-10 rounded-full bg-[var(--accent)]/80" />
+                  <div className="h-1.5 w-14 rounded-full bg-black/15" />
+                </div>
+
+                {[0, 1, 2, 3].map((k) => (
+                  <div
+                    key={k}
+                    className={cn(
+                      "col-span-3 flex h-9 flex-col justify-between rounded-[10px] p-2",
+                      k === 2 ? "kpi-accent-card text-white" : "glass-card"
+                    )}
+                    style={{ borderRadius: "10px" }}
+                  >
+                    <div
+                      className={cn(
+                        "h-1.5 w-6 rounded-full",
+                        k === 2 ? "bg-white/80" : "bg-black/15"
+                      )}
+                    />
+                    <div
+                      className={cn(
+                        "h-2 w-10 rounded-full",
+                        k === 2 ? "bg-white" : "bg-[var(--ink)]/70"
+                      )}
+                    />
+                  </div>
+                ))}
+
+                <div
+                  className="glass-card col-span-8 flex h-11 items-end gap-1.5 rounded-[12px] px-3 pb-2"
+                  style={{ borderRadius: "12px" }}
+                >
+                  {[45, 70, 55, 85, 65, 95].map((h, i) => (
+                    <span
+                      key={i}
+                      className="flex-1 rounded-t-[4px]"
+                      style={{
+                        height: `${Math.round((h / 100) * 26)}px`,
+                        backgroundColor:
+                          i === 5 ? "var(--accent)" : "rgba(22,20,18,0.22)",
+                      }}
+                    />
+                  ))}
+                </div>
+
+                <div
+                  className="glass-card col-span-4 flex h-11 flex-col justify-center gap-1.5 rounded-[12px] px-2.5"
+                  style={{ borderRadius: "12px" }}
+                >
+                  <div className="h-2 w-full rounded-full bg-black/10" />
+                  <div
+                    className="h-2 w-2/3 rounded-full"
+                    style={{ backgroundColor: "var(--accent)" }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Interactive Miniature Floating Orb when Sidebar Position = Floating */}
+            {settings.sidebarPosition === "floating" && (
+              <div className="absolute bottom-2.5 left-2.5 z-20">
+                {miniFloatingOpen && (
+                  <div className="studio-sidebar mb-1.5 w-[112px] space-y-1 rounded-[12px] p-1.5 shadow-xl">
+                    {miniItems.map((item, idx) => {
+                      const Icon = item.icon;
+                      return (
+                        <div
+                          key={item.id}
+                          className={cn(
+                            "flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[9px] font-medium",
+                            idx === 0
+                              ? "bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-ink)]"
+                              : "text-[var(--sidebar-ink)]"
+                          )}
+                        >
+                          <Icon className="h-2.5 w-2.5 shrink-0" />
+                          <span>{item.label}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  data-no-btn-override="true"
+                  onClick={() => setMiniFloatingOpen((v) => !v)}
+                  title="Preview floating sidebar orb (click to toggle)"
+                  className="studio-sidebar flex h-8 w-8 cursor-pointer items-center justify-center rounded-full shadow-lg transition-transform hover:scale-105"
+                >
+                  <Layers className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function LayoutNavigationPanel() {
   const {
     settings,
@@ -399,7 +777,10 @@ export function LayoutNavigationPanel() {
   const allNavItems = SIDEBAR_SECTIONS.flatMap((s) => s.items);
 
   return (
-    <section className="glass-card divide-y divide-[var(--line)] p-6">
+    <div className="space-y-5">
+      <LayoutNavigationPreview />
+
+      <section className="glass-card divide-y divide-[var(--line)] p-6">
       <div className="flex flex-wrap items-center justify-between gap-4 pb-5">
         <div>
           <div className="text-[14px] font-semibold text-[var(--ink)]">
@@ -591,6 +972,7 @@ export function LayoutNavigationPanel() {
           <span>Replay</span>
         </button>
       </div>
-    </section>
+      </section>
+    </div>
   );
 }

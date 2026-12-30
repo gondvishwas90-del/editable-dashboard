@@ -287,7 +287,7 @@ export function ProfilePanel() {
 }
 
 export function NotificationsPanel() {
-  const { settings, updateNotifications } = useStudio();
+  const { settings, updateNotifications, pushToast } = useStudio();
   const n = settings.notifications;
 
   const toggles: Array<{
@@ -349,7 +349,19 @@ export function NotificationsPanel() {
           </div>
           <ToggleSwitch
             checked={n[item.key]}
-            onChange={(val) => updateNotifications({ [item.key]: val })}
+            onChange={(val) => {
+              updateNotifications({ [item.key]: val });
+              if (
+                item.key === "pushAlerts" &&
+                val &&
+                typeof window !== "undefined" &&
+                "Notification" in window &&
+                Notification.permission === "default"
+              ) {
+                void Notification.requestPermission();
+              }
+              pushToast(item.title, val ? "Enabled" : "Muted");
+            }}
             label={item.title}
           />
         </div>

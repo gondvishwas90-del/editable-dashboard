@@ -203,13 +203,13 @@ export type TypographyRoleTarget =
 export type TypographyRoleKey = Exclude<TypographyRoleTarget, "all">;
 
 export interface TypographyRoleStyle {
-  fontFamily: "inherit" | "inter" | "roboto" | "system" | "instrument" | "georgia";
+  fontFamily: string;
   fontSize: number; // px
-  fontWeight: 400 | 500 | 600 | 700;
-  lineHeight: number; // e.g. 1.05 - 1.8
-  letterSpacing: number; // px (-2 to 2)
+  fontWeight: number;
+  lineHeight: number; // e.g. 0.9 - 2.2
+  letterSpacing: number; // px (-4 to 8)
   color: string; // "" = inherit/default
-  opacity: number; // 40 - 100
+  opacity: number; // 10 - 100
 }
 
 export type TypographyRolesMap = Record<TypographyRoleKey, TypographyRoleStyle>;
@@ -257,10 +257,10 @@ export interface StudioSettings {
   dashboardLayout: "grid" | "list";
   defaultLandingPage: "dashboard" | "last-opened" | "custom";
   customLandingPage: NavItemId;
-  bodyFont: "inter" | "roboto" | "system";
+  bodyFont: string;
   serifAccent: "instrument" | "georgia" | "sans";
   baseFontSize: number;
-  fontWeight: "regular" | "medium" | "bold";
+  fontWeight: "light" | "regular" | "medium" | "semibold" | "bold" | "extrabold";
   textScale: number;
   tabularNumbers: boolean;
   typographyRoles: TypographyRolesMap;

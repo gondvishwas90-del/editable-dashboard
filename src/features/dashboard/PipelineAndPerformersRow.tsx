@@ -8,6 +8,7 @@ import {
 } from "@/constants/dashboard-data";
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
+import { getCurrencySymbol } from "@/utils/formatters";
 import { AvatarBadge } from "@/components/ui/AvatarBadge";
 
 const RANK_BADGES: Record<number, string> = {
@@ -17,7 +18,8 @@ const RANK_BADGES: Record<number, string> = {
 };
 
 export function PipelineAndPerformersRow() {
-  const { setActiveNav } = useStudio();
+  const { setActiveNav, settings } = useStudio();
+  const sym = getCurrencySymbol(settings.currency);
   const maxTasks = TOP_PERFORMERS[0]?.tasks || 17;
 
   return (
@@ -76,7 +78,7 @@ export function PipelineAndPerformersRow() {
                 {stage.count}
               </span>
               <span className="text-right tabular-nums text-[var(--muted)]">
-                ${stage.budgetK}K
+                {sym}{stage.budgetK}K
               </span>
             </div>
           ))}

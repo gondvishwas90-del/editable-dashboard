@@ -12,7 +12,7 @@ interface NotificationsPopoverProps {
 export function NotificationsPopover({ alignRight = false }: NotificationsPopoverProps) {
   const {
     settings,
-    notifications,
+    visibleNotifications,
     markAllNotificationsRead,
     setNotificationsPopoverOpen,
     setActiveNav,
@@ -32,7 +32,7 @@ export function NotificationsPopover({ alignRight = false }: NotificationsPopove
   return (
     <div
       className={cn(
-        "absolute z-40 w-[300px] rounded-[22px] border border-white/65 bg-[#f8eae3]/95 p-3.5 text-[var(--ink)] shadow-2xl backdrop-blur-xl",
+        "studio-modal absolute z-40 w-[300px] rounded-[22px] border border-white/65 bg-[#f8eae3]/95 p-3.5 text-[var(--ink)] shadow-2xl backdrop-blur-xl",
         positionClass
       )}
       role="dialog"
@@ -50,7 +50,7 @@ export function NotificationsPopover({ alignRight = false }: NotificationsPopove
       </div>
 
       <div className="space-y-2">
-        {notifications.slice(0, 4).map((item) => (
+        {visibleNotifications.slice(0, 4).map((item) => (
           <div
             key={item.id}
             className="flex items-start gap-2.5 rounded-[14px] bg-white/65 p-2.5 text-[12px]"
@@ -65,9 +65,11 @@ export function NotificationsPopover({ alignRight = false }: NotificationsPopove
             </div>
           </div>
         ))}
-        {notifications.length === 0 && (
+        {visibleNotifications.length === 0 && (
           <div className="rounded-[14px] bg-white/55 p-4 text-center text-[12px] text-[var(--muted)]">
-            You&apos;re all caught up.
+            {settings.notifications.inAppAlerts
+              ? "You're all caught up."
+              : "In-app notifications are muted in Settings."}
           </div>
         )}
       </div>

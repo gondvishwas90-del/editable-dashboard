@@ -94,7 +94,7 @@ body {
   min-height: 100%;
   background: #2a231d;
   color: var(--ink);
-  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+  font-family: var(--typo-body-font, var(--font-inter), -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif);
   font-size: var(--base-font-size);
   font-weight: var(--font-weight-base);
   -webkit-font-smoothing: antialiased;

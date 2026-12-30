@@ -66,8 +66,9 @@ export function Sidebar() {
   const isDock =
     settings.navigationStyle === "icon-only" ||
     settings.sidebarBehaviour === "collapsed" ||
-    (settings.sidebarBehaviour === "auto" && viewport.w < 1100) ||
-    (settings.navigationStyle !== "icon-text" && settings.sidebarMode === "dock");
+    (settings.sidebarBehaviour === "auto"
+      ? viewport.w < 1100
+      : settings.navigationStyle !== "icon-text" && settings.sidebarMode === "dock");
   const isHeader = settings.sidebarPosition === "header";
   const isRight = settings.sidebarPosition === "right";
   const isFloating = settings.sidebarPosition === "floating";

@@ -5,6 +5,7 @@ import { Briefcase, Clock, Download, Layers, Mail, Send } from "lucide-react";
 import { QUICK_ACTIONS } from "@/constants/dashboard-data";
 import { useStudio } from "@/contexts/StudioContext";
 import type { QuickActionItem } from "@/types/dashboard";
+import { getCurrencySymbol } from "@/utils/formatters";
 
 const ACTION_ICONS: Record<
   QuickActionItem["icon"],
@@ -19,7 +20,8 @@ const ACTION_ICONS: Record<
 };
 
 export function QuickActionsRow() {
-  const { invoices, timerRunning, toggleTimer, pushToast } = useStudio();
+  const { invoices, timerRunning, toggleTimer, pushToast, settings } = useStudio();
+  const sym = getCurrencySymbol(settings.currency);
   const openInvoiceTotal = invoices
     .filter((inv) => !inv.paid)
     .reduce((sum, inv) => sum + inv.amount, 0);
@@ -40,7 +42,7 @@ export function QuickActionsRow() {
         if (action.id === "send-invoice") {
           dynamicSubtitle =
             openInvoiceTotal > 0
-              ? `$${(openInvoiceTotal / 1000).toFixed(1)}K still open`
+              ? `${sym}${(openInvoiceTotal / 1000).toFixed(1)}K still open`
               : "All invoices paid";
         }
         if (action.id === "start-timer" && timerRunning) {

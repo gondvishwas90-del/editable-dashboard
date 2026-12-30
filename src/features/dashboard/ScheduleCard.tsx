@@ -5,10 +5,23 @@ import { Calendar, MapPin, Video } from "lucide-react";
 import { TODAY_SCHEDULE_EVENTS, WEEK_STRIP_DAYS } from "@/constants/dashboard-data";
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
+import { formatTimeLabel } from "@/utils/formatters";
 
 export function ScheduleCard() {
-  const { setActiveNav } = useStudio();
+  const { setActiveNav, settings } = useStudio();
   const [selectedDay, setSelectedDay] = useState(29);
+
+  const stripDays =
+    settings.weekStart === "sunday"
+      ? [{ dayLetter: "S", dateNumber: 27, hasEvent: false }, ...WEEK_STRIP_DAYS.slice(0, 6)]
+      : WEEK_STRIP_DAYS;
+
+  const dateSubtitle =
+    settings.dateFormat === "dmy"
+      ? "29/12/2026"
+      : settings.dateFormat === "iso"
+        ? "2026-12-29"
+        : "December 2026";
 
   return (
     <section className="glass-card col-span-12 flex flex-col justify-between p-5 lg:col-span-4">
@@ -26,7 +39,7 @@ export function ScheduleCard() {
               Tuesday
             </div>
             <div className="text-[12px] text-[var(--muted)]">
-              December 2026 · 3 events
+              {dateSubtitle} · 3 events
             </div>
           </div>
         </div>
@@ -43,7 +56,7 @@ export function ScheduleCard() {
 
       {/* 7-day Strip */}
       <div className="my-3.5 grid grid-cols-7 gap-1 rounded-[18px] bg-white/35 p-1.5">
-        {WEEK_STRIP_DAYS.map((day) => {
+        {stripDays.map((day) => {
           const active = selectedDay === day.dateNumber;
           return (
             <button
@@ -91,8 +104,8 @@ export function ScheduleCard() {
             className="glass-inset flex items-center justify-between gap-2.5 rounded-[16px] px-3 py-2"
           >
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="w-10 shrink-0 text-[11.5px] font-medium tabular-nums text-[var(--muted)]">
-                {ev.time}
+              <span className="w-14 shrink-0 text-[11.5px] font-medium tabular-nums text-[var(--muted)]">
+                {formatTimeLabel(ev.time, settings.timeFormat)}
               </span>
               <span
                 className="h-6 w-[3px] shrink-0 rounded-full"

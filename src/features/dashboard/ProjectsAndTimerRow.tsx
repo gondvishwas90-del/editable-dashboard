@@ -5,7 +5,7 @@ import { ArrowRight, ChevronDown, Play, Plus, Square } from "lucide-react";
 import { PROJECTS_IN_FLIGHT } from "@/constants/dashboard-data";
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
-import { formatClock } from "@/utils/formatters";
+import { formatClock, formatTimeLabel } from "@/utils/formatters";
 import { AvatarBadge } from "@/components/ui/AvatarBadge";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 
@@ -309,7 +309,7 @@ export function ProjectsAndTimerRow() {
                     {log.project}
                   </div>
                   <div className="truncate text-[11px] text-[var(--faint)]">
-                    {log.person} · {log.time}
+                    {log.person} · {formatTimeLabel(log.time, settings.timeFormat)}
                   </div>
                 </div>
               </div>
