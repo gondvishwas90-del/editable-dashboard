@@ -104,6 +104,7 @@ export function KpiCardItem({
   const displayValue = card.value.startsWith("$")
     ? `${sym}${card.value.slice(1)}`
     : card.value;
+  const displaySubtitle = card.subtitle.replace(/\$/g, sym);
 
   return (
     <article
@@ -156,7 +157,7 @@ export function KpiCardItem({
               isHighlighted ? "text-white/82" : "text-[var(--muted)]"
             )}
           >
-            {card.subtitle}
+            {displaySubtitle}
           </div>
         </div>
 

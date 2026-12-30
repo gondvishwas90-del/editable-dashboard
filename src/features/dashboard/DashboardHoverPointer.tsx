@@ -85,11 +85,17 @@ export function DashboardHoverPointer() {
       return;
     }
 
-    const stage = document.querySelector<HTMLElement>("main.studio-stage");
-    if (!stage) return;
+    const handleMove = (e: PointerEvent | MouseEvent) => {
+      if ("pointerType" in e && e.pointerType === "touch") return;
+      const targetEl = e.target instanceof Element ? e.target : null;
+      if (!targetEl || !targetEl.closest("main.studio-stage")) {
+        if (currentLabelRef.current !== null) {
+          currentLabelRef.current = null;
+          setLabel(null);
+        }
+        return;
+      }
 
-    const handlePointerMove = (e: PointerEvent) => {
-      if (e.pointerType === "touch") return;
       lastPointerRef.current = { x: e.clientX, y: e.clientY };
       const resolved = resolveHoveredLabel(e.target);
       if (resolved !== currentLabelRef.current) {
@@ -99,19 +105,21 @@ export function DashboardHoverPointer() {
       positionPill(e.clientX, e.clientY);
     };
 
-    const handlePointerLeave = () => {
+    const handleClear = () => {
       currentLabelRef.current = null;
       setLabel(null);
     };
 
-    stage.addEventListener("pointermove", handlePointerMove);
-    stage.addEventListener("pointerleave", handlePointerLeave);
-    window.addEventListener("scroll", handlePointerLeave, true);
+    document.addEventListener("pointermove", handleMove, true);
+    document.addEventListener("mousemove", handleMove, true);
+    document.addEventListener("mouseleave", handleClear);
+    window.addEventListener("scroll", handleClear, true);
 
     return () => {
-      stage.removeEventListener("pointermove", handlePointerMove);
-      stage.removeEventListener("pointerleave", handlePointerLeave);
-      window.removeEventListener("scroll", handlePointerLeave, true);
+      document.removeEventListener("pointermove", handleMove, true);
+      document.removeEventListener("mousemove", handleMove, true);
+      document.removeEventListener("mouseleave", handleClear);
+      window.removeEventListener("scroll", handleClear, true);
     };
   }, [enabled, positionPill]);
 

@@ -33,6 +33,7 @@ import {
   NotificationsCard,
   WaitingPaymentCard,
 } from "./BillingAndNotificationsRow";
+import { DashboardHoverPointer } from "./DashboardHoverPointer";
 import { HeroSprintCard } from "./HeroSprintCard";
 import { KpiCardItem } from "./KpiRow";
 import { LatestMediaCard, LiveActivityCard } from "./MediaAndActivityRow";
@@ -308,6 +309,7 @@ export function DashboardView() {
 
   return (
     <div key={introKey} className="intro-animate space-y-4">
+      <DashboardHoverPointer />
       {/* Board Customiser Control Bar */}
       {boardEditMode && (
         <div className="glass-card border border-[var(--accent)]/40 p-4 shadow-md">
