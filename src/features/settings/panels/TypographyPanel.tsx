@@ -22,7 +22,7 @@ import type {
   TypographyRoleTarget,
 } from "@/types/dashboard";
 import { PremiumDropdown } from "@/components/ui/PremiumDropdown";
-import { PreviewSaveBar, StickyPreviewCard, ToggleSwitch } from "../SettingsControls";
+import { PreviewSaveBar, PreviewSplitLayout, ToggleSwitch } from "../SettingsControls";
 
 type TypoDraft = Pick<
   StudioSettings,
@@ -678,36 +678,34 @@ export function TypographyPanel() {
       ? GLOBAL_WEIGHT_NUM[draft.fontWeight] ?? 400
       : activeRoleStyle?.fontWeight ?? 400;
 
-  return (
-    <div className="space-y-5">
-      {/* 1. LIVE TYPOGRAPHY PREVIEWER + SAVE / DISCARD */}
-      <StickyPreviewCard>
-        <PreviewSaveBar
-          title="Typography Previewer"
-          hasChanges={hasChanges}
-          onSave={handleSave}
-          onDiscard={handleDiscard}
-          onReset={handleResetAllTypography}
-        />
+  const previewContent = (
+    <>
+      <PreviewSaveBar
+        title="Typography Previewer"
+        hasChanges={hasChanges}
+        onSave={handleSave}
+        onDiscard={handleDiscard}
+        onReset={handleResetAllTypography}
+      />
+
+      <div
+        data-preview-scope="true"
+        style={previewVars as React.CSSProperties}
+        className="glass-inset space-y-3 rounded-[20px] p-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <span className="font-semibold uppercase tracking-wider text-[var(--faint)]">
+            Click any sample text below to edit that type
+          </span>
+          <span className="glass-pill rounded-full px-2.5 py-0.5 font-medium text-[var(--ink)]">
+            Scale {draft.textScale}% · Base {draft.baseFontSize}px
+          </span>
+        </div>
 
         <div
-          data-preview-scope="true"
-          style={previewVars as React.CSSProperties}
-          className="glass-inset space-y-4 rounded-[22px] p-5"
+          className="space-y-2.5 rounded-[16px] border border-white/45 bg-white/35 p-4"
+          style={{ fontFamily: "var(--typo-body-font)" }}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-            <span className="font-semibold uppercase tracking-wider text-[var(--faint)]">
-              Click any sample text below to edit that type
-            </span>
-            <span className="glass-pill rounded-full px-2.5 py-0.5 font-medium text-[var(--ink)]">
-              Scale {draft.textScale}% · Base {draft.baseFontSize}px
-            </span>
-          </div>
-
-          <div
-            className="space-y-4 rounded-[18px] border border-white/45 bg-white/35 p-5"
-            style={{ fontFamily: "var(--typo-body-font)" }}
-          >
             {/* H1 Sample */}
             <button
               type="button"
@@ -868,8 +866,11 @@ export function TypographyPanel() {
             </div>
           </div>
         </div>
-      </StickyPreviewCard>
+      </>
+  );
 
+  return (
+    <PreviewSplitLayout preview={previewContent}>
       {/* 2. TOP TYPOGRAPHY ELEMENT SELECTOR + CANVA-STYLE FONT TOOLBAR */}
       <section className="glass-card relative z-20 space-y-4 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1133,6 +1134,6 @@ export function TypographyPanel() {
           </section>
         </>
       )}
-    </div>
+    </PreviewSplitLayout>
   );
 }

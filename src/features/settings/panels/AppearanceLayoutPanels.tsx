@@ -16,7 +16,7 @@ import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
 import type { DashboardWidgetId, NavItemId, SidebarPosition } from "@/types/dashboard";
 import { PremiumDropdown } from "@/components/ui/PremiumDropdown";
-import { StickyPreviewCard, ToggleSwitch, sliderTrackBg } from "../SettingsControls";
+import { PreviewSplitLayout, ToggleSwitch, sliderTrackBg } from "../SettingsControls";
 
 const WIDGET_LABELS: Record<DashboardWidgetId, { title: string; subtitle: string }> = {
   "hero-schedule": {
@@ -552,7 +552,7 @@ function LayoutNavigationPreview() {
   };
 
   return (
-    <StickyPreviewCard>
+    <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-[18px] font-semibold text-[var(--ink)]">
@@ -761,7 +761,7 @@ function LayoutNavigationPreview() {
           </div>
         </div>
       </div>
-    </StickyPreviewCard>
+    </>
   );
 }
 
@@ -777,9 +777,7 @@ export function LayoutNavigationPanel() {
   const allNavItems = SIDEBAR_SECTIONS.flatMap((s) => s.items);
 
   return (
-    <div className="space-y-5">
-      <LayoutNavigationPreview />
-
+    <PreviewSplitLayout preview={<LayoutNavigationPreview />}>
       <section className="glass-card divide-y divide-[var(--line)] p-6">
       <div className="flex flex-wrap items-center justify-between gap-4 pb-5">
         <div>
@@ -972,6 +970,6 @@ export function LayoutNavigationPanel() {
         </button>
       </div>
       </section>
-    </div>
+    </PreviewSplitLayout>
   );
 }

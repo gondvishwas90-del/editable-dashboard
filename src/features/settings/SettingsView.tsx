@@ -31,7 +31,7 @@ import type { SettingsCategoryId } from "@/types/dashboard";
 import { PremiumDropdown } from "@/components/ui/PremiumDropdown";
 import { WidgetDockSurface } from "@/components/layout/WidgetDock";
 import { ThemeGalleryCard } from "@/features/themes/ThemeGalleryCard";
-import { StickyPreviewCard, ToggleSwitch, sliderTrackBg } from "./SettingsControls";
+import { PreviewSplitLayout, ToggleSwitch, sliderTrackBg } from "./SettingsControls";
 import {
   NotificationsPanel,
   ProfilePanel,
@@ -192,7 +192,7 @@ export function SettingsView() {
   return (
     <div className="intro-animate flex flex-col gap-5 lg:flex-row lg:items-start">
       {/* Left Settings Navigation Rail */}
-      <aside className="glass-card w-full shrink-0 p-4 lg:sticky lg:top-6 lg:w-[272px]">
+      <aside className="glass-card w-full shrink-0 p-4 lg:sticky lg:top-6 lg:max-h-[calc(100vh-56px)] lg:w-[272px] lg:overflow-y-auto">
         <button
           type="button"
           onClick={() => setActiveNav("dashboard")}
@@ -327,48 +327,50 @@ export function SettingsView() {
         {activeSettingsCategory === "theme" && <ThemeGalleryCard />}
 
         {activeSettingsCategory === "widgets" && (
-          <div className="space-y-5">
-            <StickyPreviewCard>
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-[18px] font-semibold text-[var(--ink)]">
-                    Live preview
-                  </h2>
-                  <p className="mt-0.5 text-[12px] text-[var(--muted)]">
-                    Every change below updates this preview and the floating dock live
-                  </p>
+          <PreviewSplitLayout
+            preview={
+              <>
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-[18px] font-semibold text-[var(--ink)]">
+                      Live preview
+                    </h2>
+                    <p className="mt-0.5 text-[12px] text-[var(--muted)]">
+                      Every change below updates this preview and the floating dock live
+                    </p>
+                  </div>
+                  <span className="glass-pill rounded-full px-3 py-1 text-[11px] font-semibold text-[var(--ink)]">
+                    {!settings.widgetDock.visible
+                      ? "Hidden"
+                      : settings.widgetDock.collapsed
+                        ? "Circle"
+                        : settings.widgetDock.displayMode === "icons-names"
+                          ? "Icons & names"
+                          : "Icons"}
+                  </span>
                 </div>
-                <span className="glass-pill rounded-full px-3 py-1 text-[11px] font-semibold text-[var(--ink)]">
-                  {!settings.widgetDock.visible
-                    ? "Hidden"
-                    : settings.widgetDock.collapsed
-                      ? "Circle"
-                      : settings.widgetDock.displayMode === "icons-names"
-                        ? "Icons & names"
-                        : "Icons"}
-                </span>
-              </div>
 
-              <div className="relative flex min-h-[126px] items-center justify-center overflow-hidden rounded-[22px] border border-white/40 p-5">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={settings.backgroundImage || "/images/room-backdrop.jpg"}
-                  alt=""
-                  className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-                  style={{ filter: "brightness(0.88) saturate(1.1)" }}
-                />
-                <div className="relative z-10 mx-auto flex w-full max-w-[660px] items-center justify-end">
-                  {settings.widgetDock.visible ? (
-                    <WidgetDockSurface preview />
-                  ) : (
-                    <div className="rounded-full border border-white/30 bg-black/45 px-4 py-2 text-[12.5px] font-medium text-white backdrop-blur-md">
-                      Widget dock is hidden — turn on &ldquo;Show widget dock&rdquo; below
-                    </div>
-                  )}
+                <div className="relative flex min-h-[116px] items-center justify-center overflow-hidden rounded-[20px] border border-white/40 p-4">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={settings.backgroundImage || "/images/room-backdrop.jpg"}
+                    alt=""
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                    style={{ filter: "brightness(0.88) saturate(1.1)" }}
+                  />
+                  <div className="relative z-10 mx-auto flex w-full max-w-[660px] items-center justify-end">
+                    {settings.widgetDock.visible ? (
+                      <WidgetDockSurface preview />
+                    ) : (
+                      <div className="rounded-full border border-white/30 bg-black/45 px-4 py-2 text-[12.5px] font-medium text-white backdrop-blur-md">
+                        Widget dock is hidden — turn on &ldquo;Show widget dock&rdquo; below
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </StickyPreviewCard>
-
+              </>
+            }
+          >
             <section className="glass-card divide-y divide-[var(--line)] p-6">
               <div className="flex flex-wrap items-center justify-between gap-4 pb-5">
                 <div>
@@ -624,7 +626,7 @@ export function SettingsView() {
                 </div>
               </div>
             </section>
-          </div>
+          </PreviewSplitLayout>
         )}
 
         {activeSettingsCategory === "dashboard" && <DashboardCustomizationPanel />}

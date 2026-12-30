@@ -187,27 +187,6 @@ html[data-transparent-sidebar="false"] .studio-sidebar {
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-radius 0.18s ease;
 }
 
-.sticky-preview-card {
-  background: linear-gradient(
-    160deg,
-    rgba(255, 251, 249, 0.9) 0%,
-    rgba(250, 239, 233, 0.86) 100%
-  ) !important;
-  backdrop-filter: blur(34px) saturate(1.24) !important;
-  -webkit-backdrop-filter: blur(34px) saturate(1.24) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.88),
-    0 18px 38px -18px rgba(24, 14, 10, 0.32) !important;
-}
-
-html[data-theme-mode="dark"] .sticky-preview-card {
-  background: linear-gradient(
-    160deg,
-    rgba(32, 28, 27, 0.92) 0%,
-    rgba(22, 19, 18, 0.88) 100%
-  ) !important;
-}
-
 .glass-pill {
   background: rgba(255, 255, 255, 0.52);
   border: 1px solid rgba(255, 255, 255, 0.66);

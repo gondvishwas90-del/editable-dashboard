@@ -228,63 +228,83 @@ export function PreviewSaveBar({
 }
 
 /**
- * Shared sticky container for all live previewers across Settings
+ * Shared split layout for all live previewers across Settings
  * (Layout & Navigation, Typography, Component Styling, Widgets, and future previews).
- * Stays pinned to the top while scrolling options below so live changes stay visible.
+ * Keeps the Preview pinned cleanly in its own fixed upper pane while options scroll
+ * strictly inside the lower pane so nothing ever overlaps or passes under the preview.
  */
-export function StickyPreviewCard({
+export function PreviewSplitLayout({
+  preview,
   children,
-  className,
-  showPinToggle = true,
 }: {
+  preview: React.ReactNode;
   children: React.ReactNode;
-  className?: string;
-  showPinToggle?: boolean;
 }) {
   const [pinned, setPinned] = useState(true);
 
+  const pinButton = (
+    <div className="mb-2.5 flex items-center justify-between gap-2">
+      <span className="text-[11px] font-medium text-[var(--muted)]">
+        {pinned
+          ? "Preview fixed on top · Scroll options below"
+          : "Full-page scroll mode"}
+      </span>
+      <button
+        type="button"
+        data-no-btn-override="true"
+        onClick={() => setPinned((p) => !p)}
+        title={
+          pinned
+            ? "Switch to full-page scroll"
+            : "Pin preview above scrollable options"
+        }
+        className={cn(
+          "inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10.5px] font-semibold transition-colors",
+          pinned
+            ? "border-[var(--accent)]/35 bg-[var(--accent)]/12 text-[var(--accent)]"
+            : "border-[var(--line-2)] bg-white/60 text-[var(--muted)] hover:text-[var(--ink)]"
+        )}
+      >
+        {pinned ? (
+          <>
+            <Pin className="h-2.5 w-2.5" data-no-icon-override="true" />
+            <span>Pinned</span>
+          </>
+        ) : (
+          <>
+            <PinOff className="h-2.5 w-2.5" data-no-icon-override="true" />
+            <span>Pin preview</span>
+          </>
+        )}
+      </button>
+    </div>
+  );
+
+  if (!pinned) {
+    return (
+      <div className="space-y-5">
+        <section className="glass-card p-5">
+          {pinButton}
+          {preview}
+        </section>
+        <div className="space-y-5">{children}</div>
+      </div>
+    );
+  }
+
   return (
-    <section
-      className={cn(
-        "glass-card sticky-preview-card p-5 transition-all",
-        pinned && "md:sticky md:top-3 md:z-30",
-        className
-      )}
-    >
-      {showPinToggle && (
-        <div className="mb-2 flex items-center justify-end">
-          <button
-            type="button"
-            data-no-btn-override="true"
-            onClick={() => setPinned((p) => !p)}
-            title={
-              pinned
-                ? "Pinned in view while scrolling (click to unpin)"
-                : "Click to pin preview while scrolling"
-            }
-            className={cn(
-              "inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10.5px] font-semibold transition-colors",
-              pinned
-                ? "border-[var(--accent)]/35 bg-[var(--accent)]/12 text-[var(--accent)]"
-                : "border-[var(--line-2)] bg-white/60 text-[var(--muted)] hover:text-[var(--ink)]"
-            )}
-          >
-            {pinned ? (
-              <>
-                <Pin className="h-2.5 w-2.5" data-no-icon-override="true" />
-                <span>Pinned</span>
-              </>
-            ) : (
-              <>
-                <PinOff className="h-2.5 w-2.5" data-no-icon-override="true" />
-                <span>Pin preview</span>
-              </>
-            )}
-          </button>
-        </div>
-      )}
-      <div className="max-h-[46vh] overflow-y-auto pr-0.5">{children}</div>
-    </section>
+    <div className="flex flex-col gap-4 lg:h-[calc(100vh-152px)] lg:min-h-[540px]">
+      {/* Fixed Upper Preview Pane — never overlapped or underlapped */}
+      <section className="glass-card shrink-0 p-5">
+        {pinButton}
+        <div className="max-h-[42vh] overflow-y-auto pr-0.5">{preview}</div>
+      </section>
+
+      {/* Independent Lower Scrollable Options Pane */}
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto pr-1.5 pb-4">
+        {children}
+      </div>
+    </div>
   );
 }
 

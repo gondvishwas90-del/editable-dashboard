@@ -13,7 +13,7 @@ import {
   type ColorDensityConfig,
   CustomRangeSlider,
   PreviewSaveBar,
-  StickyPreviewCard,
+  PreviewSplitLayout,
 } from "../SettingsControls";
 
 type CompDraft = Pick<
@@ -296,39 +296,37 @@ export function ComponentStylingPanel() {
 
   const resolvedIconColor = draft.iconColor || "var(--ink)";
 
-  return (
-    <div className="space-y-5">
-      {/* 1. LIVE COMPONENT STYLING PREVIEWER */}
-      <StickyPreviewCard>
-        <PreviewSaveBar
-          title="Component Styling Previewer"
-          hasChanges={hasChanges}
-          onSave={handleSave}
-          onDiscard={handleDiscard}
-          onReset={handleReset}
+  const previewContent = (
+    <>
+      <PreviewSaveBar
+        title="Component Styling Previewer"
+        hasChanges={hasChanges}
+        onSave={handleSave}
+        onDiscard={handleDiscard}
+        onReset={handleReset}
+      />
+
+      <div
+        data-preview-scope="true"
+        className="relative overflow-hidden rounded-[20px] border border-white/40 p-3.5"
+      >
+        {/* Studio wallpaper behind preview */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={settings.backgroundImage || "/images/room-backdrop.jpg"}
+          alt=""
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+          style={{ filter: "brightness(0.9) saturate(1.1)" }}
         />
 
+        {/* Outer frosted stage frame */}
         <div
-          data-preview-scope="true"
-          className="relative overflow-hidden rounded-[24px] border border-white/40 p-5"
+          className="relative z-10 rounded-[18px] border border-white/50 p-3.5 backdrop-blur-xl transition-all"
+          style={{ background: previewStageBg }}
         >
-          {/* Studio wallpaper behind preview */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={settings.backgroundImage || "/images/room-backdrop.jpg"}
-            alt=""
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-            style={{ filter: "brightness(0.9) saturate(1.1)" }}
-          />
-
-          {/* Outer frosted stage frame */}
+          {/* Preview Card */}
           <div
-            className="relative z-10 rounded-[22px] border border-white/50 p-5 backdrop-blur-xl transition-all"
-            style={{ background: previewStageBg }}
-          >
-            {/* Preview Card */}
-            <div
-              className="mx-auto max-w-[660px] p-5 backdrop-blur-lg transition-all"
+            className="mx-auto max-w-[660px] p-4 backdrop-blur-lg transition-all"
               style={{
                 background: previewCardBg,
                 borderRadius: `${draft.cardRadius}px`,
@@ -533,8 +531,11 @@ export function ComponentStylingPanel() {
             </div>
           </div>
         </div>
-      </StickyPreviewCard>
+      </>
+  );
 
+  return (
+    <PreviewSplitLayout preview={previewContent}>
       {/* 2. CUSTOM BARS FOR CARD, BORDER, BUTTON & SHADOW */}
       <section className="glass-card divide-y divide-[var(--line)] p-6">
         {/* Card Appearance + Surface Depth Custom Bar */}
@@ -1002,6 +1003,6 @@ export function ComponentStylingPanel() {
           ))}
         </div>
       </section>
-    </div>
+    </PreviewSplitLayout>
   );
 }
