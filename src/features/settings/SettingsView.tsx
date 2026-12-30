@@ -187,8 +187,10 @@ export function SettingsView() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [widgetAppSearch, setWidgetAppSearch] = useState("");
+  const [railHovered, setRailHovered] = useState(false);
   const [moreOpen, setMoreOpen] = useState(true);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  const railExpanded = railHovered || Boolean(searchQuery.trim());
 
   const normalizedAppQuery = widgetAppSearch.trim().toLowerCase();
   const pinnedDockApps = useMemo(
@@ -239,113 +241,179 @@ export function SettingsView() {
 
   return (
     <div className="intro-animate flex flex-col gap-5 lg:flex-row lg:items-start">
-      {/* Left Settings Navigation Rail */}
-      <aside className="glass-card w-full shrink-0 p-3 lg:sticky lg:top-4 lg:max-h-[calc(100vh-48px)] lg:w-[262px] lg:overflow-y-auto">
-        <button
-          type="button"
-          onClick={() => setActiveNav("dashboard")}
-          className="glass-pill mb-2 flex w-full cursor-pointer items-center justify-between rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold text-[var(--ink)] transition-colors hover:bg-white/80"
-        >
-          <span className="flex items-center gap-2">
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Back to Dashboard</span>
-          </span>
-        </button>
-
-        <div className="glass-inset mb-2.5 flex items-center gap-2 rounded-full px-3 py-1.5">
-          <Search className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Find a setting..."
-            aria-label="Find a setting"
-            className="w-full bg-transparent text-[12.5px] text-[var(--ink)] outline-none placeholder:text-[var(--faint)]"
-          />
-        </div>
-
-        <nav className="space-y-0.5" aria-label="Settings categories">
-          {filteredCategories.map((cat) => {
-            const Icon = cat.icon;
-            const active = activeSettingsCategory === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                data-btn={active ? "accent" : undefined}
-                onClick={() => setActiveSettingsCategory(cat.id)}
-                className={cn(
-                  "flex w-full cursor-pointer items-center gap-2.5 rounded-full px-3.5 py-1.5 text-left text-[12.5px] transition-all",
-                  active
-                    ? "font-semibold text-white shadow-sm"
-                    : "font-medium text-[var(--ink-2)] hover:bg-white/45 hover:text-[var(--ink)]"
-                )}
-                style={active ? { backgroundColor: "var(--accent)" } : undefined}
-              >
-                <Icon
-                  className={cn(
-                    "h-3.5 w-3.5 shrink-0",
-                    active ? "text-white" : "text-[var(--muted)]"
-                  )}
-                />
-                <span className="truncate">{cat.label}</span>
-              </button>
-            );
-          })}
-
-          {filteredCategories.length === 0 && (
-            <div className="px-3 py-4 text-center text-[12px] text-[var(--muted)]">
-              No matching setting categories.
-            </div>
+      {/* Left Settings Navigation Rail (compact 68px icon rail, expands smoothly on hover for spacious stage) */}
+      <div className="relative w-full shrink-0 lg:sticky lg:top-4 lg:z-40 lg:w-[68px]">
+        <aside
+          onMouseEnter={() => setRailHovered(true)}
+          onMouseLeave={() => setRailHovered(false)}
+          onFocusCapture={() => setRailHovered(true)}
+          onBlurCapture={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+              setRailHovered(false);
+            }
+          }}
+          className={cn(
+            "glass-card w-full overflow-x-hidden p-2.5 transition-[width,box-shadow] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] lg:max-h-[calc(100vh-48px)] lg:overflow-y-auto",
+            railExpanded
+              ? "lg:w-[262px] lg:p-3 lg:shadow-2xl lg:backdrop-blur-3xl"
+              : "lg:w-[68px]"
           )}
-        </nav>
-
-        <div className="mt-2.5 border-t border-[var(--line)] pt-2">
+        >
           <button
             type="button"
-            onClick={() => setMoreOpen((v) => !v)}
-            className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-[10.5px] font-semibold tracking-[0.08em] text-[var(--muted)] uppercase hover:text-[var(--ink)]"
-          >
-            <span>MORE</span>
-            {moreOpen ? (
-              <ChevronUp className="h-3.5 w-3.5" />
-            ) : (
-              <ChevronDown className="h-3.5 w-3.5" />
+            onClick={() => setActiveNav("dashboard")}
+            title="Back to Dashboard"
+            aria-label="Back to Dashboard"
+            className={cn(
+              "glass-pill mb-2 flex w-full cursor-pointer items-center rounded-full py-1.5 text-[12.5px] font-semibold text-[var(--ink)] transition-colors hover:bg-white/80",
+              railExpanded
+                ? "justify-start gap-2 px-3.5"
+                : "justify-start gap-2 px-3.5 lg:justify-center lg:px-0"
             )}
+          >
+            <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
+            <span
+              className={cn(
+                "truncate",
+                !railExpanded && "lg:hidden"
+              )}
+            >
+              Back to Dashboard
+            </span>
           </button>
 
-          {moreOpen && (
-            <div className="mt-0.5 space-y-0.5">
+          <div
+            className={cn(
+              "glass-inset mb-2.5 flex items-center rounded-full py-1.5",
+              railExpanded ? "gap-2 px-3" : "gap-2 px-3 lg:justify-center lg:px-0"
+            )}
+          >
+            <Search className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Find a setting..."
+              aria-label="Find a setting"
+              className={cn(
+                "w-full bg-transparent text-[12.5px] text-[var(--ink)] outline-none placeholder:text-[var(--faint)]",
+                !railExpanded && "lg:hidden"
+              )}
+            />
+          </div>
+
+          <nav className="space-y-0.5" aria-label="Settings categories">
+            {filteredCategories.map((cat) => {
+              const Icon = cat.icon;
+              const active = activeSettingsCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  data-btn={active ? "accent" : undefined}
+                  onClick={() => setActiveSettingsCategory(cat.id)}
+                  title={cat.label}
+                  aria-label={cat.label}
+                  className={cn(
+                    "flex w-full cursor-pointer items-center rounded-full py-1.5 text-left text-[12.5px] transition-all",
+                    railExpanded
+                      ? "gap-2.5 px-3.5"
+                      : "gap-2.5 px-3.5 lg:h-9 lg:w-full lg:justify-center lg:px-0",
+                    active
+                      ? "font-semibold text-white shadow-sm"
+                      : "font-medium text-[var(--ink-2)] hover:bg-white/45 hover:text-[var(--ink)]"
+                  )}
+                  style={active ? { backgroundColor: "var(--accent)" } : undefined}
+                >
+                  <Icon
+                    className={cn(
+                      "h-3.5 w-3.5 shrink-0",
+                      active ? "text-white" : "text-[var(--muted)]"
+                    )}
+                  />
+                  <span className={cn("truncate", !railExpanded && "lg:hidden")}>
+                    {cat.label}
+                  </span>
+                </button>
+              );
+            })}
+
+            {filteredCategories.length === 0 && railExpanded && (
+              <div className="px-3 py-4 text-center text-[12px] text-[var(--muted)]">
+                No matching setting categories.
+              </div>
+            )}
+          </nav>
+
+          <div className="mt-2.5 border-t border-[var(--line)] pt-2">
+            {railExpanded ? (
               <button
                 type="button"
-                data-btn={activeSettingsCategory === "more" ? "accent" : undefined}
-                onClick={() => setActiveSettingsCategory("more")}
-                className={cn(
-                  "flex w-full cursor-pointer items-center gap-2.5 rounded-full px-3.5 py-1.5 text-left text-[12.5px] transition-all",
-                  activeSettingsCategory === "more"
-                    ? "font-semibold text-white shadow-sm"
-                    : "font-medium text-[var(--ink-2)] hover:bg-white/45"
-                )}
-                style={
-                  activeSettingsCategory === "more"
-                    ? { backgroundColor: "var(--accent)" }
-                    : undefined
-                }
+                onClick={() => setMoreOpen((v) => !v)}
+                className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-[10.5px] font-semibold tracking-[0.08em] text-[var(--muted)] uppercase hover:text-[var(--ink)]"
               >
-                <RotateCcw
-                  className={cn(
-                    "h-3.5 w-3.5 shrink-0",
-                    activeSettingsCategory === "more"
-                      ? "text-white"
-                      : "text-[var(--muted)]"
-                  )}
-                />
-                <span>Reset &amp; Shortcuts</span>
+                <span>MORE</span>
+                {moreOpen ? (
+                  <ChevronUp className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                )}
               </button>
-            </div>
-          )}
-        </div>
-      </aside>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setMoreOpen((v) => !v)}
+                className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-[10.5px] font-semibold tracking-[0.08em] text-[var(--muted)] uppercase hover:text-[var(--ink)] lg:hidden"
+              >
+                <span>MORE</span>
+                {moreOpen ? (
+                  <ChevronUp className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                )}
+              </button>
+            )}
+
+            {moreOpen && (
+              <div className="mt-0.5 space-y-0.5">
+                <button
+                  type="button"
+                  data-btn={activeSettingsCategory === "more" ? "accent" : undefined}
+                  onClick={() => setActiveSettingsCategory("more")}
+                  title="Reset & Shortcuts"
+                  aria-label="Reset & Shortcuts"
+                  className={cn(
+                    "flex w-full cursor-pointer items-center rounded-full py-1.5 text-left text-[12.5px] transition-all",
+                    railExpanded
+                      ? "gap-2.5 px-3.5"
+                      : "gap-2.5 px-3.5 lg:h-9 lg:w-full lg:justify-center lg:px-0",
+                    activeSettingsCategory === "more"
+                      ? "font-semibold text-white shadow-sm"
+                      : "font-medium text-[var(--ink-2)] hover:bg-white/45"
+                  )}
+                  style={
+                    activeSettingsCategory === "more"
+                      ? { backgroundColor: "var(--accent)" }
+                      : undefined
+                  }
+                >
+                  <RotateCcw
+                    className={cn(
+                      "h-3.5 w-3.5 shrink-0",
+                      activeSettingsCategory === "more"
+                        ? "text-white"
+                        : "text-[var(--muted)]"
+                    )}
+                  />
+                  <span className={cn("truncate", !railExpanded && "lg:hidden")}>
+                    Reset &amp; Shortcuts
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
+        </aside>
+      </div>
 
       {/* Right Settings Detail Stage */}
       <div className="min-w-0 flex-1 space-y-4">
