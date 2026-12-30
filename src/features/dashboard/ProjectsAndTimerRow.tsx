@@ -9,19 +9,13 @@ import { formatClock, formatTimeLabel } from "@/utils/formatters";
 import { AvatarBadge } from "@/components/ui/AvatarBadge";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 
-export function ProjectsAndTimerRow() {
+export function ProjectsInFlightCard({ slotMode = false }: { slotMode?: boolean }) {
   const {
     settings,
     projectSort,
     setProjectSort,
     setActiveNav,
     pushToast,
-    timerRunning,
-    timerSeconds,
-    selectedTimerProject,
-    setSelectedTimerProject,
-    toggleTimer,
-    timeLogs,
   } = useStudio();
 
   const { tableDisplay, tableStyle } = settings;
@@ -70,9 +64,13 @@ export function ProjectsAndTimerRow() {
         : "py-2.5";
 
   return (
-    <>
-      {/* Projects in flight (8 cols) */}
-      <section className="glass-card col-span-12 flex flex-col justify-between p-6 lg:col-span-8">
+      <section
+        data-hover-name="Table · Projects in flight"
+        className={cn(
+          "glass-card flex h-full flex-col justify-between p-6",
+          !slotMode && "col-span-12 lg:col-span-8"
+        )}
+      >
         <div
           className={cn(
             "mb-4 flex flex-wrap items-center justify-between gap-3",
@@ -130,6 +128,7 @@ export function ProjectsAndTimerRow() {
             return (
               <div
                 key={proj.id}
+                data-hover-name={`Project · ${proj.name} (${pct}%)`}
                 className={cn(
                   "flex flex-wrap items-center justify-between gap-3 px-3.5 transition-colors",
                   rowHeightClass,
@@ -227,9 +226,28 @@ export function ProjectsAndTimerRow() {
           })}
         </div>
       </section>
+  );
+}
 
-      {/* Time Tracker (4 cols) */}
-      <section className="glass-card col-span-12 flex flex-col justify-between p-6 lg:col-span-4">
+export function TimeTrackerCard({ slotMode = false }: { slotMode?: boolean }) {
+  const {
+    settings,
+    timerRunning,
+    timerSeconds,
+    selectedTimerProject,
+    setSelectedTimerProject,
+    toggleTimer,
+    timeLogs,
+  } = useStudio();
+
+  return (
+      <section
+        data-hover-name="Widget · Time Tracker"
+        className={cn(
+          "glass-card flex h-full flex-col justify-between p-6",
+          !slotMode && "col-span-12 lg:col-span-4"
+        )}
+      >
         <div>
           <h3 className="text-[20px] font-semibold tracking-tight text-[var(--ink)]">
             Time tracker
@@ -277,6 +295,7 @@ export function ProjectsAndTimerRow() {
           <button
             type="button"
             data-btn="accent"
+            data-hover-name={timerRunning ? "Button · Stop and log timer" : "Button · Start the timer"}
             onClick={toggleTimer}
             className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full py-2.5 text-[13.5px] font-semibold text-white shadow-sm transition-transform hover:scale-[1.01]"
             style={{ backgroundColor: "var(--accent)" }}
@@ -300,6 +319,7 @@ export function ProjectsAndTimerRow() {
           {timeLogs.map((log) => (
             <div
               key={log.id}
+              data-hover-name={`Time Log · ${log.project} (${log.duration})`}
               className="flex items-center justify-between gap-2 text-[12px]"
             >
               <div className="flex min-w-0 items-center gap-2.5">
@@ -320,6 +340,14 @@ export function ProjectsAndTimerRow() {
           ))}
         </div>
       </section>
+  );
+}
+
+export function ProjectsAndTimerRow() {
+  return (
+    <>
+      <ProjectsInFlightCard />
+      <TimeTrackerCard />
     </>
   );
 }

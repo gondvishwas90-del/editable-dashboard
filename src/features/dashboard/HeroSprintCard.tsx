@@ -4,13 +4,20 @@ import React from "react";
 import { ArrowUpRight, Plus } from "lucide-react";
 import { HERO_ORBIT_AVATAR_IDS } from "@/constants/dashboard-data";
 import { useStudio } from "@/contexts/StudioContext";
+import { cn } from "@/lib/cn";
 import { AvatarBadge } from "@/components/ui/AvatarBadge";
 
-export function HeroSprintCard() {
+export function HeroSprintCard({ slotMode = false }: { slotMode?: boolean }) {
   const { setActiveNav, pushToast } = useStudio();
 
   return (
-    <section className="hero-card col-span-12 flex flex-col justify-between gap-6 p-6 text-white lg:col-span-8 lg:flex-row lg:items-center lg:p-7">
+    <section
+      data-hover-name="Hero · Studio Sprint Overview"
+      className={cn(
+        "hero-card flex h-full flex-col justify-between gap-6 p-6 text-white lg:flex-row lg:items-center lg:p-7",
+        !slotMode && "col-span-12 lg:col-span-8"
+      )}
+    >
       {/* Left Content */}
       <div className="flex max-w-[440px] flex-col justify-between">
         <div>
@@ -59,6 +66,7 @@ export function HeroSprintCard() {
           <button
             type="button"
             data-btn="primary"
+            data-hover-name="Button · View sprint"
             onClick={() => setActiveNav("projects")}
             className="flex cursor-pointer items-center gap-1.5 rounded-full bg-white px-4 py-2 text-[13px] font-semibold text-[#161412] shadow-sm transition-transform hover:scale-[1.02]"
           >
@@ -67,6 +75,7 @@ export function HeroSprintCard() {
           </button>
           <button
             type="button"
+            data-hover-name="Button · Add member"
             onClick={() =>
               pushToast("Invite teammate", "New studio seat modal triggered.")
             }
@@ -79,7 +88,10 @@ export function HeroSprintCard() {
       </div>
 
       {/* Right Ring & Orbiting Avatars */}
-      <div className="relative mx-auto flex h-[210px] w-[210px] shrink-0 items-center justify-center lg:mr-3">
+      <div
+        data-hover-name="Sprint Progress Ring (100%)"
+        className="relative mx-auto flex h-[210px] w-[210px] shrink-0 items-center justify-center lg:mr-3"
+      >
         <svg viewBox="0 0 180 180" className="h-[168px] w-[168px] -rotate-90">
           <circle
             cx="90"

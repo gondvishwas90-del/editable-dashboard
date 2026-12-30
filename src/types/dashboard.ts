@@ -120,6 +120,7 @@ export type SettingsCategoryId =
   | "notifications"
   | "appearance"
   | "theme"
+  | "animations"
   | "widgets"
   | "dashboard"
   | "layout"
@@ -130,6 +131,25 @@ export type SettingsCategoryId =
   | "accessibility"
   | "regional"
   | "more";
+
+export type AnimationCategoryId =
+  | "page-navigation"
+  | "dashboard-data"
+  | "charts-graphs"
+  | "cards"
+  | "tables-lists"
+  | "buttons-micro"
+  | "loading-feedback"
+  | "scroll-based"
+  | "advanced-premium"
+  | "forms-inputs"
+  | "notifications-activity"
+  | "profile-user";
+
+export interface AnimationSettings {
+  speedMultiplier: 0.5 | 0.75 | 1 | 1.25 | 1.5;
+  enabled: Record<string, boolean>;
+}
 
 export type DashboardWidgetId =
   | "hero-schedule"
@@ -143,12 +163,48 @@ export type DashboardWidgetId =
   | "media-activity"
   | "pipeline-performers";
 
+export type DashboardCardId =
+  | "hero-sprint"
+  | "schedule"
+  | "kpi-projects"
+  | "kpi-tasks"
+  | "kpi-revenue"
+  | "kpi-hours"
+  | "quick-actions"
+  | "revenue-chart"
+  | "revenue-client"
+  | "projects-flight"
+  | "time-tracker"
+  | "team-pulse"
+  | "focus-time"
+  | "studio-health"
+  | "tasks-heatmap"
+  | "upnext-pro"
+  | "monthly-target"
+  | "waiting-payment"
+  | "notifications"
+  | "latest-media"
+  | "live-activity"
+  | "project-pipeline"
+  | "top-performers";
+
+export type DashboardCardSpan = 3 | 4 | 5 | 6 | 7 | 8 | 9 | 12;
+
+export interface DashboardBoardCardItem {
+  id: DashboardCardId;
+  visible: boolean;
+  colSpan: DashboardCardSpan;
+  compact?: boolean;
+}
+
 export interface DashboardCustomizationSettings {
   defaultView: "overview" | "compact" | "custom";
   showCharts: boolean;
   showStatistics: boolean;
+  showHoverLabels: boolean;
   visibleWidgets: Record<DashboardWidgetId, boolean>;
   widgetOrder: DashboardWidgetId[];
+  boardLayout?: DashboardBoardCardItem[];
 }
 
 export interface TableDisplaySettings {
@@ -265,6 +321,7 @@ export interface StudioSettings {
   tabularNumbers: boolean;
   typographyRoles: TypographyRolesMap;
   cardRadius: number;
+  cardBorderColor: string; // "" = auto
   cardBorderWidth: number; // 0 - 3 px
   cardBorderOpacity: number; // 0 - 100 %
   cardDepth: number; // 0 - 100 %
@@ -290,6 +347,7 @@ export interface StudioSettings {
   timeFormat: "12h" | "24h";
   weekStart: "monday" | "sunday";
   notifications: NotificationPreferences;
+  animations: AnimationSettings;
   dashboardCustomization: DashboardCustomizationSettings;
   tableDisplay: TableDisplaySettings;
   profile: StudioProfile;

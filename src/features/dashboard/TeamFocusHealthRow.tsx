@@ -13,19 +13,17 @@ import { AvatarBadge } from "@/components/ui/AvatarBadge";
 import { CircularRing } from "@/components/ui/CircularRing";
 import { TrendBadge } from "@/components/ui/TrendBadge";
 
-export function TeamFocusHealthRow() {
+export function TeamPulseCard({ slotMode = false }: { slotMode?: boolean }) {
   const { setActiveNav, pushToast } = useStudio();
 
-  // Semi-circular gauge math (180deg arc)
-  const radius = 78;
-  const halfCirc = Math.PI * radius;
-  const deepWorkLen = halfCirc * 0.91;
-  const adminLen = halfCirc * 0.09;
-
   return (
-    <>
-      {/* Team pulse (4 cols) */}
-      <section className="glass-card col-span-12 flex flex-col justify-between p-6 md:col-span-6 lg:col-span-4">
+      <section
+        data-hover-name="Card · Team Pulse"
+        className={cn(
+          "glass-card flex h-full flex-col justify-between p-6",
+          !slotMode && "col-span-12 md:col-span-6 lg:col-span-4"
+        )}
+      >
         <div className="mb-3 flex items-start justify-between">
           <div>
             <h3 className="text-[20px] font-semibold tracking-tight text-[var(--ink)]">
@@ -46,7 +44,11 @@ export function TeamFocusHealthRow() {
 
         <div className="space-y-3">
           {TEAM_PULSE_MEMBERS.map((member) => (
-            <div key={member.id} className="flex items-center justify-between gap-2">
+            <div
+              key={member.id}
+              data-hover-name={`Member · ${member.name} (${member.online ? "Online" : "Away"})`}
+              className="flex items-center justify-between gap-2"
+            >
               <div className="flex min-w-0 items-center gap-3">
                 <AvatarBadge
                   avatarId={member.avatarId}
@@ -85,9 +87,25 @@ export function TeamFocusHealthRow() {
           View all 6 members →
         </button>
       </section>
+  );
+}
 
-      {/* Focus time (4 cols) */}
-      <section className="glass-card col-span-12 flex flex-col justify-between p-6 md:col-span-6 lg:col-span-4">
+export function FocusTimeCard({ slotMode = false }: { slotMode?: boolean }) {
+  const { setActiveNav } = useStudio();
+
+  const radius = 78;
+  const halfCirc = Math.PI * radius;
+  const deepWorkLen = halfCirc * 0.91;
+  const adminLen = halfCirc * 0.09;
+
+  return (
+      <section
+        data-hover-name="Card · Focus Time Gauge"
+        className={cn(
+          "glass-card flex h-full flex-col justify-between p-6",
+          !slotMode && "col-span-12 md:col-span-6 lg:col-span-4"
+        )}
+      >
         <div className="flex items-start justify-between">
           <div>
             <h3 className="text-[20px] font-semibold tracking-tight text-[var(--ink)]">
@@ -168,9 +186,18 @@ export function TeamFocusHealthRow() {
           ))}
         </div>
       </section>
+  );
+}
 
-      {/* Studio health (4 cols) */}
-      <section className="glass-card col-span-12 flex flex-col justify-between p-6 lg:col-span-4">
+export function StudioHealthCard({ slotMode = false }: { slotMode?: boolean }) {
+  return (
+      <section
+        data-hover-name="Card · Studio Health"
+        className={cn(
+          "glass-card flex h-full flex-col justify-between p-6",
+          !slotMode && "col-span-12 lg:col-span-4"
+        )}
+      >
         <div>
           <h3 className="text-[20px] font-semibold tracking-tight text-[var(--ink)]">
             Studio health
@@ -182,7 +209,11 @@ export function TeamFocusHealthRow() {
 
         <div className="my-auto grid grid-cols-3 gap-2 pt-4">
           {STUDIO_HEALTH_METRICS.map((metric) => (
-            <div key={metric.id} className="flex flex-col items-center text-center">
+            <div
+              key={metric.id}
+              data-hover-name={`Health Ring · ${metric.label} (${metric.percent}%)`}
+              className="flex flex-col items-center text-center"
+            >
               <CircularRing
                 percent={metric.percent}
                 size={76}
@@ -207,6 +238,15 @@ export function TeamFocusHealthRow() {
           ))}
         </div>
       </section>
+  );
+}
+
+export function TeamFocusHealthRow() {
+  return (
+    <>
+      <TeamPulseCard />
+      <FocusTimeCard />
+      <StudioHealthCard />
     </>
   );
 }

@@ -17,15 +17,18 @@ const RANK_BADGES: Record<number, string> = {
   3: "bg-[#e3a56b] text-[#522905]",
 };
 
-export function PipelineAndPerformersRow() {
+export function ProjectPipelineCard({ slotMode = false }: { slotMode?: boolean }) {
   const { setActiveNav, settings } = useStudio();
   const sym = getCurrencySymbol(settings.currency);
-  const maxTasks = TOP_PERFORMERS[0]?.tasks || 17;
 
   return (
-    <>
-      {/* Project pipeline (6 cols) */}
-      <section className="glass-card col-span-12 flex flex-col justify-between p-6 lg:col-span-6">
+      <section
+        data-hover-name="Card · Project Pipeline"
+        className={cn(
+          "glass-card flex h-full flex-col justify-between p-6",
+          !slotMode && "col-span-12 lg:col-span-6"
+        )}
+      >
         <div className="mb-5 flex items-start justify-between gap-2">
           <div>
             <h3 className="text-[20px] font-semibold tracking-tight text-[var(--ink)]">
@@ -50,6 +53,7 @@ export function PipelineAndPerformersRow() {
           {PROJECT_PIPELINE_STAGES.map((stage) => (
             <div
               key={stage.id}
+              data-hover-name={`Pipeline Stage · ${stage.label} (${stage.count})`}
               className="grid grid-cols-[110px_1fr_24px_48px] items-center gap-3 text-[13px]"
             >
               <span className="flex items-center gap-2 font-medium text-[var(--ink)]">
@@ -84,9 +88,20 @@ export function PipelineAndPerformersRow() {
           ))}
         </div>
       </section>
+  );
+}
 
-      {/* Top performers (6 cols) */}
-      <section className="glass-card col-span-12 flex flex-col justify-between p-6 lg:col-span-6">
+export function TopPerformersCard({ slotMode = false }: { slotMode?: boolean }) {
+  const maxTasks = TOP_PERFORMERS[0]?.tasks || 17;
+
+  return (
+      <section
+        data-hover-name="Card · Top Performers"
+        className={cn(
+          "glass-card flex h-full flex-col justify-between p-6",
+          !slotMode && "col-span-12 lg:col-span-6"
+        )}
+      >
         <div className="mb-4">
           <h3 className="text-[20px] font-semibold tracking-tight text-[var(--ink)]">
             Top performers
@@ -102,6 +117,7 @@ export function PipelineAndPerformersRow() {
             return (
               <div
                 key={person.id}
+                data-hover-name={`Performer · ${person.name} (${person.tasks} tasks)`}
                 className="grid grid-cols-[24px_34px_1fr_96px_26px] items-center gap-2.5"
               >
                 <span
@@ -142,6 +158,14 @@ export function PipelineAndPerformersRow() {
           })}
         </div>
       </section>
+  );
+}
+
+export function PipelineAndPerformersRow() {
+  return (
+    <>
+      <ProjectPipelineCard />
+      <TopPerformersCard />
     </>
   );
 }

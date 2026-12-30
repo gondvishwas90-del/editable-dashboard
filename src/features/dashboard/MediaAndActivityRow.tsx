@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { MEDIA_VIDEOS } from "@/constants/dashboard-data";
 import { useStudio } from "@/contexts/StudioContext";
+import { cn } from "@/lib/cn";
 
 const MEDIA_IMAGE_PATHS = [
   "/images/media-featured.jpg",
@@ -21,16 +22,19 @@ const MEDIA_IMAGE_PATHS = [
   "/images/media-4.jpg",
 ];
 
-export function MediaAndActivityRow() {
-  const { setActiveNav, pushToast, activityItems, setActivityLogOpen } =
-    useStudio();
+export function LatestMediaCard({ slotMode = false }: { slotMode?: boolean }) {
+  const { setActiveNav, pushToast } = useStudio();
   const featured = MEDIA_VIDEOS[0];
   const secondary = MEDIA_VIDEOS.slice(1);
 
   return (
-    <>
-      {/* Latest media (8 cols) */}
-      <section className="glass-card col-span-12 flex flex-col justify-between p-6 lg:col-span-8">
+      <section
+        data-hover-name="Card · Latest Media Library"
+        className={cn(
+          "glass-card flex h-full flex-col justify-between p-6",
+          !slotMode && "col-span-12 lg:col-span-8"
+        )}
+      >
         <div className="mb-4 flex items-start justify-between gap-2">
           <div>
             <h3 className="text-[20px] font-semibold tracking-tight text-[var(--ink)]">
@@ -64,6 +68,7 @@ export function MediaAndActivityRow() {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
           {/* Featured Video */}
           <div
+            data-hover-name={`Video · ${featured.title}`}
             onClick={() => pushToast("Playing video", featured.title)}
             role="button"
             tabIndex={0}
@@ -106,6 +111,7 @@ export function MediaAndActivityRow() {
                 key={video.id}
                 type="button"
                 data-no-btn-override="true"
+                data-hover-name={`Video · ${video.title}`}
                 onClick={() => pushToast("Playing video", video.title)}
                 className="flex cursor-pointer items-center gap-3 rounded-[16px] p-1.5 text-left transition-colors hover:bg-white/60"
               >
@@ -141,9 +147,20 @@ export function MediaAndActivityRow() {
           </div>
         </div>
       </section>
+  );
+}
 
-      {/* Live activity (4 cols) */}
-      <section className="glass-card col-span-12 flex flex-col justify-between p-6 lg:col-span-4">
+export function LiveActivityCard({ slotMode = false }: { slotMode?: boolean }) {
+  const { activityItems, setActivityLogOpen } = useStudio();
+
+  return (
+      <section
+        data-hover-name="Card · Live Activity Feed"
+        className={cn(
+          "glass-card flex h-full flex-col justify-between p-6",
+          !slotMode && "col-span-12 lg:col-span-4"
+        )}
+      >
         <div className="mb-4 flex items-start justify-between gap-2">
           <div>
             <h3 className="text-[20px] font-semibold tracking-tight text-[var(--ink)]">
@@ -175,7 +192,11 @@ export function MediaAndActivityRow() {
 
         <div className="space-y-3.5">
           {activityItems.slice(0, 5).map((item) => (
-            <div key={item.id} className="flex items-start justify-between gap-2.5">
+            <div
+              key={item.id}
+              data-hover-name={`Activity · ${item.actor}`}
+              className="flex items-start justify-between gap-2.5"
+            >
               <div className="flex min-w-0 items-start gap-2.5">
                 <span
                   className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px]"
@@ -210,6 +231,14 @@ export function MediaAndActivityRow() {
           ))}
         </div>
       </section>
+  );
+}
+
+export function MediaAndActivityRow() {
+  return (
+    <>
+      <LatestMediaCard />
+      <LiveActivityCard />
     </>
   );
 }

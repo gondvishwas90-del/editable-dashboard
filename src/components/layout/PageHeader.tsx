@@ -1,8 +1,9 @@
 "use client";
 
 import React from "react";
-import { Clock, Plus, RotateCcw } from "lucide-react";
+import { Clock, LayoutGrid, Plus, RotateCcw } from "lucide-react";
 import { useStudio } from "@/contexts/StudioContext";
+import { cn } from "@/lib/cn";
 
 export function PageHeader() {
   const {
@@ -12,6 +13,8 @@ export function PageHeader() {
     pushToast,
     setActiveNav,
     setActivityLogOpen,
+    boardEditMode,
+    setBoardEditMode,
     resetSettings,
     resetTheme,
   } = useStudio();
@@ -115,7 +118,10 @@ export function PageHeader() {
         : "Tuesday, December 29";
 
   return (
-    <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <header
+      data-hover-name="Dashboard Greeting Header"
+      className="mb-6 flex flex-wrap items-center justify-between gap-4"
+    >
       <div>
         <h1 className="text-[44px] font-semibold leading-[1.05] tracking-[-1.4px] text-[var(--ink)]">
           {settings.profile.greetingPrefix || "Good afternoon"},{" "}
@@ -129,6 +135,7 @@ export function PageHeader() {
       <div className="flex items-center gap-2.5">
         <button
           type="button"
+          data-hover-name="Button · Activity log"
           onClick={() => setActivityLogOpen(true)}
           className="glass-pill flex cursor-pointer items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-medium text-[var(--ink)] transition-colors hover:bg-white/75"
         >
@@ -138,7 +145,25 @@ export function PageHeader() {
 
         <button
           type="button"
+          data-btn={boardEditMode ? "accent" : undefined}
+          data-no-btn-override="true"
+          data-hover-name="Button · Customise overview board"
+          onClick={() => setBoardEditMode((v) => !v)}
+          className={cn(
+            "flex cursor-pointer items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-semibold transition-all",
+            boardEditMode
+              ? "bg-[var(--accent)] text-white shadow-sm"
+              : "glass-pill text-[var(--ink)] hover:bg-white/75"
+          )}
+        >
+          <LayoutGrid className="h-3.5 w-3.5" />
+          <span>{boardEditMode ? "Customising" : "Customise"}</span>
+        </button>
+
+        <button
+          type="button"
           data-btn="primary"
+          data-hover-name="Button · Invite a member"
           onClick={() =>
             pushToast("Invite a member", "Team invite dialog ready to configure.")
           }

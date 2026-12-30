@@ -9,11 +9,10 @@ import type { RevenueTimeframe } from "@/types/dashboard";
 import { getCurrencySymbol } from "@/utils/formatters";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 
-export function RevenueChartsRow() {
+export function RevenueChartCard({ slotMode = false }: { slotMode?: boolean }) {
   const { revenueTimeframe, setRevenueTimeframe, settings, pushToast } = useStudio();
   const sym = getCurrencySymbol(settings.currency);
   const [hoveredMonth, setHoveredMonth] = useState<string | null>(null);
-  const [hoveredClientId, setHoveredClientId] = useState<string | null>(null);
 
   const series = REVENUE_SERIES[revenueTimeframe];
 
@@ -26,31 +25,6 @@ export function RevenueChartsRow() {
   const maxY = 105;
   const yTicks = [105, 79, 53, 26, 0];
 
-  // Donut calculations
-  const totalClientPaid = useMemo(
-    () => CLIENT_REVENUE_SLICES.reduce((sum, s) => sum + s.amountK, 0),
-    []
-  );
-  const hoveredSlice = CLIENT_REVENUE_SLICES.find((s) => s.id === hoveredClientId);
-
-  const donutRadius = 68;
-  const donutStroke = 22;
-  const donutCirc = 2 * Math.PI * donutRadius;
-  const gapPx = 3;
-
-  const donutSegments = useMemo(() => {
-    return CLIENT_REVENUE_SLICES.map((slice, idx) => {
-      const prevLength = CLIENT_REVENUE_SLICES.slice(0, idx).reduce(
-        (sum, prev) => sum + (prev.amountK / totalClientPaid) * donutCirc,
-        0
-      );
-      const length = (slice.amountK / totalClientPaid) * donutCirc;
-      const dashArray = `${Math.max(0, length - gapPx)} ${donutCirc}`;
-      const dashOffset = -prevLength;
-      return { ...slice, dashArray, dashOffset };
-    });
-  }, [totalClientPaid, donutCirc]);
-
   const periodText =
     revenueTimeframe === "3m"
       ? "3 months"
@@ -59,9 +33,13 @@ export function RevenueChartsRow() {
         : "6 months";
 
   return (
-    <>
-      {/* Stacked Revenue Bar Chart (8 cols) */}
-      <section className="glass-card col-span-12 flex flex-col justify-between p-6 lg:col-span-8">
+      <section
+        data-hover-name="Chart · Stacked Revenue Bar Graph"
+        className={cn(
+          "glass-card flex h-full flex-col justify-between p-6",
+          !slotMode && "col-span-12 lg:col-span-8"
+        )}
+      >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h3 className="text-[20px] font-semibold tracking-tight text-[var(--ink)]">
@@ -152,6 +130,7 @@ export function RevenueChartsRow() {
                 return (
                   <div
                     key={pt.month}
+                    data-hover-name={`Revenue · ${pt.month} (${sym}${total}K)`}
                     onMouseEnter={() => setHoveredMonth(pt.month)}
                     onMouseLeave={() => setHoveredMonth(null)}
                     className="group relative flex h-full flex-1 flex-col items-center justify-end"
@@ -207,9 +186,46 @@ export function RevenueChartsRow() {
           </div>
         </div>
       </section>
+  );
+}
 
-      {/* Revenue by client Donut (4 cols) */}
-      <section className="glass-card col-span-12 flex flex-col justify-between p-6 lg:col-span-4">
+export function RevenueClientCard({ slotMode = false }: { slotMode?: boolean }) {
+  const { settings } = useStudio();
+  const sym = getCurrencySymbol(settings.currency);
+  const [hoveredClientId, setHoveredClientId] = useState<string | null>(null);
+
+  const totalClientPaid = useMemo(
+    () => CLIENT_REVENUE_SLICES.reduce((sum, s) => sum + s.amountK, 0),
+    []
+  );
+  const hoveredSlice = CLIENT_REVENUE_SLICES.find((s) => s.id === hoveredClientId);
+
+  const donutRadius = 68;
+  const donutStroke = 22;
+  const donutCirc = 2 * Math.PI * donutRadius;
+  const gapPx = 3;
+
+  const donutSegments = useMemo(() => {
+    return CLIENT_REVENUE_SLICES.map((slice, idx) => {
+      const prevLength = CLIENT_REVENUE_SLICES.slice(0, idx).reduce(
+        (sum, prev) => sum + (prev.amountK / totalClientPaid) * donutCirc,
+        0
+      );
+      const length = (slice.amountK / totalClientPaid) * donutCirc;
+      const dashArray = `${Math.max(0, length - gapPx)} ${donutCirc}`;
+      const dashOffset = -prevLength;
+      return { ...slice, dashArray, dashOffset };
+    });
+  }, [totalClientPaid, donutCirc]);
+
+  return (
+      <section
+        data-hover-name="Chart · Revenue by Client Donut"
+        className={cn(
+          "glass-card flex h-full flex-col justify-between p-6",
+          !slotMode && "col-span-12 lg:col-span-4"
+        )}
+      >
         <div>
           <h3 className="text-[20px] font-semibold tracking-tight text-[var(--ink)]">
             Revenue by client
@@ -262,6 +278,7 @@ export function RevenueChartsRow() {
           {CLIENT_REVENUE_SLICES.map((slice) => (
             <div
               key={slice.id}
+              data-hover-name={`Client Share · ${slice.client} (${sym}${slice.amountK}K)`}
               onMouseEnter={() => setHoveredClientId(slice.id)}
               onMouseLeave={() => setHoveredClientId(null)}
               className="flex cursor-pointer items-center justify-between gap-1.5"
@@ -281,6 +298,14 @@ export function RevenueChartsRow() {
           ))}
         </div>
       </section>
+  );
+}
+
+export function RevenueChartsRow() {
+  return (
+    <>
+      <RevenueChartCard />
+      <RevenueClientCard />
     </>
   );
 }

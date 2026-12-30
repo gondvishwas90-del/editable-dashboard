@@ -9,17 +9,11 @@ import { formatCurrency, getCurrencySymbol } from "@/utils/formatters";
 import { AvatarBadge } from "@/components/ui/AvatarBadge";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 
-export function BillingAndNotificationsRow() {
+export function WaitingPaymentCard({ slotMode = false }: { slotMode?: boolean }) {
   const {
     settings,
     invoices,
     markInvoicePaid,
-    visibleNotifications: allVisibleNotifications,
-    unreadCount,
-    notificationFilter,
-    setNotificationFilter,
-    dismissNotification,
-    markAllNotificationsRead,
     setActiveNav,
     pushToast,
   } = useStudio();
@@ -28,15 +22,14 @@ export function BillingAndNotificationsRow() {
   const openInvoices = invoices.filter((inv) => !inv.paid);
   const outstandingTotal = openInvoices.reduce((sum, inv) => sum + inv.amount, 0);
 
-  const visibleNotifications = useMemo(() => {
-    if (notificationFilter === "all") return allVisibleNotifications;
-    return allVisibleNotifications.filter((n) => n.filterGroup === notificationFilter);
-  }, [allVisibleNotifications, notificationFilter]);
-
   return (
-    <>
-      {/* Waiting on payment (7 cols) */}
-      <section className="glass-card col-span-12 flex flex-col justify-between p-6 lg:col-span-7">
+      <section
+        data-hover-name="Card · Waiting on Payment"
+        className={cn(
+          "glass-card flex h-full flex-col justify-between p-6",
+          !slotMode && "col-span-12 lg:col-span-7"
+        )}
+      >
         <div className="flex items-start justify-between gap-3">
           <div>
             <h3 className="text-[20px] font-semibold tracking-tight text-[var(--ink)]">
@@ -117,6 +110,7 @@ export function BillingAndNotificationsRow() {
           {openInvoices.map((inv) => (
             <div
               key={inv.id}
+              data-hover-name={`Invoice · ${inv.client} (${inv.invoiceNumber})`}
               className="glass-inset flex items-center justify-between gap-3 rounded-[20px] px-3.5 py-2.5"
             >
               <div className="flex min-w-0 items-center gap-3">
@@ -159,9 +153,33 @@ export function BillingAndNotificationsRow() {
           )}
         </div>
       </section>
+  );
+}
 
-      {/* Notifications Card (5 cols) */}
-      <section className="glass-card col-span-12 flex flex-col justify-between p-6 lg:col-span-5">
+export function NotificationsCard({ slotMode = false }: { slotMode?: boolean }) {
+  const {
+    settings,
+    visibleNotifications: allVisibleNotifications,
+    unreadCount,
+    notificationFilter,
+    setNotificationFilter,
+    dismissNotification,
+    markAllNotificationsRead,
+  } = useStudio();
+
+  const visibleNotifications = useMemo(() => {
+    if (notificationFilter === "all") return allVisibleNotifications;
+    return allVisibleNotifications.filter((n) => n.filterGroup === notificationFilter);
+  }, [allVisibleNotifications, notificationFilter]);
+
+  return (
+      <section
+        data-hover-name="Card · Notifications"
+        className={cn(
+          "glass-card flex h-full flex-col justify-between p-6",
+          !slotMode && "col-span-12 lg:col-span-5"
+        )}
+      >
         <div className="flex items-start justify-between gap-2">
           <div>
             <h3 className="text-[20px] font-semibold tracking-tight text-[var(--ink)]">
@@ -200,6 +218,7 @@ export function BillingAndNotificationsRow() {
           {visibleNotifications.map((item) => (
             <div
               key={item.id}
+              data-hover-name={`Notification · ${item.actor}`}
               className="glass-inset flex items-center justify-between gap-2.5 rounded-[18px] px-3 py-2.5"
             >
               <div className="flex min-w-0 items-center gap-2.5">
@@ -254,6 +273,14 @@ export function BillingAndNotificationsRow() {
           )}
         </div>
       </section>
+  );
+}
+
+export function BillingAndNotificationsRow() {
+  return (
+    <>
+      <WaitingPaymentCard />
+      <NotificationsCard />
     </>
   );
 }

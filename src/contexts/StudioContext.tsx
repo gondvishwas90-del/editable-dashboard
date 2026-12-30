@@ -9,6 +9,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { DEFAULT_ANIMATION_ENABLED } from "@/config/animations";
 import { ACCENT_THEMES, UI_THEME_MAP } from "@/config/themes";
 import {
   INITIAL_INVOICES,
@@ -23,9 +24,11 @@ import {
   computeTypographyCssVars,
   loadGoogleFont,
 } from "@/lib/style-vars";
+import { DEFAULT_BOARD_LAYOUT, mergeBoardLayout } from "@/lib/board-layout";
 import type {
   AccentId,
   ActivityItem,
+  DashboardBoardCardItem,
   DashboardCustomizationSettings,
   DashboardWidgetId,
   FloatingPosition,
@@ -86,6 +89,12 @@ interface StudioContextValue {
   toggleDashboardWidget: (id: DashboardWidgetId) => void;
   moveDashboardWidget: (id: DashboardWidgetId, direction: "up" | "down") => void;
   resetDashboardLayout: () => void;
+  boardEditMode: boolean;
+  setBoardEditMode: React.Dispatch<React.SetStateAction<boolean>>;
+  saveBoardLayout: (layout: DashboardBoardCardItem[]) => void;
+  toggleAnimation: (id: string) => void;
+  setAnimationSpeed: (speed: 0.5 | 0.75 | 1 | 1.25 | 1.5) => void;
+  resetAnimations: () => void;
   updateTableDisplay: (patch: Partial<TableDisplaySettings>) => void;
   resetTableDisplay: () => void;
   resetSettings: () => void;
@@ -304,12 +313,18 @@ export const DEFAULT_SETTINGS: StudioSettings = {
     systemAlerts: true,
     frequency: "instant",
   },
+  animations: {
+    speedMultiplier: 1,
+    enabled: { ...DEFAULT_ANIMATION_ENABLED },
+  },
   dashboardCustomization: {
     defaultView: "overview",
     showCharts: true,
     showStatistics: true,
+    showHoverLabels: true,
     visibleWidgets: { ...DEFAULT_VISIBLE_WIDGETS },
     widgetOrder: [...DEFAULT_WIDGET_ORDER],
+    boardLayout: DEFAULT_BOARD_LAYOUT.map((item) => ({ ...item })),
   },
   tableDisplay: {
     rowsPerPage: 10,
@@ -383,6 +398,15 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
               ...DEFAULT_SETTINGS.notifications,
               ...(parsed.notifications ?? {}),
             },
+            animations: {
+              speedMultiplier:
+                parsed.animations?.speedMultiplier ??
+                DEFAULT_SETTINGS.animations.speedMultiplier,
+              enabled: {
+                ...DEFAULT_ANIMATION_ENABLED,
+                ...(parsed.animations?.enabled ?? {}),
+              },
+            },
             typographyRoles: {
               h1: {
                 ...DEFAULT_TYPOGRAPHY_ROLES.h1,
@@ -422,6 +446,9 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
                 DEFAULT_WIDGET_ORDER.length
                   ? parsed.dashboardCustomization.widgetOrder
                   : [...DEFAULT_WIDGET_ORDER],
+              boardLayout: mergeBoardLayout(
+                parsed.dashboardCustomization?.boardLayout
+              ),
             },
             tableDisplay: {
               ...DEFAULT_SETTINGS.tableDisplay,
@@ -465,6 +492,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   }, [settings]);
 
   const [commandOpen, setCommandOpen] = useState(false);
+  const [boardEditMode, setBoardEditMode] = useState(false);
   const [activityLogOpen, setActivityLogOpen] = useState(false);
   const [activityItems, setActivityItems] =
     useState<ActivityItem[]>(LIVE_ACTIVITY_ITEMS);
@@ -499,6 +527,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     setAccountMenuOpen(false);
     setCommandOpen(false);
     setActivityLogOpen(false);
+    if (id !== "dashboard") setBoardEditMode(false);
     try {
       window.localStorage.setItem(LAST_NAV_KEY, id);
     } catch {
@@ -591,12 +620,34 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         defaultView: "overview",
         showCharts: true,
         showStatistics: true,
+        showHoverLabels: true,
         visibleWidgets: { ...DEFAULT_VISIBLE_WIDGETS },
         widgetOrder: [...DEFAULT_WIDGET_ORDER],
+        boardLayout: DEFAULT_BOARD_LAYOUT.map((item) => ({ ...item })),
       },
     }));
     pushToast("Dashboard layout reset", "All widgets and order restored.");
   }, [pushToast]);
+
+  const saveBoardLayout = useCallback(
+    (layout: DashboardBoardCardItem[]) => {
+      setSettings((prev) => ({
+        ...prev,
+        dashboardCustomization: {
+          ...prev.dashboardCustomization,
+          defaultView: "custom",
+          boardLayout: layout.map((item) => ({ ...item })),
+        },
+      }));
+      setBoardEditMode(false);
+      const visibleCount = layout.filter((i) => i.visible).length;
+      pushToast(
+        "Dashboard layout saved",
+        `${visibleCount} of ${layout.length} cards arranged on board.`
+      );
+    },
+    [pushToast]
+  );
 
   const updateTableDisplay = useCallback((patch: Partial<TableDisplaySettings>) => {
     setSettings((prev) => ({
@@ -611,6 +662,43 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       tableDisplay: DEFAULT_SETTINGS.tableDisplay,
     }));
     pushToast("Table settings reset", "Restored default columns and sort order.");
+  }, [pushToast]);
+
+  const toggleAnimation = useCallback((id: string) => {
+    setSettings((prev) => ({
+      ...prev,
+      animations: {
+        ...prev.animations,
+        enabled: {
+          ...prev.animations.enabled,
+          [id]: !prev.animations.enabled[id],
+        },
+      },
+    }));
+  }, []);
+
+  const setAnimationSpeed = useCallback(
+    (speedMultiplier: 0.5 | 0.75 | 1 | 1.25 | 1.5) => {
+      setSettings((prev) => ({
+        ...prev,
+        animations: {
+          ...prev.animations,
+          speedMultiplier,
+        },
+      }));
+    },
+    []
+  );
+
+  const resetAnimations = useCallback(() => {
+    setSettings((prev) => ({
+      ...prev,
+      animations: {
+        speedMultiplier: 1,
+        enabled: { ...DEFAULT_ANIMATION_ENABLED },
+      },
+    }));
+    pushToast("Animations reset", "Restored default animation settings and timing.");
   }, [pushToast]);
 
   const resetSettings = useCallback(() => {
@@ -1108,6 +1196,17 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     root.dataset.bodyFont = settings.bodyFont;
     root.dataset.serifAccent = settings.serifAccent;
     root.dataset.uiTheme = settings.uiTheme;
+    root.style.setProperty(
+      "--anim-speed",
+      String(settings.animations?.speedMultiplier ?? 1)
+    );
+    const animEnabled = settings.animations?.enabled ?? DEFAULT_ANIMATION_ENABLED;
+    root.dataset.animCardLift = animEnabled["card-hover-lift"] ? "true" : "false";
+    root.dataset.animBtnPress = animEnabled["button-press"] ? "true" : "false";
+    root.dataset.animGradient = animEnabled["gradient-movement"] ? "true" : "false";
+    root.dataset.animBellRing = animEnabled["notification-bell-ring"] ? "true" : "false";
+    root.dataset.animLivePulse = animEnabled["live-update-pulse"] ? "true" : "false";
+    root.dataset.animThemeSwitch = animEnabled["theme-switching"] ? "true" : "false";
   }, [settings, systemPrefersDark]);
 
   const value = useMemo<StudioContextValue>(
@@ -1123,6 +1222,12 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       toggleDashboardWidget,
       moveDashboardWidget,
       resetDashboardLayout,
+      boardEditMode,
+      setBoardEditMode,
+      saveBoardLayout,
+      toggleAnimation,
+      setAnimationSpeed,
+      resetAnimations,
       updateTableDisplay,
       resetTableDisplay,
       resetSettings,
@@ -1204,6 +1309,11 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       toggleDashboardWidget,
       moveDashboardWidget,
       resetDashboardLayout,
+      boardEditMode,
+      saveBoardLayout,
+      toggleAnimation,
+      setAnimationSpeed,
+      resetAnimations,
       updateTableDisplay,
       resetTableDisplay,
       resetSettings,

@@ -9,6 +9,7 @@ import {
   WEEKLY_HEATMAP,
 } from "@/constants/dashboard-data";
 import { useStudio } from "@/contexts/StudioContext";
+import { cn } from "@/lib/cn";
 import { formatCurrency, formatTimeLabel, getCurrencySymbol } from "@/utils/formatters";
 import { CircularRing } from "@/components/ui/CircularRing";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -22,17 +23,9 @@ const HEAT_LEVELS: Record<0 | 1 | 2 | 3 | 4, string> = {
   4: "var(--accent)",
 };
 
-export function TasksUpNextTargetRow() {
-  const {
-    settings,
-    tasksView,
-    setTasksView,
-    upNextDismissed,
-    dismissUpNext,
-    pushToast,
-  } = useStudio();
+export function TasksHeatmapCard({ slotMode = false }: { slotMode?: boolean }) {
+  const { settings, tasksView, setTasksView } = useStudio();
 
-  const sym = getCurrencySymbol(settings.currency);
   const rawCells = tasksView === "weekly" ? WEEKLY_HEATMAP : MONTHLY_HEATMAP;
   const startIndex = settings.weekStart === "sunday" ? 4 : 5;
   const dayHeaders = [
@@ -43,12 +36,15 @@ export function TasksUpNextTargetRow() {
     const row = rawCells.slice(rowIdx * 7, rowIdx * 7 + 7);
     return [...row.slice(startIndex), ...row.slice(0, startIndex)];
   }).flat();
-  const nextEvent = TODAY_SCHEDULE_EVENTS.find((e) => e.isNext);
 
   return (
-    <>
-      {/* Tasks Heatmap (5 cols) */}
-      <section className="glass-card col-span-12 flex flex-col justify-between p-6 lg:col-span-5">
+      <section
+        data-hover-name="Card · Tasks Completion Heatmap"
+        className={cn(
+          "glass-card flex h-full flex-col justify-between p-6",
+          !slotMode && "col-span-12 lg:col-span-5"
+        )}
+      >
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h3 className="text-[20px] font-semibold tracking-tight text-[var(--ink)]">
@@ -129,11 +125,26 @@ export function TasksUpNextTargetRow() {
           </div>
         </div>
       </section>
+  );
+}
 
-      {/* Middle Stacked Column: Up Next + PRO Card (4 cols) */}
-      <div className="col-span-12 flex flex-col gap-[18px] md:col-span-6 lg:col-span-4">
+export function UpNextProCard({ slotMode = false }: { slotMode?: boolean }) {
+  const { settings, upNextDismissed, dismissUpNext, pushToast } = useStudio();
+  const sym = getCurrencySymbol(settings.currency);
+  const nextEvent = TODAY_SCHEDULE_EVENTS.find((e) => e.isNext);
+
+  return (
+      <div
+        className={cn(
+          "flex h-full flex-col gap-[18px]",
+          !slotMode && "col-span-12 md:col-span-6 lg:col-span-4"
+        )}
+      >
         {/* Up Next Mini Card */}
-        <section className="glass-card p-4">
+        <section
+          data-hover-name="Card · Up Next Meeting"
+          className="glass-card p-4"
+        >
           <div className="mb-2.5 flex items-center justify-between text-[11px]">
             <span
               className="flex items-center gap-1.5 font-semibold tracking-wider uppercase"
@@ -200,7 +211,10 @@ export function TasksUpNextTargetRow() {
         </section>
 
         {/* Dark PRO Promo Card */}
-        <section className="pro-card flex flex-1 flex-col justify-between p-5 text-white">
+        <section
+          data-hover-name="Card · Code XR Pro Plan"
+          className="pro-card flex flex-1 flex-col justify-between p-5 text-white"
+        >
           <div className="flex items-center justify-between gap-2">
             <span
               className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold tracking-wide text-white"
@@ -246,9 +260,21 @@ export function TasksUpNextTargetRow() {
           </button>
         </section>
       </div>
+  );
+}
 
-      {/* Monthly target (3 cols) */}
-      <section className="glass-card col-span-12 flex flex-col justify-between p-6 md:col-span-6 lg:col-span-3">
+export function MonthlyTargetCard({ slotMode = false }: { slotMode?: boolean }) {
+  const { settings } = useStudio();
+  const sym = getCurrencySymbol(settings.currency);
+
+  return (
+      <section
+        data-hover-name="Card · Monthly Target Goal"
+        className={cn(
+          "glass-card flex h-full flex-col justify-between p-6",
+          !slotMode && "col-span-12 md:col-span-6 lg:col-span-3"
+        )}
+      >
         <div>
           <h3 className="text-[20px] font-semibold tracking-tight text-[var(--ink)]">
             Monthly target
@@ -294,6 +320,15 @@ export function TasksUpNextTargetRow() {
           ))}
         </div>
       </section>
+  );
+}
+
+export function TasksUpNextTargetRow() {
+  return (
+    <>
+      <TasksHeatmapCard />
+      <UpNextProCard />
+      <MonthlyTargetCard />
     </>
   );
 }

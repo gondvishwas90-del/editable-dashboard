@@ -7,7 +7,7 @@ import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
 import { formatTimeLabel } from "@/utils/formatters";
 
-export function ScheduleCard() {
+export function ScheduleCard({ slotMode = false }: { slotMode?: boolean }) {
   const { setActiveNav, settings } = useStudio();
   const [selectedDay, setSelectedDay] = useState(29);
 
@@ -24,7 +24,13 @@ export function ScheduleCard() {
         : "December 2026";
 
   return (
-    <section className="glass-card col-span-12 flex flex-col justify-between p-5 lg:col-span-4">
+    <section
+      data-hover-name="Card · Today's Schedule"
+      className={cn(
+        "glass-card flex h-full flex-col justify-between p-5",
+        !slotMode && "col-span-12 lg:col-span-4"
+      )}
+    >
       {/* Header */}
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-3">
@@ -55,7 +61,10 @@ export function ScheduleCard() {
       </div>
 
       {/* 7-day Strip */}
-      <div className="my-3.5 grid grid-cols-7 gap-1 rounded-[18px] bg-white/35 p-1.5">
+      <div
+        data-hover-name="7-Day Schedule Strip"
+        className="my-3.5 grid grid-cols-7 gap-1 rounded-[18px] bg-white/35 p-1.5"
+      >
         {stripDays.map((day) => {
           const active = selectedDay === day.dateNumber;
           return (
@@ -101,6 +110,7 @@ export function ScheduleCard() {
         {TODAY_SCHEDULE_EVENTS.map((ev) => (
           <div
             key={ev.id}
+            data-hover-name={`Event · ${ev.title}`}
             className="glass-inset flex items-center justify-between gap-2.5 rounded-[16px] px-3 py-2"
           >
             <div className="flex min-w-0 items-center gap-2.5">
