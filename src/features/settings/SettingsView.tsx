@@ -23,6 +23,7 @@ import {
   Table2,
   Type,
   User,
+  Wand2,
   X,
 } from "lucide-react";
 import { WIDGET_APP_CATALOG } from "@/constants/dashboard-data";
@@ -50,6 +51,7 @@ import {
 import { TypographyPanel } from "./panels/TypographyPanel";
 import { ComponentStylingPanel } from "./panels/ComponentStylingPanel";
 import { AnimationsPanel } from "./panels/AnimationsPanel";
+import { MyCustomThemePanel } from "./panels/MyCustomThemePanel";
 
 interface CategoryMeta {
   id: SettingsCategoryId;
@@ -87,6 +89,13 @@ const SETTINGS_CATEGORIES: CategoryMeta[] = [
     description: "12 UI design systems & reset",
     keywords: "theme minimalism skeuomorphism neumorphism glassmorphism claymorphism soft liquid glass aurora gradient bento neomorphic",
     icon: Sparkles,
+  },
+  {
+    id: "custom-theme",
+    label: "My Custom Theme",
+    description: "Create, preview, draft & save named custom presets",
+    keywords: "my custom theme preset create builder draft name colours frost background font components save apply",
+    icon: Wand2,
   },
   {
     id: "animations",
@@ -231,31 +240,31 @@ export function SettingsView() {
   return (
     <div className="intro-animate flex flex-col gap-5 lg:flex-row lg:items-start">
       {/* Left Settings Navigation Rail */}
-      <aside className="glass-card w-full shrink-0 p-4 lg:sticky lg:top-6 lg:max-h-[calc(100vh-56px)] lg:w-[272px] lg:overflow-y-auto">
+      <aside className="glass-card w-full shrink-0 p-3 lg:sticky lg:top-4 lg:max-h-[calc(100vh-48px)] lg:w-[262px] lg:overflow-y-auto">
         <button
           type="button"
           onClick={() => setActiveNav("dashboard")}
-          className="glass-pill mb-3.5 flex w-full cursor-pointer items-center justify-between rounded-full px-3.5 py-2 text-[13px] font-semibold text-[var(--ink)] transition-colors hover:bg-white/80"
+          className="glass-pill mb-2 flex w-full cursor-pointer items-center justify-between rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold text-[var(--ink)] transition-colors hover:bg-white/80"
         >
           <span className="flex items-center gap-2">
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to Dashboard</span>
           </span>
         </button>
 
-        <div className="glass-inset mb-4 flex items-center gap-2.5 rounded-full px-3.5 py-2">
-          <Search className="h-4 w-4 shrink-0 text-[var(--muted)]" />
+        <div className="glass-inset mb-2.5 flex items-center gap-2 rounded-full px-3 py-1.5">
+          <Search className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Find a setting..."
             aria-label="Find a setting"
-            className="w-full bg-transparent text-[13px] text-[var(--ink)] outline-none placeholder:text-[var(--faint)]"
+            className="w-full bg-transparent text-[12.5px] text-[var(--ink)] outline-none placeholder:text-[var(--faint)]"
           />
         </div>
 
-        <nav className="space-y-1" aria-label="Settings categories">
+        <nav className="space-y-0.5" aria-label="Settings categories">
           {filteredCategories.map((cat) => {
             const Icon = cat.icon;
             const active = activeSettingsCategory === cat.id;
@@ -266,7 +275,7 @@ export function SettingsView() {
                 data-btn={active ? "accent" : undefined}
                 onClick={() => setActiveSettingsCategory(cat.id)}
                 className={cn(
-                  "flex w-full cursor-pointer items-center gap-3 rounded-full px-4 py-2.5 text-left text-[13.5px] transition-all",
+                  "flex w-full cursor-pointer items-center gap-2.5 rounded-full px-3.5 py-1.5 text-left text-[12.5px] transition-all",
                   active
                     ? "font-semibold text-white shadow-sm"
                     : "font-medium text-[var(--ink-2)] hover:bg-white/45 hover:text-[var(--ink)]"
@@ -275,7 +284,7 @@ export function SettingsView() {
               >
                 <Icon
                   className={cn(
-                    "h-4 w-4 shrink-0",
+                    "h-3.5 w-3.5 shrink-0",
                     active ? "text-white" : "text-[var(--muted)]"
                   )}
                 />
@@ -291,11 +300,11 @@ export function SettingsView() {
           )}
         </nav>
 
-        <div className="mt-4 border-t border-[var(--line)] pt-3">
+        <div className="mt-2.5 border-t border-[var(--line)] pt-2">
           <button
             type="button"
             onClick={() => setMoreOpen((v) => !v)}
-            className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-[var(--muted)] uppercase hover:text-[var(--ink)]"
+            className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-[10.5px] font-semibold tracking-[0.08em] text-[var(--muted)] uppercase hover:text-[var(--ink)]"
           >
             <span>MORE</span>
             {moreOpen ? (
@@ -306,13 +315,13 @@ export function SettingsView() {
           </button>
 
           {moreOpen && (
-            <div className="mt-1 space-y-1">
+            <div className="mt-0.5 space-y-0.5">
               <button
                 type="button"
                 data-btn={activeSettingsCategory === "more" ? "accent" : undefined}
                 onClick={() => setActiveSettingsCategory("more")}
                 className={cn(
-                  "flex w-full cursor-pointer items-center gap-3 rounded-full px-4 py-2 text-left text-[13px] transition-all",
+                  "flex w-full cursor-pointer items-center gap-2.5 rounded-full px-3.5 py-1.5 text-left text-[12.5px] transition-all",
                   activeSettingsCategory === "more"
                     ? "font-semibold text-white shadow-sm"
                     : "font-medium text-[var(--ink-2)] hover:bg-white/45"
@@ -325,7 +334,7 @@ export function SettingsView() {
               >
                 <RotateCcw
                   className={cn(
-                    "h-4 w-4 shrink-0",
+                    "h-3.5 w-3.5 shrink-0",
                     activeSettingsCategory === "more"
                       ? "text-white"
                       : "text-[var(--muted)]"
@@ -355,6 +364,7 @@ export function SettingsView() {
         {activeSettingsCategory === "notifications" && <NotificationsPanel />}
         {activeSettingsCategory === "appearance" && <AppearancePanel />}
         {activeSettingsCategory === "theme" && <ThemeGalleryCard />}
+        {activeSettingsCategory === "custom-theme" && <MyCustomThemePanel />}
         {activeSettingsCategory === "animations" && <AnimationsPanel />}
 
         {activeSettingsCategory === "widgets" && (

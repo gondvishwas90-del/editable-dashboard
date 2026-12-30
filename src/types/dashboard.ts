@@ -120,6 +120,7 @@ export type SettingsCategoryId =
   | "notifications"
   | "appearance"
   | "theme"
+  | "custom-theme"
   | "animations"
   | "widgets"
   | "dashboard"
@@ -270,6 +271,74 @@ export interface TypographyRoleStyle {
 
 export type TypographyRolesMap = Record<TypographyRoleKey, TypographyRoleStyle>;
 
+export interface CustomThemeConfig {
+  accentId: AccentId;
+  customAccentColor: string;
+  uiTheme: UiThemeId;
+  themeMode: "light" | "dark" | "system" | "schedule";
+  interfaceDensity: "comfortable" | "standard" | "compact";
+  surfaceContrast: "soft" | "balanced" | "crisp";
+  glassFrost: number;
+  sidebarFrost: number;
+  cardFrost: number;
+  backgroundCardColor: string;
+  backgroundCardDensity: number;
+  cardColor: string;
+  cardDensity: number;
+  buttonColor: string;
+  buttonDensity: number;
+  iconColor: string;
+  iconDensity: number;
+  textColor: string;
+  textDensity: number;
+  backgroundMode: "default" | "solid" | "custom" | "pattern";
+  backgroundColor: string;
+  backgroundPattern: "dots" | "grid" | "diagonal" | "mesh";
+  backgroundImage: string;
+  backdropBrightness: number;
+  backdropTone: "warm" | "natural" | "golden";
+  transparentSidebar: boolean;
+  sidebarMode: "open" | "dock";
+  sidebarPosition: SidebarPosition;
+  gridGap: "compact" | "standard" | "relaxed";
+  containerWidth: "compact" | "standard" | "wide" | "full";
+  dashboardLayout: "grid" | "list";
+  bodyFont: string;
+  serifAccent: "instrument" | "georgia" | "sans";
+  baseFontSize: number;
+  fontWeight: "light" | "regular" | "medium" | "semibold" | "bold" | "extrabold";
+  textScale: number;
+  tabularNumbers: boolean;
+  cardRadius: number;
+  cardBorderColor: string;
+  cardBorderWidth: number;
+  cardBorderOpacity: number;
+  cardDepth: number;
+  cardAppearance: "flat" | "bordered" | "elevated";
+  buttonAppearance: "solid" | "outline" | "soft";
+  buttonRadius: number;
+  buttonIntensity: number;
+  shadowLevel: "none" | "subtle" | "medium";
+  shadowStrength: number;
+  chartStyle: "striped" | "solid";
+  inputStyle: "default" | "outlined" | "filled";
+  dropdownStyle: "default" | "outlined" | "filled";
+  tableStyle: "default" | "bordered" | "minimal";
+  checkboxStyle: "square" | "rounded";
+  toggleStyle: "default" | "compact";
+  modalStyle: "standard" | "rounded";
+  tooltipStyle: "light" | "dark";
+  dividerStyle: "none" | "subtle" | "visible";
+}
+
+export interface CustomThemePreset {
+  id: string;
+  name: string;
+  status: "saved" | "draft";
+  updatedAt: string;
+  config: CustomThemeConfig;
+}
+
 export interface StudioSettings {
   accentId: AccentId;
   customAccentColor: string; // "" = use accentId preset
@@ -351,6 +420,8 @@ export interface StudioSettings {
   dashboardCustomization: DashboardCustomizationSettings;
   tableDisplay: TableDisplaySettings;
   profile: StudioProfile;
+  customThemes?: CustomThemePreset[];
+  activeCustomThemeId?: string | null;
 }
 
 export interface ScheduleEvent {

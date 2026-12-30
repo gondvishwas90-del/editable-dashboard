@@ -25,9 +25,12 @@ import {
   loadGoogleFont,
 } from "@/lib/style-vars";
 import { DEFAULT_BOARD_LAYOUT, mergeBoardLayout } from "@/lib/board-layout";
+import { applyCustomThemePatch } from "@/lib/custom-theme";
 import type {
   AccentId,
   ActivityItem,
+  CustomThemeConfig,
+  CustomThemePreset,
   DashboardBoardCardItem,
   DashboardCustomizationSettings,
   DashboardWidgetId,
@@ -100,6 +103,16 @@ interface StudioContextValue {
   resetSettings: () => void;
   resetAppearance: () => void;
   resetTheme: () => void;
+  saveCustomThemePreset: (input: {
+    id?: string;
+    name: string;
+    status: "saved" | "draft";
+    config: CustomThemeConfig;
+    applyNow?: boolean;
+  }) => CustomThemePreset;
+  applyCustomThemePreset: (id: string) => void;
+  deleteCustomThemePreset: (id: string) => void;
+  duplicateCustomThemePreset: (id: string) => void;
   setAccentId: (id: AccentId) => void;
   setCustomAccentColor: (hex: string) => void;
   setUiTheme: (theme: UiThemeId) => void;
@@ -356,6 +369,8 @@ export const DEFAULT_SETTINGS: StudioSettings = {
     plan: "Studio Pro",
     memberSince: "Jan 2025",
   },
+  customThemes: [],
+  activeCustomThemeId: null,
 };
 
 const StudioContext = createContext<StudioContextValue | null>(null);
@@ -700,6 +715,106 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     }));
     pushToast("Animations reset", "Restored default animation settings and timing.");
   }, [pushToast]);
+
+  const saveCustomThemePreset = useCallback(
+    (input: {
+      id?: string;
+      name: string;
+      status: "saved" | "draft";
+      config: CustomThemeConfig;
+      applyNow?: boolean;
+    }): CustomThemePreset => {
+      const cleanName = input.name.trim() || "Untitled Custom Theme";
+      const preset: CustomThemePreset = {
+        id: input.id || `ct-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name: cleanName,
+        status: input.status,
+        updatedAt: new Date().toISOString(),
+        config: { ...input.config },
+      };
+
+      setSettings((prev) => {
+        const list = prev.customThemes ?? [];
+        const exists = list.some((p) => p.id === preset.id);
+        const nextList = exists
+          ? list.map((p) => (p.id === preset.id ? preset : p))
+          : [preset, ...list];
+
+        return {
+          ...prev,
+          ...(input.applyNow ? applyCustomThemePatch(preset.config) : {}),
+          customThemes: nextList,
+          activeCustomThemeId: input.applyNow
+            ? preset.id
+            : prev.activeCustomThemeId ?? null,
+        };
+      });
+
+      pushToast(
+        input.status === "draft"
+          ? "Saved theme draft"
+          : input.applyNow
+            ? "Custom theme saved & applied"
+            : "Custom theme saved",
+        cleanName
+      );
+      return preset;
+    },
+    [pushToast]
+  );
+
+  const applyCustomThemePreset = useCallback(
+    (id: string) => {
+      setSettings((prev) => {
+        const found = (prev.customThemes ?? []).find((p) => p.id === id);
+        if (!found) return prev;
+        return {
+          ...prev,
+          ...applyCustomThemePatch(found.config),
+          activeCustomThemeId: found.id,
+        };
+      });
+      const foundName =
+        (settings.customThemes ?? []).find((p) => p.id === id)?.name || "Custom Theme";
+      pushToast("Custom theme applied", foundName);
+    },
+    [pushToast, settings.customThemes]
+  );
+
+  const deleteCustomThemePreset = useCallback(
+    (id: string) => {
+      setSettings((prev) => ({
+        ...prev,
+        customThemes: (prev.customThemes ?? []).filter((p) => p.id !== id),
+        activeCustomThemeId:
+          prev.activeCustomThemeId === id ? null : prev.activeCustomThemeId,
+      }));
+      pushToast("Custom theme deleted", "Removed preset from library.");
+    },
+    [pushToast]
+  );
+
+  const duplicateCustomThemePreset = useCallback(
+    (id: string) => {
+      setSettings((prev) => {
+        const source = (prev.customThemes ?? []).find((p) => p.id === id);
+        if (!source) return prev;
+        const copy: CustomThemePreset = {
+          id: `ct-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          name: `${source.name} (Copy)`,
+          status: source.status,
+          updatedAt: new Date().toISOString(),
+          config: { ...source.config },
+        };
+        return {
+          ...prev,
+          customThemes: [copy, ...(prev.customThemes ?? [])],
+        };
+      });
+      pushToast("Theme duplicated", "Created an editable copy in your library.");
+    },
+    [pushToast]
+  );
 
   const resetSettings = useCallback(() => {
     setSettings(DEFAULT_SETTINGS);
@@ -1233,6 +1348,10 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       resetSettings,
       resetAppearance,
       resetTheme,
+      saveCustomThemePreset,
+      applyCustomThemePreset,
+      deleteCustomThemePreset,
+      duplicateCustomThemePreset,
       setAccentId,
       setCustomAccentColor,
       setUiTheme,
@@ -1319,6 +1438,10 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       resetSettings,
       resetAppearance,
       resetTheme,
+      saveCustomThemePreset,
+      applyCustomThemePreset,
+      deleteCustomThemePreset,
+      duplicateCustomThemePreset,
       setAccentId,
       setCustomAccentColor,
       setUiTheme,
