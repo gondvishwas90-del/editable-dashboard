@@ -14,6 +14,7 @@ import {
   LayoutGrid,
   Palette,
   Pipette,
+  Play,
   Plus,
   RotateCcw,
   Search,
@@ -48,6 +49,7 @@ import {
 } from "./panels/StylingDataPanels";
 import { TypographyPanel } from "./panels/TypographyPanel";
 import { ComponentStylingPanel } from "./panels/ComponentStylingPanel";
+import { AnimationsPanel } from "./panels/AnimationsPanel";
 
 interface CategoryMeta {
   id: SettingsCategoryId;
@@ -85,6 +87,13 @@ const SETTINGS_CATEGORIES: CategoryMeta[] = [
     description: "12 UI design systems & reset",
     keywords: "theme minimalism skeuomorphism neumorphism glassmorphism claymorphism soft liquid glass aurora gradient bento neomorphic",
     icon: Sparkles,
+  },
+  {
+    id: "animations",
+    label: "Animations",
+    description: "12 motion categories, interactive preview & timing guidelines",
+    keywords: "animations page transition sidebar dashboard data chart graph card 3d tilt flip table row button magnetic ripple loader shimmer scroll parallax gradient mesh svg form notification profile timing",
+    icon: Play,
   },
   {
     id: "widgets",
@@ -168,8 +177,36 @@ export function SettingsView() {
   } = useStudio();
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [widgetAppSearch, setWidgetAppSearch] = useState("");
   const [moreOpen, setMoreOpen] = useState(true);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+
+  const normalizedAppQuery = widgetAppSearch.trim().toLowerCase();
+  const pinnedDockApps = useMemo(
+    () =>
+      settings.widgetDock.apps
+        .map((id) => WIDGET_APP_CATALOG.find((a) => a.id === id))
+        .filter((app): app is NonNullable<typeof app> => Boolean(app))
+        .filter(
+          (app) =>
+            !normalizedAppQuery ||
+            app.label.toLowerCase().includes(normalizedAppQuery) ||
+            app.id.toLowerCase().includes(normalizedAppQuery)
+        ),
+    [settings.widgetDock.apps, normalizedAppQuery]
+  );
+  const availableDockApps = useMemo(
+    () =>
+      WIDGET_APP_CATALOG.filter(
+        (app) => !settings.widgetDock.apps.includes(app.id)
+      ).filter(
+        (app) =>
+          !normalizedAppQuery ||
+          app.label.toLowerCase().includes(normalizedAppQuery) ||
+          app.id.toLowerCase().includes(normalizedAppQuery)
+      ),
+    [settings.widgetDock.apps, normalizedAppQuery]
+  );
 
   const filteredCategories = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -194,31 +231,31 @@ export function SettingsView() {
   return (
     <div className="intro-animate flex flex-col gap-5 lg:flex-row lg:items-start">
       {/* Left Settings Navigation Rail */}
-      <aside className="glass-card w-full shrink-0 p-4 lg:sticky lg:top-6 lg:max-h-[calc(100vh-56px)] lg:w-[272px] lg:overflow-y-auto">
+      <aside className="glass-card w-full shrink-0 p-3.5 lg:sticky lg:top-6 lg:max-h-[calc(100vh-72px)] lg:w-[268px] lg:overflow-y-auto">
         <button
           type="button"
           onClick={() => setActiveNav("dashboard")}
-          className="glass-pill mb-3.5 flex w-full cursor-pointer items-center justify-between rounded-full px-3.5 py-2 text-[13px] font-semibold text-[var(--ink)] transition-colors hover:bg-white/80"
+          className="glass-pill mb-2.5 flex w-full cursor-pointer items-center justify-between rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold text-[var(--ink)] transition-colors hover:bg-white/80"
         >
           <span className="flex items-center gap-2">
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to Dashboard</span>
           </span>
         </button>
 
-        <div className="glass-inset mb-4 flex items-center gap-2.5 rounded-full px-3.5 py-2">
-          <Search className="h-4 w-4 shrink-0 text-[var(--muted)]" />
+        <div className="glass-inset mb-3 flex items-center gap-2 rounded-full px-3 py-1.5">
+          <Search className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Find a setting..."
             aria-label="Find a setting"
-            className="w-full bg-transparent text-[13px] text-[var(--ink)] outline-none placeholder:text-[var(--faint)]"
+            className="w-full bg-transparent text-[12.5px] text-[var(--ink)] outline-none placeholder:text-[var(--faint)]"
           />
         </div>
 
-        <nav className="space-y-1" aria-label="Settings categories">
+        <nav className="space-y-0.5" aria-label="Settings categories">
           {filteredCategories.map((cat) => {
             const Icon = cat.icon;
             const active = activeSettingsCategory === cat.id;
@@ -229,7 +266,7 @@ export function SettingsView() {
                 data-btn={active ? "accent" : undefined}
                 onClick={() => setActiveSettingsCategory(cat.id)}
                 className={cn(
-                  "flex w-full cursor-pointer items-center gap-3 rounded-full px-4 py-2.5 text-left text-[13.5px] transition-all",
+                  "flex w-full cursor-pointer items-center gap-2.5 rounded-full px-3.5 py-2 text-left text-[13px] transition-all",
                   active
                     ? "font-semibold text-white shadow-sm"
                     : "font-medium text-[var(--ink-2)] hover:bg-white/45 hover:text-[var(--ink)]"
@@ -238,7 +275,7 @@ export function SettingsView() {
               >
                 <Icon
                   className={cn(
-                    "h-4 w-4 shrink-0",
+                    "h-3.5 w-3.5 shrink-0",
                     active ? "text-white" : "text-[var(--muted)]"
                   )}
                 />
@@ -254,11 +291,11 @@ export function SettingsView() {
           )}
         </nav>
 
-        <div className="mt-4 border-t border-[var(--line)] pt-3">
+        <div className="mt-3 border-t border-[var(--line)] pt-2.5">
           <button
             type="button"
             onClick={() => setMoreOpen((v) => !v)}
-            className="flex w-full cursor-pointer items-center justify-between px-3 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-[var(--muted)] uppercase hover:text-[var(--ink)]"
+            className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-[10.5px] font-semibold tracking-[0.08em] text-[var(--muted)] uppercase hover:text-[var(--ink)]"
           >
             <span>MORE</span>
             {moreOpen ? (
@@ -269,13 +306,13 @@ export function SettingsView() {
           </button>
 
           {moreOpen && (
-            <div className="mt-1 space-y-1">
+            <div className="mt-1 space-y-0.5">
               <button
                 type="button"
                 data-btn={activeSettingsCategory === "more" ? "accent" : undefined}
                 onClick={() => setActiveSettingsCategory("more")}
                 className={cn(
-                  "flex w-full cursor-pointer items-center gap-3 rounded-full px-4 py-2 text-left text-[13px] transition-all",
+                  "flex w-full cursor-pointer items-center gap-2.5 rounded-full px-3.5 py-1.5 text-left text-[12.5px] transition-all",
                   activeSettingsCategory === "more"
                     ? "font-semibold text-white shadow-sm"
                     : "font-medium text-[var(--ink-2)] hover:bg-white/45"
@@ -288,7 +325,7 @@ export function SettingsView() {
               >
                 <RotateCcw
                   className={cn(
-                    "h-4 w-4 shrink-0",
+                    "h-3.5 w-3.5 shrink-0",
                     activeSettingsCategory === "more"
                       ? "text-white"
                       : "text-[var(--muted)]"
@@ -312,21 +349,13 @@ export function SettingsView() {
               {activeCategoryMeta.description} · Every change is live
             </p>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setResetConfirmOpen(true)}
-            className="glass-pill flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-[12.5px] font-medium text-[var(--ink)] hover:bg-white/80"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>Reset all</span>
-          </button>
         </header>
 
         {activeSettingsCategory === "profile" && <ProfilePanel />}
         {activeSettingsCategory === "notifications" && <NotificationsPanel />}
         {activeSettingsCategory === "appearance" && <AppearancePanel />}
         {activeSettingsCategory === "theme" && <ThemeGalleryCard />}
+        {activeSettingsCategory === "animations" && <AnimationsPanel />}
 
         {activeSettingsCategory === "widgets" && (
           <PreviewSplitLayout
@@ -550,46 +579,72 @@ export function SettingsView() {
             </section>
 
             <section className="glass-card p-6">
-              <h2 className="text-[18px] font-semibold text-[var(--ink)]">
-                Add or remove dock apps
-              </h2>
-              <p className="mt-0.5 text-[12px] text-[var(--muted)]">
-                Choose which workspace apps appear inside the floating Widget Dock
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-[18px] font-semibold text-[var(--ink)]">
+                    Add or remove dock apps
+                  </h2>
+                  <p className="mt-0.5 text-[12px] text-[var(--muted)]">
+                    Choose which workspace apps appear inside the floating Widget Dock
+                  </p>
+                </div>
+
+                <div className="glass-inset flex w-full items-center gap-2 rounded-full px-3.5 py-2 sm:w-[240px]">
+                  <Search className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" />
+                  <input
+                    type="text"
+                    value={widgetAppSearch}
+                    onChange={(e) => setWidgetAppSearch(e.target.value)}
+                    placeholder="Search apps..."
+                    aria-label="Search dock apps"
+                    className="w-full bg-transparent text-[12.5px] text-[var(--ink)] outline-none placeholder:text-[var(--faint)]"
+                  />
+                  {widgetAppSearch && (
+                    <button
+                      type="button"
+                      data-no-btn-override="true"
+                      onClick={() => setWidgetAppSearch("")}
+                      aria-label="Clear app search"
+                      className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/10 text-[var(--muted)] hover:text-[var(--ink)]"
+                    >
+                      <X className="h-2.5 w-2.5" data-no-icon-override="true" />
+                    </button>
+                  )}
+                </div>
+              </div>
 
               <div className="mt-4">
                 <div className="mb-2 text-[11.5px] font-semibold uppercase tracking-wider text-[var(--faint)]">
-                  In dock ({settings.widgetDock.apps.length})
+                  In dock ({pinnedDockApps.length}
+                  {normalizedAppQuery ? ` matching of ${settings.widgetDock.apps.length}` : ""})
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {settings.widgetDock.apps.map((appId) => {
-                    const app = WIDGET_APP_CATALOG.find((a) => a.id === appId);
-                    if (!app) return null;
-                    return (
-                      <div
-                        key={app.id}
-                        className="glass-inset flex items-center gap-2 rounded-full py-1.5 pr-2 pl-2.5 text-[12.5px] font-medium text-[var(--ink)]"
+                  {pinnedDockApps.map((app) => (
+                    <div
+                      key={app.id}
+                      className="glass-inset flex items-center gap-2 rounded-full py-1.5 pr-2 pl-2.5 text-[12.5px] font-medium text-[var(--ink)]"
+                    >
+                      <span
+                        className="h-3 w-3 rounded-full"
+                        style={{ background: app.gradient }}
+                      />
+                      <span>{app.label}</span>
+                      <button
+                        type="button"
+                        data-no-btn-override="true"
+                        onClick={() => removeWidgetApp(app.id)}
+                        aria-label={`Remove ${app.label} from dock`}
+                        className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-black/8 text-[var(--muted)] hover:bg-black/15 hover:text-[var(--ink)]"
                       >
-                        <span
-                          className="h-3 w-3 rounded-full"
-                          style={{ background: app.gradient }}
-                        />
-                        <span>{app.label}</span>
-                        <button
-                          type="button"
-                          data-no-btn-override="true"
-                          onClick={() => removeWidgetApp(app.id)}
-                          aria-label={`Remove ${app.label} from dock`}
-                          className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-black/8 text-[var(--muted)] hover:bg-black/15 hover:text-[var(--ink)]"
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
-                      </div>
-                    );
-                  })}
-                  {settings.widgetDock.apps.length === 0 && (
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ))}
+                  {pinnedDockApps.length === 0 && (
                     <span className="text-[12px] text-[var(--muted)]">
-                      No apps pinned. Add apps below.
+                      {normalizedAppQuery
+                        ? `No pinned apps match "${widgetAppSearch.trim()}".`
+                        : "No apps pinned. Add apps below."}
                     </span>
                   )}
                 </div>
@@ -597,12 +652,10 @@ export function SettingsView() {
 
               <div className="mt-5 border-t border-[var(--line)] pt-4">
                 <div className="mb-2 text-[11.5px] font-semibold uppercase tracking-wider text-[var(--faint)]">
-                  Available apps
+                  Available apps ({availableDockApps.length})
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {WIDGET_APP_CATALOG.filter(
-                    (app) => !settings.widgetDock.apps.includes(app.id)
-                  ).map((app) => (
+                  {availableDockApps.map((app) => (
                     <button
                       key={app.id}
                       type="button"
@@ -618,11 +671,11 @@ export function SettingsView() {
                       <Plus className="h-3.5 w-3.5 text-[var(--accent)]" />
                     </button>
                   ))}
-                  {WIDGET_APP_CATALOG.every((app) =>
-                    settings.widgetDock.apps.includes(app.id)
-                  ) && (
+                  {availableDockApps.length === 0 && (
                     <span className="text-[12px] text-[var(--muted)]">
-                      All studio apps are currently added to your dock.
+                      {normalizedAppQuery
+                        ? `No available apps match "${widgetAppSearch.trim()}".`
+                        : "All studio apps are currently added to your dock."}
                     </span>
                   )}
                 </div>
