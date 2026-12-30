@@ -382,8 +382,8 @@ export function computeTypographyCssVars(
     faint = isDarkSurface ? "rgba(244,247,255,0.52)" : "#857e75";
   }
 
-  const scale = settings.textScale / 100;
-  const scaledFontPx = (settings.baseFontSize * scale).toFixed(2);
+  const scale = (settings.baseFontSize / 14) * (settings.textScale / 100);
+  const scaledFontPx = (settings.baseFontSize * (settings.textScale / 100)).toFixed(2);
   const baseWeight =
     settings.fontWeight === "light"
       ? "300"
@@ -404,6 +404,7 @@ export function computeTypographyCssVars(
     "--faint": faint,
     "--base-font-size": `${scaledFontPx}px`,
     "--font-weight-base": baseWeight,
+    "--ui-font-scale": scale.toFixed(3),
     "--typo-body-font": resolveFontFamilyCss("inherit", settings.bodyFont),
   };
 
@@ -453,24 +454,36 @@ export function computeComponentCssVars(
     | "buttonAppearance"
     | "buttonRadius"
     | "buttonIntensity"
+    | "shadowLevel"
     | "shadowStrength"
     | "dividerStyle"
   >
 ): Record<string, string> {
-  const borderAlpha = Math.max(0, Math.min(100, settings.cardBorderOpacity)) / 100;
+  const borderAlpha =
+    settings.cardAppearance === "bordered"
+      ? Math.max(0.45, settings.cardBorderOpacity / 100)
+      : Math.max(0, Math.min(100, settings.cardBorderOpacity)) / 100;
+  const resolvedBorderWidth =
+    settings.cardAppearance === "flat"
+      ? 0
+      : settings.cardAppearance === "bordered"
+        ? Math.max(1.5, settings.cardBorderWidth)
+        : settings.cardBorderWidth;
+  const resolvedShadowStrength =
+    settings.shadowLevel === "none" ? 0 : settings.shadowStrength;
   const depthFactor = Math.max(0, Math.min(100, settings.cardDepth)) / 100;
   const btnRadiusCss =
     settings.buttonRadius >= 28 ? "9999px" : `${settings.buttonRadius}px`;
 
   return {
     "--r-card": `${settings.cardRadius}px`,
-    "--card-border-width": `${settings.cardBorderWidth}px`,
+    "--card-border-width": `${resolvedBorderWidth}px`,
     "--card-border-alpha": borderAlpha.toFixed(2),
     "--card-depth": depthFactor.toFixed(2),
     "--card-depth-lift": `${Math.round(depthFactor * 6)}px`,
     "--card-shadow": computeCardShadowCss(
       settings.cardAppearance,
-      settings.shadowStrength
+      resolvedShadowStrength
     ),
     "--r-btn": btnRadiusCss,
     "--btn-intensity": `${settings.buttonIntensity}%`,

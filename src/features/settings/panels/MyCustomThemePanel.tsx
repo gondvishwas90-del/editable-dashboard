@@ -545,7 +545,14 @@ export function MyCustomThemePanel() {
 
           {/* Mini Stage Frame */}
           <div
-            className="min-w-0 flex-1 rounded-[18px] border border-white/50 p-3 transition-all"
+            className={cn(
+              "min-w-0 flex-1 rounded-[18px] border border-white/50 transition-all",
+              draftConfig.interfaceDensity === "compact"
+                ? "p-2"
+                : draftConfig.interfaceDensity === "comfortable"
+                  ? "p-4"
+                  : "p-3"
+            )}
             style={{
               background: previewStageBg,
               backdropFilter: `blur(${Math.round((draftConfig.glassFrost / 100) * 20)}px)`,
@@ -554,19 +561,22 @@ export function MyCustomThemePanel() {
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div
-                  className="leading-tight font-semibold tracking-tight"
+                  className="leading-tight tracking-tight"
                   style={{
                     color: previewInk,
-                    fontSize: `${Math.round(15 * (draftConfig.textScale / 100))}px`,
+                    fontWeight: resolvedWeight >= 600 ? resolvedWeight : 600,
+                    fontSize: `${Math.round(15 * (draftConfig.baseFontSize / 14) * (draftConfig.textScale / 100))}px`,
                   }}
                 >
                   {themeName.trim() || "My Custom Theme"}
                 </div>
                 <div
-                  className="text-[10.5px]"
-                  style={{ color: previewMuted }}
+                  style={{
+                    color: previewMuted,
+                    fontSize: `${Math.round(10.5 * (draftConfig.baseFontSize / 14) * (draftConfig.textScale / 100))}px`,
+                  }}
                 >
-                  Live full-workspace preview · {uiMeta.label} · {draftConfig.themeMode}
+                  Live full-workspace preview · {uiMeta.label} · {draftConfig.themeMode} · {draftConfig.interfaceDensity}
                 </div>
               </div>
 
@@ -588,7 +598,16 @@ export function MyCustomThemePanel() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div
+              className={cn(
+                "grid grid-cols-1 sm:grid-cols-3",
+                draftConfig.gridGap === "compact"
+                  ? "gap-1.5"
+                  : draftConfig.gridGap === "relaxed"
+                    ? "gap-3"
+                    : "gap-2"
+              )}
+            >
               {/* Sample Hero / Accent Card */}
               <div
                 className="flex flex-col justify-between p-2.5 text-white"
@@ -597,8 +616,16 @@ export function MyCustomThemePanel() {
                   background: `linear-gradient(135deg, ${accentHex}, ${accentDeepHex})`,
                 }}
               >
-                <div className="text-[9.5px] font-semibold opacity-85">
-                  Sprint Revenue
+                <div className="flex items-center justify-between text-[9.5px] font-semibold opacity-90">
+                  <span>Sprint Revenue</span>
+                  <Sparkles
+                    className="h-3 w-3"
+                    data-no-icon-override="true"
+                    style={{
+                      color: draftConfig.iconColor || "#ffffff",
+                      opacity: draftConfig.iconDensity / 100,
+                    }}
+                  />
                 </div>
                 <div
                   className={cn(
@@ -616,7 +643,10 @@ export function MyCustomThemePanel() {
                 style={{
                   background: previewCardBg,
                   borderRadius: `${Math.min(20, draftConfig.cardRadius)}px`,
-                  border: `${draftConfig.cardBorderWidth}px solid ${previewBorderColor}`,
+                  border:
+                    draftConfig.cardAppearance === "flat"
+                      ? "0px solid transparent"
+                      : `${draftConfig.cardAppearance === "bordered" ? Math.max(1.5, draftConfig.cardBorderWidth) : draftConfig.cardBorderWidth}px solid ${previewBorderColor}`,
                   boxShadow: computeCardShadowCss(
                     draftConfig.cardAppearance,
                     draftConfig.shadowStrength
@@ -625,16 +655,23 @@ export function MyCustomThemePanel() {
               >
                 <div className="min-w-0 space-y-1">
                   <div
-                    className="truncate text-[11.5px] font-semibold"
-                    style={{ color: previewInk }}
+                    className="truncate"
+                    style={{
+                      color: previewInk,
+                      fontWeight: resolvedWeight >= 600 ? resolvedWeight : 600,
+                      fontSize: `${Math.round(11.5 * (draftConfig.baseFontSize / 14) * (draftConfig.textScale / 100))}px`,
+                    }}
                   >
                     Card Surface &amp; Text
                   </div>
                   <div
-                    className="truncate text-[10px]"
-                    style={{ color: previewMuted }}
+                    className="truncate"
+                    style={{
+                      color: previewMuted,
+                      fontSize: `${Math.round(10 * (draftConfig.baseFontSize / 14) * (draftConfig.textScale / 100))}px`,
+                    }}
                   >
-                    Border {draftConfig.cardBorderWidth}px · Frost {draftConfig.cardFrost}%
+                    Border {draftConfig.cardAppearance === "flat" ? 0 : draftConfig.cardBorderWidth}px · Frost {draftConfig.cardFrost}% · {draftConfig.dividerStyle} divider
                   </div>
                   <input
                     type="text"
@@ -1358,7 +1395,18 @@ export function MyCustomThemePanel() {
                 <PremiumDropdown<"flat" | "bordered" | "elevated">
                   size="sm"
                   value={draftConfig.cardAppearance}
-                  onChange={(v) => setCfg("cardAppearance", v)}
+                  onChange={(v) =>
+                    setDraftConfig((prev) => ({
+                      ...prev,
+                      cardAppearance: v,
+                      cardDepth: v === "flat" ? 12 : v === "bordered" ? 34 : 58,
+                      cardBorderWidth:
+                        v === "flat" ? 0 : v === "bordered" ? 1.5 : 1,
+                      cardBorderOpacity:
+                        v === "bordered" ? 85 : prev.cardBorderOpacity,
+                      shadowStrength: v === "flat" ? 0 : v === "bordered" ? 14 : 46,
+                    }))
+                  }
                   options={[
                     { value: "flat", label: "Flat Cards" },
                     { value: "bordered", label: "Bordered Cards" },

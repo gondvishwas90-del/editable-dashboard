@@ -593,17 +593,48 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   );
 
   const toggleDashboardWidget = useCallback((id: DashboardWidgetId) => {
-    setSettings((prev) => ({
-      ...prev,
-      dashboardCustomization: {
-        ...prev.dashboardCustomization,
-        defaultView: "custom",
-        visibleWidgets: {
-          ...prev.dashboardCustomization.visibleWidgets,
-          [id]: !prev.dashboardCustomization.visibleWidgets[id],
+    setSettings((prev) => {
+      const nextVisible = !prev.dashboardCustomization.visibleWidgets[id];
+      const currentBoard = mergeBoardLayout(
+        prev.dashboardCustomization.boardLayout
+      );
+      return {
+        ...prev,
+        dashboardCustomization: {
+          ...prev.dashboardCustomization,
+          defaultView: "custom",
+          visibleWidgets: {
+            ...prev.dashboardCustomization.visibleWidgets,
+            [id]: nextVisible,
+          },
+          boardLayout: currentBoard.map((card) =>
+            card.id.startsWith(id.split("-")[0]) ||
+            (id === "hero-schedule" &&
+              (card.id === "hero-sprint" || card.id === "schedule")) ||
+            (id === "kpis" && card.id.startsWith("kpi-")) ||
+            (id === "revenue-charts" && card.id.startsWith("revenue-")) ||
+            (id === "projects-timer" &&
+              (card.id === "projects-flight" || card.id === "time-tracker")) ||
+            (id === "team-focus-health" &&
+              (card.id === "team-pulse" ||
+                card.id === "focus-time" ||
+                card.id === "studio-health")) ||
+            (id === "tasks-upnext-target" &&
+              (card.id === "tasks-heatmap" ||
+                card.id === "upnext-pro" ||
+                card.id === "monthly-target")) ||
+            (id === "billing-notifications" &&
+              (card.id === "waiting-payment" || card.id === "notifications")) ||
+            (id === "media-activity" &&
+              (card.id === "latest-media" || card.id === "live-activity")) ||
+            (id === "pipeline-performers" &&
+              (card.id === "project-pipeline" || card.id === "top-performers"))
+              ? { ...card, visible: nextVisible }
+              : card
+          ),
         },
-      },
-    }));
+      };
+    });
   }, []);
 
   const moveDashboardWidget = useCallback(
@@ -615,12 +646,40 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         const swapWith = direction === "up" ? idx - 1 : idx + 1;
         if (swapWith < 0 || swapWith >= order.length) return prev;
         [order[idx], order[swapWith]] = [order[swapWith], order[idx]];
+
+        const currentBoard = mergeBoardLayout(
+          prev.dashboardCustomization.boardLayout
+        );
+        const groupMap: Record<DashboardWidgetId, string[]> = {
+          "hero-schedule": ["hero-sprint", "schedule"],
+          kpis: ["kpi-projects", "kpi-tasks", "kpi-revenue", "kpi-hours"],
+          "quick-actions": ["quick-actions"],
+          "revenue-charts": ["revenue-chart", "revenue-client"],
+          "projects-timer": ["projects-flight", "time-tracker"],
+          "team-focus-health": ["team-pulse", "focus-time", "studio-health"],
+          "tasks-upnext-target": ["tasks-heatmap", "upnext-pro", "monthly-target"],
+          "billing-notifications": ["waiting-payment", "notifications"],
+          "media-activity": ["latest-media", "live-activity"],
+          "pipeline-performers": ["project-pipeline", "top-performers"],
+        };
+        const orderedIds = order.flatMap((wid) => groupMap[wid] ?? []);
+        const byId = new Map(currentBoard.map((c) => [c.id, c]));
+        const nextBoard: DashboardBoardCardItem[] = [];
+        for (const cid of orderedIds) {
+          const found = byId.get(cid as DashboardBoardCardItem["id"]);
+          if (found) nextBoard.push(found);
+        }
+        for (const c of currentBoard) {
+          if (!nextBoard.some((x) => x.id === c.id)) nextBoard.push(c);
+        }
+
         return {
           ...prev,
           dashboardCustomization: {
             ...prev.dashboardCustomization,
             defaultView: "custom",
             widgetOrder: order,
+            boardLayout: nextBoard,
           },
         };
       });
@@ -860,6 +919,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       uiTheme: DEFAULT_SETTINGS.uiTheme,
       accentId: DEFAULT_SETTINGS.accentId,
       customAccentColor: "",
+      activeCustomThemeId: null,
     }));
     pushToast("Theme reset", "Restored Glassmorphism theme and Ember accent.");
   }, [pushToast]);
@@ -873,7 +933,21 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const setUiTheme = useCallback((uiTheme: UiThemeId) => {
-    setSettings((prev) => ({ ...prev, uiTheme }));
+    setSettings((prev) => ({
+      ...prev,
+      uiTheme,
+      activeCustomThemeId: null,
+      backgroundCardColor: "",
+      backgroundCardDensity: 85,
+      cardColor: "",
+      cardDensity: 85,
+      cardBorderColor: "",
+      cardBorderWidth: 1,
+      cardBorderOpacity: 62,
+      shadowLevel: "subtle",
+      shadowStrength: 42,
+      cardAppearance: "elevated",
+    }));
   }, []);
 
   const setGlassFrost = useCallback((glassFrost: number) => {
@@ -1311,6 +1385,16 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     root.dataset.bodyFont = settings.bodyFont;
     root.dataset.serifAccent = settings.serifAccent;
     root.dataset.uiTheme = settings.uiTheme;
+    root.dataset.hasWeightOverride =
+      settings.fontWeight !== "regular" ? "true" : "false";
+    root.dataset.hasShadowOverride =
+      settings.shadowLevel !== "subtle" || settings.shadowStrength !== 42
+        ? "true"
+        : "false";
+    root.dataset.hasBorderOverride =
+      settings.cardBorderWidth !== 1 || settings.cardBorderOpacity !== 62
+        ? "true"
+        : "false";
     root.style.setProperty(
       "--anim-speed",
       String(settings.animations?.speedMultiplier ?? 1)

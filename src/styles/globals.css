@@ -101,12 +101,17 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-html[data-body-font="roboto"] body {
-  font-family: var(--font-roboto), "Roboto", sans-serif;
+.studio-stage,
+.studio-sidebar {
+  font-family: var(--typo-body-font, var(--font-inter), -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif);
 }
 
-html[data-body-font="system"] body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+.studio-stage :is(button, input, select, textarea):not([data-preview-scope="true"] *) {
+  font-family: inherit;
+}
+
+html[data-has-weight-override="true"] .studio-stage :is(p, span, div, td, th, label, button):not([data-preview-scope="true"] *):not(.typo-h1):not(.typo-heading):not(.typo-kpi) {
+  font-weight: var(--font-weight-base) !important;
 }
 
 .font-serif-accent {
@@ -248,50 +253,12 @@ html[data-transparent-sidebar="false"] .studio-sidebar {
     0 24px 46px -26px rgba(24, 10, 8, 0.74);
 }
 
-/* Dark Theme Mode */
-html[data-theme-mode="dark"] {
-  --line: rgba(255, 255, 255, 0.11);
-  --line-2: rgba(255, 255, 255, 0.2);
-  --solid: #f4f5f7;
-  --on-solid: #161412;
-}
-html[data-theme-mode="dark"] .studio-stage {
-  background: linear-gradient(
-    160deg,
-    rgba(24, 21, 20, calc(var(--stage-alpha) + 0.44)) 0%,
-    rgba(16, 14, 13, calc(var(--stage-alpha) + 0.52)) 100%
-  );
-  border-color: rgba(255, 255, 255, 0.16);
-}
-html[data-theme-mode="dark"] .glass-card {
-  background: linear-gradient(
-    155deg,
-    rgba(36, 32, 30, calc(var(--card-alpha-top) + 0.14)) 0%,
-    rgba(26, 23, 21, calc(var(--card-alpha-bot) + 0.24)) 100%
-  );
-  border-color: rgba(255, 255, 255, 0.16);
-}
-html[data-theme-mode="dark"] .glass-inset,
-html[data-theme-mode="dark"] .glass-pill {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.16);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-}
-
 /* Interface Density */
 html[data-density="compact"] .glass-card {
   padding: 1rem !important;
 }
 html[data-density="comfortable"] .glass-card {
   padding: 1.85rem !important;
-}
-
-/* Card Appearance & Shadows */
-html[data-card-appearance="flat"] .glass-card {
-  box-shadow: none;
-}
-html[data-card-appearance="bordered"] .glass-card {
-  border-color: color-mix(in srgb, var(--ink) calc(var(--card-border-alpha, 0.62) * 35%), rgba(255, 255, 255, var(--card-border-alpha, 0.62))) !important;
 }
 
 /* Global Typography Role Rules inside Dashboard & Workspace Stage */
@@ -349,28 +316,12 @@ html[data-card-appearance="bordered"] .glass-card {
   color: var(--typo-caption-color, var(--faint));
 }
 
-/* Button Appearance, Radius & Intensity */
+/* Button Radius (moved appearance logic after custom button colors below so Outline/Soft work with custom colours) */
 .studio-stage button[data-btn="primary"],
 .studio-stage button[data-btn="accent"],
 .studio-stage button.glass-pill:not([data-no-btn-override="true"]),
 .studio-stage button.quick-action-pill {
   border-radius: var(--r-btn, 9999px) !important;
-}
-html[data-button-appearance="solid"] button[data-btn="primary"],
-html[data-button-appearance="solid"] button[data-btn="accent"] {
-  opacity: calc(0.45 + (var(--btn-intensity, 85%) / 100%) * 0.55);
-}
-html[data-button-appearance="outline"] button[data-btn="primary"],
-html[data-button-appearance="outline"] button[data-btn="accent"] {
-  background: transparent !important;
-  color: var(--accent) !important;
-  border: 1.5px solid color-mix(in srgb, var(--accent) var(--btn-intensity, 85%), transparent) !important;
-}
-html[data-button-appearance="soft"] button[data-btn="primary"],
-html[data-button-appearance="soft"] button[data-btn="accent"] {
-  background: color-mix(in srgb, var(--accent) calc(var(--btn-intensity, 85%) * 0.28), rgba(255, 255, 255, 0.72)) !important;
-  color: var(--accent-deep) !important;
-  border: 1px solid color-mix(in srgb, var(--accent) calc(var(--btn-intensity, 85%) * 0.45), transparent) !important;
 }
 
 /* Component Styling: Inputs & Dropdowns */
@@ -680,7 +631,43 @@ html[data-ui-theme="neomorphic-ui"] .glass-card {
   box-shadow: -6px -6px 14px rgba(255, 252, 247, 0.92), 6px 6px 16px rgba(178, 158, 136, 0.6);
 }
 
-/* Custom User Overrides from Settings */
+/* Dark Theme Mode — placed AFTER UI themes so Dark Mode works on EVERY UI Design System */
+html[data-theme-mode="dark"] {
+  --line: rgba(255, 255, 255, 0.12);
+  --line-2: rgba(255, 255, 255, 0.22);
+  --solid: #f4f5f7;
+  --on-solid: #161412;
+}
+html[data-theme-mode="dark"] .studio-stage {
+  background: linear-gradient(
+    160deg,
+    rgba(24, 21, 20, calc(var(--stage-alpha) + 0.44)) 0%,
+    rgba(16, 14, 13, calc(var(--stage-alpha) + 0.52)) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.16);
+}
+html[data-theme-mode="dark"] .glass-card {
+  background: linear-gradient(
+    155deg,
+    rgba(36, 32, 30, calc(var(--card-alpha-top) + 0.14)) 0%,
+    rgba(26, 23, 21, calc(var(--card-alpha-bot) + 0.24)) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.16);
+}
+html[data-theme-mode="dark"] .glass-inset,
+html[data-theme-mode="dark"] .glass-pill {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+html[data-theme-mode="dark"] .studio-sidebar {
+  --sidebar-ink: #f4f7ff;
+  --sidebar-muted: rgba(244, 247, 255, 0.7);
+  --sidebar-border: rgba(255, 255, 255, 0.18);
+  --sidebar-search-bg: rgba(255, 255, 255, 0.08);
+}
+
+/* Custom User Card, Border & Shadow Overrides (work across all UI Themes) */
 html[data-has-bg-card-color="true"] .studio-stage,
 html[data-has-bg-card-density="true"] .studio-stage {
   background: color-mix(in srgb, var(--custom-bg-card-color) var(--custom-bg-card-density), transparent) !important;
@@ -688,6 +675,22 @@ html[data-has-bg-card-density="true"] .studio-stage {
 html[data-has-card-color="true"] .glass-card,
 html[data-has-card-density="true"] .glass-card {
   background: color-mix(in srgb, var(--custom-card-color) var(--custom-card-density), transparent) !important;
+}
+html[data-has-border-override="true"] .glass-card,
+html[data-card-appearance="flat"] .glass-card,
+html[data-card-appearance="bordered"] .glass-card {
+  border-width: var(--card-border-width, 1px) !important;
+}
+html[data-card-appearance="flat"] .glass-card {
+  box-shadow: none !important;
+  border-color: transparent !important;
+}
+html[data-card-appearance="bordered"] .glass-card {
+  box-shadow: none !important;
+  border-color: color-mix(in srgb, var(--ink) calc(var(--card-border-alpha, 0.62) * 35%), rgba(255, 255, 255, var(--card-border-alpha, 0.62))) !important;
+}
+html[data-has-shadow-override="true"] .glass-card {
+  box-shadow: var(--card-shadow) !important;
 }
 html[data-has-border-color="true"] .glass-card,
 html[data-has-border-color="true"] .studio-stage,
@@ -698,6 +701,8 @@ html[data-has-border-color="true"] .glass-inset {
     transparent
   ) !important;
 }
+
+/* Custom Button Colours + Solid / Outline / Soft Appearance */
 html[data-has-button-color="true"] button[data-btn="primary"],
 html[data-has-button-color="true"] button[data-btn="accent"],
 html[data-has-button-density="true"] button[data-btn="primary"],
@@ -720,6 +725,22 @@ html[data-has-button-density="true"] button.quick-action-pill {
     var(--custom-btn-color) 42%,
     rgba(255, 255, 255, 0.65)
   ) !important;
+}
+html[data-button-appearance="solid"] button[data-btn="primary"],
+html[data-button-appearance="solid"] button[data-btn="accent"] {
+  opacity: calc(0.45 + (var(--btn-intensity, 85%) / 100%) * 0.55);
+}
+html[data-button-appearance="outline"] button[data-btn="primary"],
+html[data-button-appearance="outline"] button[data-btn="accent"] {
+  background: transparent !important;
+  color: var(--custom-btn-color, var(--accent)) !important;
+  border: 1.5px solid color-mix(in srgb, var(--custom-btn-color, var(--accent)) var(--btn-intensity, 85%), transparent) !important;
+}
+html[data-button-appearance="soft"] button[data-btn="primary"],
+html[data-button-appearance="soft"] button[data-btn="accent"] {
+  background: color-mix(in srgb, var(--custom-btn-color, var(--accent)) calc(var(--btn-intensity, 85%) * 0.28), rgba(255, 255, 255, 0.72)) !important;
+  color: var(--custom-btn-color, var(--accent-deep)) !important;
+  border: 1px solid color-mix(in srgb, var(--custom-btn-color, var(--accent)) calc(var(--btn-intensity, 85%) * 0.45), transparent) !important;
 }
 html[data-has-icon-color="true"] svg:not([data-no-icon-override="true"]) {
   color: var(--custom-icon-color);
