@@ -304,6 +304,16 @@ export function ComponentStylingPanel() {
         onSave={handleSave}
         onDiscard={handleDiscard}
         onReset={handleReset}
+        confirmTitle="Save component styling?"
+        confirmDescription="Card borders, corner radius, button styles, shadows, and colours will be saved and applied live everywhere."
+        confirmLabel="Save & Apply"
+        confirmDetails={[
+          `Card: ${draft.cardAppearance}`,
+          `Radius: ${draft.cardRadius}px`,
+          `Border: ${draft.cardBorderWidth}px (${draft.cardBorderOpacity}%)`,
+          `Buttons: ${draft.buttonAppearance}`,
+          `Shadow: ${draft.shadowStrength}%`,
+        ]}
       />
 
       <div

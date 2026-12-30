@@ -4,12 +4,14 @@ import React, { useRef, useState } from "react";
 import { Camera, KeyRound, LogOut, ShieldCheck, Trash2 } from "lucide-react";
 import { useStudio } from "@/contexts/StudioContext";
 import { AvatarBadge } from "@/components/ui/AvatarBadge";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { PremiumDropdown } from "@/components/ui/PremiumDropdown";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ToggleSwitch } from "../SettingsControls";
 
 export function ProfilePanel() {
   const { settings, updateProfile, pushToast, setActiveNav } = useStudio();
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
   const [currentPw, setCurrentPw] = useState("");
   const [newPw, setNewPw] = useState("");
@@ -253,15 +255,26 @@ export function ProfilePanel() {
 
           <button
             type="button"
-            onClick={() => {
-              pushToast("Signed out preview", "Session cleared. Returned to Dashboard.");
-              setActiveNav("dashboard");
-            }}
+            onClick={() => setLogoutConfirmOpen(true)}
             className="glass-pill flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold text-[var(--red)] hover:bg-white"
           >
             <LogOut className="h-3.5 w-3.5" />
             <span>Logout</span>
           </button>
+
+          <ConfirmDialog
+            open={logoutConfirmOpen}
+            onClose={() => setLogoutConfirmOpen(false)}
+            onConfirm={() => {
+              pushToast("Signed out preview", "Session cleared. Returned to Dashboard.");
+              setActiveNav("dashboard");
+            }}
+            variant="danger"
+            title="Sign out of studio?"
+            description="Your unsaved session drafts will close and you will return to the workspace overview."
+            confirmLabel="Sign out"
+            icon={<LogOut className="h-5 w-5" data-no-icon-override="true" />}
+          />
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -376,7 +389,7 @@ export function NotificationsPanel() {
             Control how often non-urgent digests are delivered
           </div>
         </div>
-        <SegmentedControl<"instant" | "daily" | "weekly">
+        <PremiumDropdown<"instant" | "daily" | "weekly">
           size="sm"
           value={n.frequency}
           onChange={(frequency) => updateNotifications({ frequency })}

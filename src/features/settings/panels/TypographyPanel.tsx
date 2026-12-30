@@ -686,6 +686,16 @@ export function TypographyPanel() {
         onSave={handleSave}
         onDiscard={handleDiscard}
         onReset={handleResetAllTypography}
+        confirmTitle="Save typography changes?"
+        confirmDescription="These font, sizing, weight, and colour updates will be saved and applied across your entire workspace."
+        confirmLabel="Save & Apply"
+        confirmDetails={[
+          `Font: ${getFontDisplayLabel(draft.bodyFont)}`,
+          `Base: ${draft.baseFontSize}px`,
+          `Scale: ${draft.textScale}%`,
+          `H1: ${draft.typographyRoles.h1.fontSize}px`,
+          `Headings: ${draft.typographyRoles.heading.fontSize}px`,
+        ]}
       />
 
       <div

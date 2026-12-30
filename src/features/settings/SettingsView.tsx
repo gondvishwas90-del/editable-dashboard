@@ -30,6 +30,7 @@ import { cn } from "@/lib/cn";
 import type { SettingsCategoryId } from "@/types/dashboard";
 import { PremiumDropdown } from "@/components/ui/PremiumDropdown";
 import { WidgetDockSurface } from "@/components/layout/WidgetDock";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ThemeGalleryCard } from "@/features/themes/ThemeGalleryCard";
 import { PreviewSplitLayout, ToggleSwitch, sliderTrackBg } from "./SettingsControls";
 import {
@@ -168,6 +169,7 @@ export function SettingsView() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [moreOpen, setMoreOpen] = useState(true);
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
 
   const filteredCategories = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -313,7 +315,7 @@ export function SettingsView() {
 
           <button
             type="button"
-            onClick={resetSettings}
+            onClick={() => setResetConfirmOpen(true)}
             className="glass-pill flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-[12.5px] font-medium text-[var(--ink)] hover:bg-white/80"
           >
             <RotateCcw className="h-3.5 w-3.5" />
@@ -807,7 +809,7 @@ export function SettingsView() {
               </div>
               <button
                 type="button"
-                onClick={resetSettings}
+                onClick={() => setResetConfirmOpen(true)}
                 className="glass-pill flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-medium text-[var(--red)] hover:bg-white"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
@@ -840,6 +842,16 @@ export function SettingsView() {
           </section>
         )}
       </div>
+
+      <ConfirmDialog
+        open={resetConfirmOpen}
+        onClose={() => setResetConfirmOpen(false)}
+        onConfirm={resetSettings}
+        variant="danger"
+        title="Reset all studio settings?"
+        description="This restores every theme, typography, component styling, layout, and background preference back to factory defaults."
+        confirmLabel="Reset Everything"
+      />
     </div>
   );
 }

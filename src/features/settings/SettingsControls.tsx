@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Check, Eye, Pin, PinOff, Pipette, RotateCcw } from "lucide-react";
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
+import { ConfirmDialog, type ConfirmDialogVariant } from "@/components/ui/ConfirmDialog";
 
 export interface ColorDensityConfig {
   id: string;
@@ -155,75 +156,100 @@ export function PreviewSaveBar({
   onSave,
   onDiscard,
   onReset,
+  confirmTitle = "Save changes?",
+  confirmDescription = "Apply your previewed customization across the workspace.",
+  confirmLabel = "Save & Apply",
+  confirmVariant = "accent",
+  confirmDetails,
 }: {
   title: string;
   hasChanges: boolean;
   onSave: () => void;
   onDiscard: () => void;
   onReset?: () => void;
+  confirmTitle?: string;
+  confirmDescription?: string;
+  confirmLabel?: string;
+  confirmVariant?: ConfirmDialogVariant;
+  confirmDetails?: string[];
 }) {
-  return (
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--line)] pb-3">
-      <div className="flex flex-wrap items-center gap-2.5">
-        <span className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold text-[var(--ink)]">
-          <Eye className="h-3.5 w-3.5 text-[var(--accent)]" />
-          <span>{title}</span>
-        </span>
-        {hasChanges ? (
-          <span className="rounded-full bg-[var(--amber-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--amber)]">
-            Preview only — unsaved changes
-          </span>
-        ) : (
-          <span className="text-[12px] text-[var(--muted)]">
-            Synced with live workspace
-          </span>
-        )}
-      </div>
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
-      <div className="flex flex-wrap items-center gap-2">
-        {onReset && (
+  return (
+    <>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--line)] pb-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold text-[var(--ink)]">
+            <Eye className="h-3.5 w-3.5 text-[var(--accent)]" />
+            <span>{title}</span>
+          </span>
+          {hasChanges ? (
+            <span className="rounded-full bg-[var(--amber-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--amber)]">
+              Preview only — unsaved changes
+            </span>
+          ) : (
+            <span className="text-[12px] text-[var(--muted)]">
+              Synced with live workspace
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {onReset && (
+            <button
+              type="button"
+              data-no-btn-override="true"
+              onClick={onReset}
+              className="glass-pill flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium text-[var(--ink)] hover:bg-white"
+            >
+              <RotateCcw className="h-3 w-3" />
+              <span>Reset</span>
+            </button>
+          )}
           <button
             type="button"
             data-no-btn-override="true"
-            onClick={onReset}
-            className="glass-pill flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium text-[var(--ink)] hover:bg-white"
+            disabled={!hasChanges}
+            onClick={onDiscard}
+            className={cn(
+              "glass-pill rounded-full px-3.5 py-1.5 text-[12px] font-medium transition-opacity",
+              hasChanges
+                ? "cursor-pointer text-[var(--ink)] hover:bg-white"
+                : "cursor-not-allowed opacity-45 text-[var(--muted)]"
+            )}
           >
-            <RotateCcw className="h-3 w-3" />
-            <span>Reset</span>
+            Discard
           </button>
-        )}
-        <button
-          type="button"
-          data-no-btn-override="true"
-          disabled={!hasChanges}
-          onClick={onDiscard}
-          className={cn(
-            "glass-pill rounded-full px-3.5 py-1.5 text-[12px] font-medium transition-opacity",
-            hasChanges
-              ? "cursor-pointer text-[var(--ink)] hover:bg-white"
-              : "cursor-not-allowed opacity-45 text-[var(--muted)]"
-          )}
-        >
-          Discard
-        </button>
-        <button
-          type="button"
-          data-btn="accent"
-          data-no-btn-override="true"
-          disabled={!hasChanges}
-          onClick={onSave}
-          className={cn(
-            "flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[12.5px] font-semibold text-white shadow-sm transition-all",
-            hasChanges
-              ? "cursor-pointer bg-[var(--accent)] hover:opacity-95"
-              : "cursor-not-allowed bg-[var(--accent)] opacity-45"
-          )}
-        >
-          <Check className="h-3.5 w-3.5" />
-          <span>Save Changes</span>
-        </button>
+          <button
+            type="button"
+            data-btn="accent"
+            data-no-btn-override="true"
+            disabled={!hasChanges}
+            onClick={() => setConfirmOpen(true)}
+            className={cn(
+              "flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[12.5px] font-semibold text-white shadow-sm transition-all",
+              hasChanges
+                ? "cursor-pointer bg-[var(--accent)] hover:opacity-95"
+                : "cursor-not-allowed bg-[var(--accent)] opacity-45"
+            )}
+          >
+            <Check className="h-3.5 w-3.5" />
+            <span>Save Changes</span>
+          </button>
+        </div>
       </div>
-    </div>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        onConfirm={onSave}
+        title={confirmTitle}
+        description={confirmDescription}
+        confirmLabel={confirmLabel}
+        variant={confirmVariant}
+        details={confirmDetails}
+      />
+    </>
   );
 }
 
