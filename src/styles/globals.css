@@ -187,6 +187,27 @@ html[data-transparent-sidebar="false"] .studio-sidebar {
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-radius 0.18s ease;
 }
 
+.sticky-preview-card {
+  background: linear-gradient(
+    160deg,
+    rgba(255, 251, 249, 0.9) 0%,
+    rgba(250, 239, 233, 0.86) 100%
+  ) !important;
+  backdrop-filter: blur(34px) saturate(1.24) !important;
+  -webkit-backdrop-filter: blur(34px) saturate(1.24) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 18px 38px -18px rgba(24, 14, 10, 0.32) !important;
+}
+
+html[data-theme-mode="dark"] .sticky-preview-card {
+  background: linear-gradient(
+    160deg,
+    rgba(32, 28, 27, 0.92) 0%,
+    rgba(22, 19, 18, 0.88) 100%
+  ) !important;
+}
+
 .glass-pill {
   background: rgba(255, 255, 255, 0.52);
   border: 1px solid rgba(255, 255, 255, 0.66);
@@ -383,13 +404,50 @@ html[data-input-style="filled"] input:not([type="range"]):not([type="color"]):no
   background: rgba(40, 24, 20, 0.08) !important;
   border-color: transparent !important;
 }
-html[data-dropdown-style="outlined"] select {
+html[data-dropdown-style="outlined"] select,
+html[data-dropdown-style="outlined"] [data-studio-dropdown="true"] {
   background: transparent !important;
   border: 1.5px solid var(--line-2) !important;
+  box-shadow: none !important;
 }
-html[data-dropdown-style="filled"] select {
+html[data-dropdown-style="filled"] select,
+html[data-dropdown-style="filled"] [data-studio-dropdown="true"] {
   background: rgba(40, 24, 20, 0.08) !important;
   border-color: transparent !important;
+}
+
+/* Reusable Premium Dropdown Form Controls */
+.premium-dropdown-trigger {
+  background: rgba(255, 255, 255, 0.62);
+  border-color: rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 6px 16px -8px rgba(28, 16, 10, 0.2);
+  backdrop-filter: blur(12px);
+}
+.premium-dropdown-trigger:hover {
+  background: rgba(255, 255, 255, 0.85);
+}
+.premium-dropdown-menu {
+  background: rgba(255, 252, 249, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 22px 48px -14px rgba(20, 12, 8, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(24px) saturate(1.2);
+}
+html[data-theme-mode="dark"] .premium-dropdown-trigger {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+html[data-theme-mode="dark"] .premium-dropdown-trigger:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+html[data-theme-mode="dark"] .premium-dropdown-menu {
+  background: rgba(28, 25, 24, 0.95);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 24px 52px -12px rgba(0, 0, 0, 0.65);
 }
 
 /* Divider Style */
@@ -651,6 +709,15 @@ html[data-has-bg-card-density="true"] .studio-stage {
 html[data-has-card-color="true"] .glass-card,
 html[data-has-card-density="true"] .glass-card {
   background: color-mix(in srgb, var(--custom-card-color) var(--custom-card-density), transparent) !important;
+}
+html[data-has-border-color="true"] .glass-card,
+html[data-has-border-color="true"] .studio-stage,
+html[data-has-border-color="true"] .glass-inset {
+  border-color: color-mix(
+    in srgb,
+    var(--card-border-color) calc(var(--card-border-alpha, 0.62) * 100%),
+    transparent
+  ) !important;
 }
 html[data-has-button-color="true"] button[data-btn="primary"],
 html[data-has-button-color="true"] button[data-btn="accent"],

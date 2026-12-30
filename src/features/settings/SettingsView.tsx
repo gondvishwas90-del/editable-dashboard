@@ -28,10 +28,10 @@ import { WIDGET_APP_CATALOG } from "@/constants/dashboard-data";
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
 import type { SettingsCategoryId } from "@/types/dashboard";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { PremiumDropdown } from "@/components/ui/PremiumDropdown";
 import { WidgetDockSurface } from "@/components/layout/WidgetDock";
 import { ThemeGalleryCard } from "@/features/themes/ThemeGalleryCard";
-import { ToggleSwitch, sliderTrackBg } from "./SettingsControls";
+import { StickyPreviewCard, ToggleSwitch, sliderTrackBg } from "./SettingsControls";
 import {
   NotificationsPanel,
   ProfilePanel,
@@ -328,7 +328,7 @@ export function SettingsView() {
 
         {activeSettingsCategory === "widgets" && (
           <div className="space-y-5">
-            <section className="glass-card p-6">
+            <StickyPreviewCard>
               <div className="mb-3 flex items-center justify-between gap-2">
                 <div>
                   <h2 className="text-[18px] font-semibold text-[var(--ink)]">
@@ -367,7 +367,7 @@ export function SettingsView() {
                   )}
                 </div>
               </div>
-            </section>
+            </StickyPreviewCard>
 
             <section className="glass-card divide-y divide-[var(--line)] p-6">
               <div className="flex flex-wrap items-center justify-between gap-4 pb-5">
@@ -414,7 +414,7 @@ export function SettingsView() {
                     Collapse into a circle button or expand into a rounded-corner bar
                   </div>
                 </div>
-                <SegmentedControl<"expanded" | "circle">
+                <PremiumDropdown<"expanded" | "circle">
                   value={settings.widgetDock.collapsed ? "circle" : "expanded"}
                   onChange={(val) =>
                     updateWidgetDock({ collapsed: val === "circle" })
@@ -435,7 +435,7 @@ export function SettingsView() {
                     Show icons only, or icons with app names underneath
                   </div>
                 </div>
-                <SegmentedControl<"icons" | "icons-names">
+                <PremiumDropdown<"icons" | "icons-names">
                   value={settings.widgetDock.displayMode}
                   onChange={(displayMode) => updateWidgetDock({ displayMode })}
                   options={[
@@ -697,7 +697,7 @@ export function SettingsView() {
                   Display symbol for invoices, revenue &amp; targets
                 </div>
               </div>
-              <SegmentedControl<"USD" | "EUR" | "GBP" | "INR">
+              <PremiumDropdown<"USD" | "EUR" | "GBP" | "INR">
                 size="sm"
                 value={settings.currency}
                 onChange={(currency) => updateSettings({ currency })}
@@ -719,7 +719,7 @@ export function SettingsView() {
                   How dates appear in the Dashboard header &amp; schedule
                 </div>
               </div>
-              <SegmentedControl<"mdy" | "dmy" | "iso">
+              <PremiumDropdown<"mdy" | "dmy" | "iso">
                 size="sm"
                 value={settings.dateFormat}
                 onChange={(dateFormat) => updateSettings({ dateFormat })}
@@ -740,7 +740,7 @@ export function SettingsView() {
                   12-hour or 24-hour clock in schedule &amp; logs
                 </div>
               </div>
-              <SegmentedControl<"12h" | "24h">
+              <PremiumDropdown<"12h" | "24h">
                 size="sm"
                 value={settings.timeFormat}
                 onChange={(timeFormat) => updateSettings({ timeFormat })}
@@ -760,7 +760,7 @@ export function SettingsView() {
                   First column in the Schedule strip &amp; Tasks heatmap
                 </div>
               </div>
-              <SegmentedControl<"monday" | "sunday">
+              <PremiumDropdown<"monday" | "sunday">
                 size="sm"
                 value={settings.weekStart}
                 onChange={(weekStart) => updateSettings({ weekStart })}

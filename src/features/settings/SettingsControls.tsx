@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
-import { Check, Eye, Pipette, RotateCcw } from "lucide-react";
+import React, { useState } from "react";
+import { Check, Eye, Pin, PinOff, Pipette, RotateCcw } from "lucide-react";
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
 
@@ -224,6 +224,67 @@ export function PreviewSaveBar({
         </button>
       </div>
     </div>
+  );
+}
+
+/**
+ * Shared sticky container for all live previewers across Settings
+ * (Layout & Navigation, Typography, Component Styling, Widgets, and future previews).
+ * Stays pinned to the top while scrolling options below so live changes stay visible.
+ */
+export function StickyPreviewCard({
+  children,
+  className,
+  showPinToggle = true,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  showPinToggle?: boolean;
+}) {
+  const [pinned, setPinned] = useState(true);
+
+  return (
+    <section
+      className={cn(
+        "glass-card sticky-preview-card p-5 transition-all",
+        pinned && "md:sticky md:top-3 md:z-30",
+        className
+      )}
+    >
+      {showPinToggle && (
+        <div className="mb-2 flex items-center justify-end">
+          <button
+            type="button"
+            data-no-btn-override="true"
+            onClick={() => setPinned((p) => !p)}
+            title={
+              pinned
+                ? "Pinned in view while scrolling (click to unpin)"
+                : "Click to pin preview while scrolling"
+            }
+            className={cn(
+              "inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10.5px] font-semibold transition-colors",
+              pinned
+                ? "border-[var(--accent)]/35 bg-[var(--accent)]/12 text-[var(--accent)]"
+                : "border-[var(--line-2)] bg-white/60 text-[var(--muted)] hover:text-[var(--ink)]"
+            )}
+          >
+            {pinned ? (
+              <>
+                <Pin className="h-2.5 w-2.5" data-no-icon-override="true" />
+                <span>Pinned</span>
+              </>
+            ) : (
+              <>
+                <PinOff className="h-2.5 w-2.5" data-no-icon-override="true" />
+                <span>Pin preview</span>
+              </>
+            )}
+          </button>
+        </div>
+      )}
+      <div className="max-h-[46vh] overflow-y-auto pr-0.5">{children}</div>
+    </section>
   );
 }
 

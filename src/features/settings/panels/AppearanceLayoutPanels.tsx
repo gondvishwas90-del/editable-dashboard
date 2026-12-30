@@ -15,8 +15,8 @@ import { SIDEBAR_SECTIONS } from "@/config/navigation";
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
 import type { DashboardWidgetId, NavItemId, SidebarPosition } from "@/types/dashboard";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { ToggleSwitch, sliderTrackBg } from "../SettingsControls";
+import { PremiumDropdown } from "@/components/ui/PremiumDropdown";
+import { StickyPreviewCard, ToggleSwitch, sliderTrackBg } from "../SettingsControls";
 
 const WIDGET_LABELS: Record<DashboardWidgetId, { title: string; subtitle: string }> = {
   "hero-schedule": {
@@ -103,7 +103,7 @@ export function AppearancePanel() {
               Choose Light, Dark, follow device System Default, or Auto Schedule
             </div>
           </div>
-          <SegmentedControl<"light" | "dark" | "system" | "schedule">
+          <PremiumDropdown<"light" | "dark" | "system" | "schedule">
             size="sm"
             value={settings.themeMode}
             onChange={(themeMode) => updateSettings({ themeMode })}
@@ -212,7 +212,7 @@ export function AppearancePanel() {
             Control padding and breathing room inside cards
           </div>
         </div>
-        <SegmentedControl<"comfortable" | "standard" | "compact">
+        <PremiumDropdown<"comfortable" | "standard" | "compact">
           size="sm"
           value={settings.interfaceDensity}
           onChange={(interfaceDensity) => updateSettings({ interfaceDensity })}
@@ -233,7 +233,7 @@ export function AppearancePanel() {
             Adjust glass translucency balance
           </div>
         </div>
-        <SegmentedControl<"soft" | "balanced" | "crisp">
+        <PremiumDropdown<"soft" | "balanced" | "crisp">
           size="sm"
           value={settings.surfaceContrast}
           onChange={(surfaceContrast) => updateSettings({ surfaceContrast })}
@@ -289,7 +289,7 @@ export function DashboardCustomizationPanel() {
               Overview shows all widgets; Compact focuses on core metrics
             </div>
           </div>
-          <SegmentedControl<"overview" | "compact" | "custom">
+          <PremiumDropdown<"overview" | "compact" | "custom">
             size="sm"
             value={dc.defaultView}
             onChange={(defaultView) => updateDashboardCustomization({ defaultView })}
@@ -552,7 +552,7 @@ function LayoutNavigationPreview() {
   };
 
   return (
-    <section className="glass-card p-6">
+    <StickyPreviewCard>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-[18px] font-semibold text-[var(--ink)]">
@@ -761,7 +761,7 @@ function LayoutNavigationPreview() {
           </div>
         </div>
       </div>
-    </section>
+    </StickyPreviewCard>
   );
 }
 
@@ -790,7 +790,7 @@ export function LayoutNavigationPanel() {
             Place navigation on left, right, top header, or draggable floating circle
           </div>
         </div>
-        <SegmentedControl<SidebarPosition>
+        <PremiumDropdown<SidebarPosition>
           size="sm"
           value={settings.sidebarPosition}
           onChange={setSidebarPosition}
@@ -812,7 +812,7 @@ export function LayoutNavigationPanel() {
             Expanded, Collapsed icon rail, or Auto-collapse on narrow screens
           </div>
         </div>
-        <SegmentedControl<"expanded" | "collapsed" | "auto">
+        <PremiumDropdown<"expanded" | "collapsed" | "auto">
           size="sm"
           value={settings.sidebarBehaviour}
           onChange={(sidebarBehaviour) => {
@@ -837,7 +837,7 @@ export function LayoutNavigationPanel() {
             Default navigation, Icon Only, or force Icon + Text labels
           </div>
         </div>
-        <SegmentedControl<"default" | "icon-only" | "icon-text">
+        <PremiumDropdown<"default" | "icon-only" | "icon-text">
           size="sm"
           value={settings.navigationStyle}
           onChange={(navigationStyle) => updateSettings({ navigationStyle })}
@@ -858,7 +858,7 @@ export function LayoutNavigationPanel() {
             Maximum width of the workspace stage
           </div>
         </div>
-        <SegmentedControl<"compact" | "standard" | "wide" | "full">
+        <PremiumDropdown<"compact" | "standard" | "wide" | "full">
           size="sm"
           value={settings.containerWidth}
           onChange={(containerWidth) => updateSettings({ containerWidth })}
@@ -880,7 +880,7 @@ export function LayoutNavigationPanel() {
             Multi-column Bento Grid View or single-column List View
           </div>
         </div>
-        <SegmentedControl<"grid" | "list">
+        <PremiumDropdown<"grid" | "list">
           size="sm"
           value={settings.dashboardLayout}
           onChange={(dashboardLayout) => updateSettings({ dashboardLayout })}
@@ -900,7 +900,7 @@ export function LayoutNavigationPanel() {
             Spacing between cards on the Dashboard
           </div>
         </div>
-        <SegmentedControl<"compact" | "standard" | "relaxed">
+        <PremiumDropdown<"compact" | "standard" | "relaxed">
           size="sm"
           value={settings.gridGap}
           onChange={(gridGap) => updateSettings({ gridGap })}
@@ -922,7 +922,7 @@ export function LayoutNavigationPanel() {
               Choose which screen opens when you launch the workspace
             </div>
           </div>
-          <SegmentedControl<"dashboard" | "last-opened" | "custom">
+          <PremiumDropdown<"dashboard" | "last-opened" | "custom">
             size="sm"
             value={settings.defaultLandingPage}
             onChange={(defaultLandingPage) => updateSettings({ defaultLandingPage })}
@@ -937,19 +937,18 @@ export function LayoutNavigationPanel() {
         {settings.defaultLandingPage === "custom" && (
           <div className="flex items-center justify-end gap-2">
             <span className="text-[12px] text-[var(--muted)]">Custom page:</span>
-            <select
+            <PremiumDropdown<NavItemId>
+              size="sm"
+              ariaLabel="Custom landing page"
               value={settings.customLandingPage}
-              onChange={(e) =>
-                updateSettings({ customLandingPage: e.target.value as NavItemId })
+              onChange={(customLandingPage) =>
+                updateSettings({ customLandingPage })
               }
-              className="glass-pill rounded-full px-3.5 py-1.5 text-[12.5px] font-medium text-[var(--ink)] outline-none"
-            >
-              {allNavItems.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
+              options={allNavItems.map((item) => ({
+                value: item.id,
+                label: item.label,
+              }))}
+            />
           </div>
         )}
       </div>

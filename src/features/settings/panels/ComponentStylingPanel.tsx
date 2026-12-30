@@ -7,12 +7,13 @@ import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
 import { computeCardShadowCss } from "@/lib/style-vars";
 import type { AccentId, StudioSettings } from "@/types/dashboard";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { PremiumDropdown } from "@/components/ui/PremiumDropdown";
 import {
   ColorDensityCard,
   type ColorDensityConfig,
   CustomRangeSlider,
   PreviewSaveBar,
+  StickyPreviewCard,
 } from "../SettingsControls";
 
 type CompDraft = Pick<
@@ -20,6 +21,7 @@ type CompDraft = Pick<
   | "accentId"
   | "customAccentColor"
   | "cardRadius"
+  | "cardBorderColor"
   | "cardBorderWidth"
   | "cardBorderOpacity"
   | "cardDepth"
@@ -53,6 +55,7 @@ function extractCompDraft(s: StudioSettings): CompDraft {
     accentId: s.accentId,
     customAccentColor: s.customAccentColor,
     cardRadius: s.cardRadius,
+    cardBorderColor: s.cardBorderColor,
     cardBorderWidth: s.cardBorderWidth,
     cardBorderOpacity: s.cardBorderOpacity,
     cardDepth: s.cardDepth,
@@ -141,6 +144,7 @@ export function ComponentStylingPanel() {
       accentId: "ember",
       customAccentColor: "",
       cardRadius: 30,
+      cardBorderColor: "",
       cardBorderWidth: 1,
       cardBorderOpacity: 62,
       cardDepth: 52,
@@ -206,8 +210,9 @@ export function ComponentStylingPanel() {
       ? `rgba(28, 25, 24, ${(0.55 + (draft.cardDensity / 100) * 0.35).toFixed(2)})`
       : `linear-gradient(155deg, color-mix(in srgb, ${activeAccent} ${Math.round(4 + (draft.cardDepth / 100) * 8)}%, rgba(255, 250, 248, ${(0.45 + (draft.cardDensity / 100) * 0.42).toFixed(2)})), rgba(255, 236, 228, ${(0.3 + (draft.cardDensity / 100) * 0.35).toFixed(2)}))`;
 
-  const previewBorderColor =
-    draft.cardAppearance === "bordered"
+  const previewBorderColor = draft.cardBorderColor
+    ? `color-mix(in srgb, ${draft.cardBorderColor} ${draft.cardBorderOpacity}%, transparent)`
+    : draft.cardAppearance === "bordered"
       ? `color-mix(in srgb, var(--ink) ${Math.round(draft.cardBorderOpacity * 0.36)}%, rgba(255,255,255,${(draft.cardBorderOpacity / 100).toFixed(2)}))`
       : `rgba(255, 255, 255, ${(draft.cardBorderOpacity / 100).toFixed(2)})`;
 
@@ -274,6 +279,19 @@ export function ComponentStylingPanel() {
       defaultDensity: 100,
       swatches: ["#161412", "#eb5f42", "#27b880", "#3d84f5", "#8b62f5", "#ffffff"],
     },
+    {
+      id: "border",
+      label: "Border color",
+      subtitle: "Stage, cards & inset outlines",
+      color: draft.cardBorderColor,
+      setColor: (cardBorderColor) =>
+        setDraft((prev) => ({ ...prev, cardBorderColor })),
+      density: draft.cardBorderOpacity,
+      setDensity: (cardBorderOpacity) =>
+        setDraft((prev) => ({ ...prev, cardBorderOpacity })),
+      defaultDensity: 62,
+      swatches: ["#ffffff", "#e5d5c8", "#161412", "#eb5f42", "#3d84f5", "#8b62f5"],
+    },
   ];
 
   const resolvedIconColor = draft.iconColor || "var(--ink)";
@@ -281,7 +299,7 @@ export function ComponentStylingPanel() {
   return (
     <div className="space-y-5">
       {/* 1. LIVE COMPONENT STYLING PREVIEWER */}
-      <section className="glass-card p-6">
+      <StickyPreviewCard>
         <PreviewSaveBar
           title="Component Styling Previewer"
           hasChanges={hasChanges}
@@ -515,7 +533,7 @@ export function ComponentStylingPanel() {
             </div>
           </div>
         </div>
-      </section>
+      </StickyPreviewCard>
 
       {/* 2. CUSTOM BARS FOR CARD, BORDER, BUTTON & SHADOW */}
       <section className="glass-card divide-y divide-[var(--line)] p-6">
@@ -530,7 +548,7 @@ export function ComponentStylingPanel() {
                 Pick a base preset or drag the depth custom bar ({draft.cardDepth}%)
               </div>
             </div>
-            <SegmentedControl<"flat" | "bordered" | "elevated">
+            <PremiumDropdown<"flat" | "bordered" | "elevated">
               size="sm"
               value={draft.cardAppearance}
               onChange={(cardAppearance) =>
@@ -589,7 +607,7 @@ export function ComponentStylingPanel() {
                 Adjust corner roundness, border thickness &amp; border opacity freely
               </div>
             </div>
-            <SegmentedControl<"0" | "10" | "18" | "30">
+            <PremiumDropdown<"0" | "10" | "18" | "30">
               size="sm"
               value={
                 [0, 10, 18, 30].includes(draft.cardRadius)
@@ -657,7 +675,7 @@ export function ComponentStylingPanel() {
                 Solid, Outline, or Soft preset + custom fill intensity and roundness
               </div>
             </div>
-            <SegmentedControl<"solid" | "outline" | "soft">
+            <PremiumDropdown<"solid" | "outline" | "soft">
               size="sm"
               value={draft.buttonAppearance}
               onChange={(buttonAppearance) =>
@@ -710,7 +728,7 @@ export function ComponentStylingPanel() {
                 Choose a preset or fine-tune shadow spread &amp; opacity ({draft.shadowStrength}%)
               </div>
             </div>
-            <SegmentedControl<"none" | "subtle" | "medium">
+            <PremiumDropdown<"none" | "subtle" | "medium">
               size="sm"
               value={draft.shadowLevel}
               onChange={(shadowLevel) =>
@@ -829,7 +847,7 @@ export function ComponentStylingPanel() {
           <span className="text-[13.5px] font-semibold text-[var(--ink)]">
             Revenue Bar Style
           </span>
-          <SegmentedControl<"striped" | "solid">
+          <PremiumDropdown<"striped" | "solid">
             size="sm"
             value={draft.chartStyle}
             onChange={(chartStyle) => setDraft((prev) => ({ ...prev, chartStyle }))}
@@ -844,7 +862,7 @@ export function ComponentStylingPanel() {
           <span className="text-[13.5px] font-semibold text-[var(--ink)]">
             Input Field Style
           </span>
-          <SegmentedControl<"default" | "outlined" | "filled">
+          <PremiumDropdown<"default" | "outlined" | "filled">
             size="sm"
             value={draft.inputStyle}
             onChange={(inputStyle) => setDraft((prev) => ({ ...prev, inputStyle }))}
@@ -860,7 +878,7 @@ export function ComponentStylingPanel() {
           <span className="text-[13.5px] font-semibold text-[var(--ink)]">
             Dropdown Style
           </span>
-          <SegmentedControl<"default" | "outlined" | "filled">
+          <PremiumDropdown<"default" | "outlined" | "filled">
             size="sm"
             value={draft.dropdownStyle}
             onChange={(dropdownStyle) =>
@@ -878,7 +896,7 @@ export function ComponentStylingPanel() {
           <span className="text-[13.5px] font-semibold text-[var(--ink)]">
             Table Style
           </span>
-          <SegmentedControl<"default" | "bordered" | "minimal">
+          <PremiumDropdown<"default" | "bordered" | "minimal">
             size="sm"
             value={draft.tableStyle}
             onChange={(tableStyle) => setDraft((prev) => ({ ...prev, tableStyle }))}
@@ -895,7 +913,7 @@ export function ComponentStylingPanel() {
             Checkbox &amp; Toggle Style
           </span>
           <div className="flex flex-wrap gap-2">
-            <SegmentedControl<"square" | "rounded">
+            <PremiumDropdown<"square" | "rounded">
               size="sm"
               value={draft.checkboxStyle}
               onChange={(checkboxStyle) =>
@@ -906,7 +924,7 @@ export function ComponentStylingPanel() {
                 { value: "rounded", label: "Rounded Check" },
               ]}
             />
-            <SegmentedControl<"default" | "compact">
+            <PremiumDropdown<"default" | "compact">
               size="sm"
               value={draft.toggleStyle}
               onChange={(toggleStyle) =>
@@ -925,7 +943,7 @@ export function ComponentStylingPanel() {
             Modal &amp; Tooltip Style
           </span>
           <div className="flex flex-wrap gap-2">
-            <SegmentedControl<"standard" | "rounded">
+            <PremiumDropdown<"standard" | "rounded">
               size="sm"
               value={draft.modalStyle}
               onChange={(modalStyle) => setDraft((prev) => ({ ...prev, modalStyle }))}
@@ -934,7 +952,7 @@ export function ComponentStylingPanel() {
                 { value: "rounded", label: "Rounded Modal" },
               ]}
             />
-            <SegmentedControl<"light" | "dark">
+            <PremiumDropdown<"light" | "dark">
               size="sm"
               value={draft.tooltipStyle}
               onChange={(tooltipStyle) =>
@@ -952,7 +970,7 @@ export function ComponentStylingPanel() {
           <span className="text-[13.5px] font-semibold text-[var(--ink)]">
             Divider Style
           </span>
-          <SegmentedControl<"none" | "subtle" | "visible">
+          <PremiumDropdown<"none" | "subtle" | "visible">
             size="sm"
             value={draft.dividerStyle}
             onChange={(dividerStyle) =>
@@ -974,7 +992,7 @@ export function ComponentStylingPanel() {
             Component colours &amp; density
           </h2>
           <p className="text-[12px] text-[var(--muted)]">
-            Adjust Background card, Cards, Button and Icon colours individually in preview
+            Adjust Background card, Cards, Button, Icon and Border colours individually in preview
           </p>
         </div>
 

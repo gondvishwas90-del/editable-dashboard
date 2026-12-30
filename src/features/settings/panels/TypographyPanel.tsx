@@ -21,8 +21,8 @@ import type {
   TypographyRoleStyle,
   TypographyRoleTarget,
 } from "@/types/dashboard";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { PreviewSaveBar, ToggleSwitch } from "../SettingsControls";
+import { PremiumDropdown } from "@/components/ui/PremiumDropdown";
+import { PreviewSaveBar, StickyPreviewCard, ToggleSwitch } from "../SettingsControls";
 
 type TypoDraft = Pick<
   StudioSettings,
@@ -424,21 +424,17 @@ function CanvaWeightSelector({
   ariaLabel?: string;
 }) {
   return (
-    <div className="relative inline-flex items-center">
-      <select
-        aria-label={ariaLabel}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="glass-inset h-10 cursor-pointer appearance-none rounded-[12px] border border-[var(--line-2)] pr-8 pl-3 text-[13px] font-medium text-[var(--ink)] outline-none focus:border-[var(--accent)]"
-      >
-        {NUM_TO_GLOBAL_WEIGHT.map((w) => (
-          <option key={w.value} value={w.value}>
-            {w.label}
-          </option>
-        ))}
-      </select>
-      <ChevronDown className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-[var(--muted)]" />
-    </div>
+    <PremiumDropdown<string>
+      size="sm"
+      className="h-10 min-w-[156px]"
+      ariaLabel={ariaLabel}
+      value={String(value)}
+      onChange={(val) => onChange(Number(val))}
+      options={NUM_TO_GLOBAL_WEIGHT.map((w) => ({
+        value: String(w.value),
+        label: w.label,
+      }))}
+    />
   );
 }
 
@@ -685,7 +681,7 @@ export function TypographyPanel() {
   return (
     <div className="space-y-5">
       {/* 1. LIVE TYPOGRAPHY PREVIEWER + SAVE / DISCARD */}
-      <section className="glass-card p-6">
+      <StickyPreviewCard>
         <PreviewSaveBar
           title="Typography Previewer"
           hasChanges={hasChanges}
@@ -872,7 +868,7 @@ export function TypographyPanel() {
             </div>
           </div>
         </div>
-      </section>
+      </StickyPreviewCard>
 
       {/* 2. TOP TYPOGRAPHY ELEMENT SELECTOR + CANVA-STYLE FONT TOOLBAR */}
       <section className="glass-card relative z-20 space-y-4 p-5">
@@ -1025,7 +1021,7 @@ export function TypographyPanel() {
                   Italic display accent used inside the Hero headline
                 </div>
               </div>
-              <SegmentedControl<"instrument" | "georgia" | "sans">
+              <PremiumDropdown<"instrument" | "georgia" | "sans">
                 size="sm"
                 value={draft.serifAccent}
                 onChange={(serifAccent) =>
