@@ -43,10 +43,10 @@ import {
 } from "./panels/AppearanceLayoutPanels";
 import {
   BackgroundPanel,
-  ComponentStylingPanel,
   TableDataPanel,
-  TypographyPanel,
 } from "./panels/StylingDataPanels";
+import { TypographyPanel } from "./panels/TypographyPanel";
+import { ComponentStylingPanel } from "./panels/ComponentStylingPanel";
 
 interface CategoryMeta {
   id: SettingsCategoryId;
