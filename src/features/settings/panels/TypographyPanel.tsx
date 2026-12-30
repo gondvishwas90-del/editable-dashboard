@@ -691,9 +691,9 @@ export function TypographyPanel() {
       <div
         data-preview-scope="true"
         style={previewVars as React.CSSProperties}
-        className="glass-inset space-y-3 rounded-[20px] p-4"
+        className="glass-inset space-y-2 rounded-[18px] p-3"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px]">
           <span className="font-semibold uppercase tracking-wider text-[var(--faint)]">
             Click any sample text below to edit that type
           </span>
@@ -703,7 +703,7 @@ export function TypographyPanel() {
         </div>
 
         <div
-          className="space-y-2.5 rounded-[16px] border border-white/45 bg-white/35 p-4"
+          className="space-y-2 rounded-[14px] border border-white/45 bg-white/35 p-3"
           style={{ fontFamily: "var(--typo-body-font)" }}
         >
             {/* H1 Sample */}
@@ -713,12 +713,12 @@ export function TypographyPanel() {
               data-no-text-override="true"
               onClick={() => setSelectedRole("h1")}
               className={cn(
-                "block w-full cursor-pointer rounded-[12px] px-2.5 py-1.5 text-left transition-all hover:bg-white/40",
+                "block w-full cursor-pointer rounded-[10px] px-2 py-1 text-left transition-all hover:bg-white/40",
                 (selectedRole === "h1" || selectedRole === "all") &&
                   "ring-1 ring-[var(--accent)]/40 bg-white/25"
               )}
             >
-              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--accent)]">
+              <div className="mb-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--accent)]">
                 H1 Page Title · {getFontDisplayLabel(draft.typographyRoles.h1.fontFamily)} ({draft.typographyRoles.h1.fontSize}px)
               </div>
               <div
@@ -744,16 +744,16 @@ export function TypographyPanel() {
               </div>
             </button>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
               {/* Heading + Description Sample */}
-              <div className="space-y-2 md:col-span-2">
+              <div className="space-y-1.5 md:col-span-2">
                 <button
                   type="button"
                   data-no-btn-override="true"
                   data-no-text-override="true"
                   onClick={() => setSelectedRole("heading")}
                   className={cn(
-                    "block w-full cursor-pointer rounded-[12px] px-2.5 py-1.5 text-left transition-all hover:bg-white/40",
+                    "block w-full cursor-pointer rounded-[10px] px-2 py-1 text-left transition-all hover:bg-white/40",
                     (selectedRole === "heading" || selectedRole === "all") &&
                       "ring-1 ring-[var(--accent)]/40 bg-white/25"
                   )}
@@ -781,7 +781,7 @@ export function TypographyPanel() {
                   data-no-text-override="true"
                   onClick={() => setSelectedRole("description")}
                   className={cn(
-                    "block w-full cursor-pointer rounded-[12px] px-2.5 py-1.5 text-left transition-all hover:bg-white/40",
+                    "block w-full cursor-pointer rounded-[10px] px-2 py-1 text-left transition-all hover:bg-white/40",
                     (selectedRole === "description" || selectedRole === "all") &&
                       "ring-1 ring-[var(--accent)]/40 bg-white/25"
                   )}
@@ -805,7 +805,7 @@ export function TypographyPanel() {
               </div>
 
               {/* KPI + Caption Sample */}
-              <div className="flex flex-col justify-between gap-2 rounded-[14px] border border-white/50 bg-white/35 p-3">
+              <div className="flex flex-col justify-between gap-1.5 rounded-[12px] border border-white/50 bg-white/35 p-2.5">
                 <button
                   type="button"
                   data-no-btn-override="true"

@@ -163,7 +163,7 @@ export function PreviewSaveBar({
   onReset?: () => void;
 }) {
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-4">
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--line)] pb-3">
       <div className="flex flex-wrap items-center gap-2.5">
         <span className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold text-[var(--ink)]">
           <Eye className="h-3.5 w-3.5 text-[var(--accent)]" />
@@ -293,11 +293,11 @@ export function PreviewSplitLayout({
   }
 
   return (
-    <div className="flex flex-col gap-4 lg:h-[calc(100vh-152px)] lg:min-h-[540px]">
-      {/* Fixed Upper Preview Pane — never overlapped or underlapped */}
-      <section className="glass-card shrink-0 p-5">
+    <div className="flex flex-col gap-4 lg:h-[calc(100vh-148px)] lg:min-h-[540px]">
+      {/* Fixed Upper Preview Pane — no internal scroll, never overlapped or underlapped */}
+      <section className="glass-card shrink-0 p-4">
         {pinButton}
-        <div className="max-h-[42vh] overflow-y-auto pr-0.5">{preview}</div>
+        <div>{preview}</div>
       </section>
 
       {/* Independent Lower Scrollable Options Pane */}
