@@ -332,36 +332,11 @@ export function Sidebar() {
 
   const sidebarContent = (
     <>
-      {!isFloating && (
-        <button
-          type="button"
-          onClick={toggleSidebarMode}
-          title={isDock ? "Expand sidebar ([)" : "Fold sidebar into a dock ([)"}
-          aria-label={isDock ? "Expand sidebar" : "Collapse sidebar"}
-          className={cn(
-            "absolute top-8 z-20 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-black/10 bg-white text-[#161412] shadow-md transition-transform hover:scale-105",
-            isRight ? "-left-3.5" : "-right-3.5"
-          )}
-        >
-          {isRight ? (
-            isDock ? (
-              <ChevronLeft className="h-3.5 w-3.5" />
-            ) : (
-              <ChevronRight className="h-3.5 w-3.5" />
-            )
-          ) : isDock ? (
-            <ChevronRight className="h-3.5 w-3.5" />
-          ) : (
-            <ChevronLeft className="h-3.5 w-3.5" />
-          )}
-        </button>
-      )}
-
       {/* Brand Header */}
       <div
         className={cn(
           "flex items-center justify-between gap-2.5 px-1 pt-1 pb-3",
-          isDock && !isFloating && "justify-center px-0"
+          isDock && !isFloating && "flex-col justify-center gap-2 px-0"
         )}
       >
         <div className="flex min-w-0 items-center gap-2.5">
@@ -386,6 +361,29 @@ export function Sidebar() {
             </div>
           )}
         </div>
+
+        {!isFloating && (
+          <button
+            type="button"
+            data-no-btn-override="true"
+            onClick={toggleSidebarMode}
+            title={isDock ? "Expand sidebar ([)" : "Collapse sidebar ([)"}
+            aria-label={isDock ? "Expand sidebar" : "Collapse sidebar"}
+            className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-black/10 bg-white/95 text-[#161412] shadow-sm transition-transform hover:scale-105"
+          >
+            {isRight ? (
+              isDock ? (
+                <ChevronLeft className="h-3.5 w-3.5" data-no-icon-override="true" />
+              ) : (
+                <ChevronRight className="h-3.5 w-3.5" data-no-icon-override="true" />
+              )
+            ) : isDock ? (
+              <ChevronRight className="h-3.5 w-3.5" data-no-icon-override="true" />
+            ) : (
+              <ChevronLeft className="h-3.5 w-3.5" data-no-icon-override="true" />
+            )}
+          </button>
+        )}
 
         {isFloating && (
           <div className="flex items-center gap-1">
