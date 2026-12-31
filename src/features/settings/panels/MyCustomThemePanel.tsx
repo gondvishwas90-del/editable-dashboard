@@ -360,7 +360,7 @@ export function MyCustomThemePanel() {
     <div className="space-y-2.5">
       {/* Top Action Toolbar: Name + Draft + Save & Apply */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--line)] pb-2.5">
-        <div className="flex min-w-[200px] flex-1 items-center gap-2">
+        <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:min-w-[200px] sm:flex-1">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent)]/15 text-[var(--accent)]">
             <Wand2 className="h-3.5 w-3.5" data-no-icon-override="true" />
           </span>
@@ -370,7 +370,7 @@ export function MyCustomThemePanel() {
             onChange={(e) => setThemeName(e.target.value)}
             placeholder="Name your custom theme..."
             aria-label="Custom theme name"
-            className="glass-inset min-w-[160px] flex-1 rounded-full px-3.5 py-1.5 text-[13px] font-semibold text-[var(--ink)] outline-none placeholder:text-[var(--faint)]"
+            className="glass-inset min-w-0 flex-1 rounded-full px-3.5 py-1.5 text-[13px] font-semibold text-[var(--ink)] outline-none placeholder:text-[var(--faint)]"
           />
           <span
             className={cn(
@@ -465,7 +465,7 @@ export function MyCustomThemePanel() {
 
         <div
           className={cn(
-            "relative z-10 flex gap-2.5",
+            "relative z-10 flex min-w-0 gap-2 sm:gap-2.5",
             draftConfig.sidebarPosition === "header"
               ? "flex-col"
               : draftConfig.sidebarPosition === "right"
@@ -485,12 +485,12 @@ export function MyCustomThemePanel() {
           ) : (
             <div
               className={cn(
-                "shrink-0 rounded-[14px] border border-white/35 p-2 text-white transition-all",
+                "shrink-0 overflow-hidden rounded-[14px] border border-white/35 p-1.5 text-white transition-all sm:p-2",
                 draftConfig.sidebarPosition === "header"
-                  ? "flex items-center justify-between"
+                  ? "flex items-center justify-between gap-2"
                   : draftConfig.sidebarMode === "dock"
                     ? "flex w-10 flex-col items-center gap-1.5"
-                    : "flex w-20 flex-col gap-1.5 sm:w-28"
+                    : "flex w-[94px] flex-col gap-1.5 sm:w-28"
               )}
               style={{
                 background: previewSidebarBg,
@@ -500,17 +500,23 @@ export function MyCustomThemePanel() {
               }}
             >
               <span
-                className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold text-white"
+                className="inline-flex max-w-full items-center gap-1.5 overflow-hidden rounded-full px-2 py-0.5 text-[9.5px] font-semibold text-white sm:text-[10px]"
                 style={{ backgroundColor: accentHex }}
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-white" />
-                {draftConfig.sidebarMode !== "dock" && "Dashboard"}
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-white" />
+                {draftConfig.sidebarMode !== "dock" && (
+                  <span className="truncate">Dashboard</span>
+                )}
               </span>
               {draftConfig.sidebarPosition !== "header" &&
                 draftConfig.sidebarMode !== "dock" && (
                   <>
-                    <span className="px-2 text-[9.5px] opacity-75">Analytics</span>
-                    <span className="px-2 text-[9.5px] opacity-75">Projects</span>
+                    <span className="truncate px-2 text-[9px] opacity-75 sm:text-[9.5px]">
+                      Analytics
+                    </span>
+                    <span className="truncate px-2 text-[9px] opacity-75 sm:text-[9.5px]">
+                      Projects
+                    </span>
                   </>
                 )}
             </div>
@@ -612,7 +618,7 @@ export function MyCustomThemePanel() {
 
               {/* Sample Glass Card + Bars */}
               <div
-                className="sm:col-span-2 flex items-center justify-between gap-3 p-2.5"
+                className="sm:col-span-2 flex min-w-0 flex-wrap items-center justify-between gap-2.5 p-2.5 sm:flex-nowrap sm:gap-3"
                 style={{
                   background: previewCardBg,
                   borderRadius: `${Math.min(20, draftConfig.cardRadius)}px`,
@@ -626,7 +632,7 @@ export function MyCustomThemePanel() {
                   ),
                 }}
               >
-                <div className="min-w-0 space-y-1">
+                <div className="min-w-0 flex-1 space-y-1">
                   <div
                     className="truncate"
                     style={{
@@ -651,7 +657,7 @@ export function MyCustomThemePanel() {
                     readOnly
                     value="Input sample"
                     aria-label="Preview input"
-                    className="mt-1 w-28 px-2 py-0.5 text-[10px] outline-none"
+                    className="mt-1 w-full max-w-[112px] px-2 py-0.5 text-[10px] outline-none"
                     style={{
                       color: previewInk,
                       borderRadius: previewBtnRadius,
@@ -1132,7 +1138,10 @@ export function MyCustomThemePanel() {
                   subtitle="Outline stroke around bento cards"
                   color={draftConfig.cardBorderColor}
                   onChange={(v) => setCfg("cardBorderColor", v)}
+                  density={draftConfig.cardBorderOpacity}
+                  onDensityChange={(v) => setCfg("cardBorderOpacity", v)}
                   swatches={["#ffffff", "#e5d5ca", "#eb5f42", "#3d84f5", "#8b62f5", "#171513"]}
+                  defaultColor="#ffffff"
                 />
                 <ColorSwatchBar
                   label="Icons tint"

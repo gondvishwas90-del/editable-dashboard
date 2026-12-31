@@ -31,9 +31,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${roboto.variable} ${instrumentSerif.variable} h-full antialiased`}
+      className={`${inter.variable} ${roboto.variable} ${instrumentSerif.variable} min-h-full antialiased`}
     >
-      <body className="min-h-full">
+      <body className="min-h-screen">
         <StudioProvider>{children}</StudioProvider>
         {process.env.NODE_ENV === "development" && (
           <Agentation endpoint="http://localhost:4747" />

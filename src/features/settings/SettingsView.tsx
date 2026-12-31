@@ -259,10 +259,18 @@ export function SettingsView() {
     ? { backdropFilter: railBlurFilter, WebkitBackdropFilter: railBlurFilter }
     : undefined;
 
+  const stageBlurPx = Math.round((settings.glassFrost / 100) * 44);
+  const stageFilter = usesBlur
+    ? `blur(${stageBlurPx}px) saturate(1.22)`
+    : undefined;
+  const stageBlurStyle = stageFilter
+    ? { backdropFilter: stageFilter, WebkitBackdropFilter: stageFilter }
+    : undefined;
+
   return (
     <div
       className={cn(
-        "intro-animate flex gap-5",
+        "intro-animate flex gap-3 sm:gap-5",
         getNavLayoutDirectionClass(settings.sidebarPosition, true)
       )}
     >
@@ -593,8 +601,17 @@ export function SettingsView() {
       />
 
       {/* Settings Detail Stage */}
-      <div className="min-w-0 flex-1 space-y-4">
-        <header className="flex flex-wrap items-center justify-between gap-4 px-1">
+      <main
+        className={cn(
+          "studio-stage min-w-0 flex-1 overflow-x-clip rounded-[26px] p-3.5 sm:rounded-[34px] sm:p-5 md:p-6",
+          settings.containerWidth === "full"
+            ? "sm:min-h-[calc(100vh-24px)]"
+            : "sm:min-h-[calc(100vh-48px)]"
+        )}
+        style={stageBlurStyle}
+      >
+        <div className="relative z-10 space-y-4">
+          <header className="flex flex-wrap items-center justify-between gap-4 px-1">
           <div>
             <h1 className="text-[36px] font-semibold leading-[1.08] tracking-[-1.1px] text-[var(--ink)]">
               {activeCategoryMeta.label}
@@ -1097,7 +1114,8 @@ export function SettingsView() {
             </div>
           </section>
         )}
-      </div>
+        </div>
+      </main>
 
       <ConfirmDialog
         open={resetConfirmOpen}

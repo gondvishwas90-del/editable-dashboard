@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { BrandMark } from "./BrandMark";
@@ -122,9 +123,14 @@ export function AdaptiveNavRail({
   renderMobileBar,
 }: AdaptiveNavRailProps) {
   const viewport = useViewportSize();
+  const [mounted, setMounted] = useState(false);
   const [floatingOpen, setFloatingOpen] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [dragPos, setDragPos] = useState<RailFloatingPosition | null>(null);
+
+  useEffect(() => {
+    queueMicrotask(() => setMounted(true));
+  }, []);
 
   const dragRef = useRef<{
     startX: number;
@@ -232,7 +238,7 @@ export function AdaptiveNavRail({
       <header
         className={cn(
           surfaceClassName,
-          "sticky top-2.5 z-30 flex w-full items-center justify-between gap-2 rounded-[20px] px-3 py-2 sm:top-4 sm:gap-3 sm:rounded-[26px] sm:px-4 sm:py-2.5",
+          "relative z-30 flex w-full items-center justify-between gap-2 rounded-[20px] px-3 py-2 sm:gap-3 sm:rounded-[26px] sm:px-4 sm:py-2.5 lg:sticky lg:top-4",
           headerClassName
         )}
         style={blurStyle}
@@ -243,7 +249,8 @@ export function AdaptiveNavRail({
   }
 
   if (isFloating) {
-    return (
+    if (!mounted) return null;
+    return createPortal(
       <>
         {floatingOpen && (
           <div
@@ -318,7 +325,8 @@ export function AdaptiveNavRail({
             </span>
           )}
         </button>
-      </>
+      </>,
+      document.body
     );
   }
 
@@ -328,7 +336,7 @@ export function AdaptiveNavRail({
       <div
         className={cn(
           surfaceClassName,
-          "sticky top-2.5 z-30 flex w-full items-center justify-between gap-2 rounded-[20px] px-3 py-2 lg:hidden",
+          "relative z-30 flex w-full items-center justify-between gap-2 rounded-[20px] px-3 py-2 lg:hidden",
           isRight && "flex-row-reverse"
         )}
         style={blurStyle}
@@ -352,33 +360,40 @@ export function AdaptiveNavRail({
         )}
       </div>
 
-      {mobileDrawerOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/35 backdrop-blur-xs lg:hidden"
-          onClick={() => setMobileDrawerOpen(false)}
-          aria-hidden="true"
-        />
-      )}
+      {mounted &&
+        mobileDrawerOpen &&
+        createPortal(
+          <>
+            <div
+              className="fixed inset-0 z-40 bg-black/35 backdrop-blur-xs lg:hidden"
+              onClick={() => setMobileDrawerOpen(false)}
+              aria-hidden="true"
+            />
 
-      {mobileDrawerOpen && (
-        <aside
-          className={cn(
-            surfaceClassName,
-            "fixed inset-y-3 z-50 flex w-[min(284px,calc(100vw-24px))] flex-col overflow-y-auto rounded-[24px] p-3 shadow-2xl lg:hidden",
-            isRight ? "right-3" : "left-3"
-          )}
-          style={blurStyle}
-        >
-          {renderVertical({
-            isDock: false,
-            isRight,
-            isFloating: false,
-            isDrawer: true,
-            isFloatingRightHalf: isRight,
-            closeFloating: () => setMobileDrawerOpen(false),
-          })}
-        </aside>
-      )}
+            <aside
+              className={cn(
+                surfaceClassName,
+                "fixed top-3 z-50 flex max-h-[calc(100dvh-24px)] w-[min(284px,calc(100vw-24px))] flex-col overflow-y-auto rounded-[24px] p-3 shadow-2xl lg:hidden",
+                isRight ? "right-3" : "left-3"
+              )}
+              style={{
+                backdropFilter: "blur(32px) saturate(1.26)",
+                WebkitBackdropFilter: "blur(32px) saturate(1.26)",
+                ...blurStyle,
+              }}
+            >
+              {renderVertical({
+                isDock: false,
+                isRight,
+                isFloating: false,
+                isDrawer: true,
+                isFloatingRightHalf: isRight,
+                closeFloating: () => setMobileDrawerOpen(false),
+              })}
+            </aside>
+          </>,
+          document.body
+        )}
 
       {/* Desktop Sticky Sidebar (>= lg) */}
       <aside

@@ -11,7 +11,7 @@ export function RoomBackdrop() {
   if (settings.backgroundMode === "solid" || settings.backgroundMode === "custom") {
     return (
       <div
-        className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none transition-colors duration-300"
+        className="pointer-events-none fixed -inset-x-4 -top-12 -bottom-12 z-0 transform-gpu overflow-hidden select-none transition-colors duration-300"
         style={{ backgroundColor: settings.backgroundColor || "#d9c6b4" }}
         aria-hidden="true"
       />
@@ -46,7 +46,7 @@ export function RoomBackdrop() {
     };
     return (
       <div
-        className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none transition-all duration-300"
+        className="pointer-events-none fixed -inset-x-4 -top-12 -bottom-12 z-0 transform-gpu overflow-hidden select-none transition-colors duration-300"
         style={patternStyles[settings.backgroundPattern] ?? patternStyles.dots}
         aria-hidden="true"
       />
@@ -64,17 +64,18 @@ export function RoomBackdrop() {
 
   return (
     <div
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none"
+      className="pointer-events-none fixed -inset-x-4 -top-12 -bottom-12 z-0 transform-gpu overflow-hidden select-none"
+      style={{ backfaceVisibility: "hidden" }}
       aria-hidden="true"
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={settings.backgroundImage || "/images/room-backdrop.jpg"}
         alt=""
-        className={`h-full w-full object-cover object-center transition-all duration-300 ${
+        className={`h-full w-full object-cover object-center ${
           isDefaultLoft ? "scale-x-[-1]" : ""
         }`}
-        style={{ filter: toneFilter }}
+        style={{ filter: toneFilter, backfaceVisibility: "hidden" }}
       />
       {/* Warm architectural sunlight & shadow balance */}
       <div

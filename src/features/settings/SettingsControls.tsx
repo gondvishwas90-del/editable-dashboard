@@ -275,27 +275,27 @@ export function PreviewSplitLayout({
 
   if (!pinned) {
     return (
-      <div className="space-y-5">
-        <section className="glass-card p-5">
+      <div className="space-y-4 sm:space-y-5">
+        <section className="glass-card p-3.5 sm:p-5">
           {pinButton}
           {preview}
         </section>
-        <div className="space-y-5">{children}</div>
+        <div className="space-y-4 sm:space-y-5">{children}</div>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-3.5 lg:h-[calc(100vh-156px)] lg:min-h-[540px]">
-      {/* Fixed Upper Preview Pane — pinned on desktop; flows naturally on phones */}
-      <section className="glass-card shrink-0 p-3 sm:p-3.5">
-        <div className="hidden lg:block">{pinButton}</div>
+    <div className="flex h-[calc(100dvh-176px)] min-h-[440px] flex-col gap-2.5 sm:h-[calc(100dvh-184px)] sm:gap-3.5 lg:h-[calc(100vh-156px)] lg:min-h-[540px]">
+      {/* Fixed Upper Preview Pane — always sticks at top without overlapping or underlapping */}
+      <section className="glass-card max-h-[45dvh] shrink-0 overflow-y-auto p-3 sm:p-3.5 lg:max-h-none lg:overflow-visible">
+        {pinButton}
         <div>{preview}</div>
       </section>
 
-      {/* Framed Lower Scrollable Options Tray on desktop; natural vertical stack on phones */}
-      <div className="lg:min-h-[260px] lg:flex-1 lg:overflow-hidden lg:rounded-[28px] lg:border lg:border-white/45 lg:bg-white/14 lg:p-2 lg:shadow-[inset_0_1px_0_rgba(255,255,255,0.45)]">
-        <div className="preview-scroll-mask space-y-4 lg:h-full lg:overflow-y-auto lg:rounded-[20px] lg:px-1.5 lg:py-2">
+      {/* Framed Lower Scrollable Options Tray — stays cleanly below preview */}
+      <div className="min-h-[190px] flex-1 overflow-hidden rounded-[22px] border border-white/45 bg-white/14 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] sm:rounded-[28px] sm:p-2 lg:min-h-[260px]">
+        <div className="preview-scroll-mask h-full space-y-4 overflow-y-auto rounded-[18px] px-1 py-1.5 sm:rounded-[20px] sm:px-1.5 sm:py-2">
           {children}
         </div>
       </div>

@@ -65,29 +65,21 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
           : "max-w-[1400px]";
 
   const outerPaddingClass = isFullWidth
-    ? "px-2 py-2 sm:px-3 sm:py-3"
-    : "px-2.5 py-2.5 sm:px-4 sm:py-4 md:px-10 md:py-6";
+    ? "px-2 pt-2 pb-16 sm:px-3 sm:py-3"
+    : "px-2.5 pt-2.5 pb-16 sm:px-4 sm:py-4 md:px-10 md:py-6";
 
   const stageMinHeightClass = isFullWidth
-    ? "min-h-[calc(100vh-16px)] md:min-h-[calc(100vh-24px)]"
-    : "min-h-[calc(100vh-24px)] sm:min-h-[calc(100vh-48px)]";
+    ? "sm:min-h-[calc(100vh-16px)] md:min-h-[calc(100vh-24px)]"
+    : "sm:min-h-[calc(100vh-48px)]";
 
-  // Dedicated full-screen Settings experience (separate from Dashboard shell)
+  // Dedicated full-screen Settings experience (uses its own AdaptiveNavRail + studio-stage sibling)
   if (activeNav === "settings") {
     return (
       <div className={cn("relative min-h-screen w-full overflow-x-clip", outerPaddingClass)}>
         <RoomBackdrop />
 
         <div className={cn("relative z-10 mx-auto w-full", maxWidthClass)}>
-          <main
-            className={cn(
-              "studio-stage w-full rounded-[22px] p-3 sm:rounded-[34px] sm:p-4 md:p-6",
-              stageMinHeightClass
-            )}
-            style={stageBlurStyle}
-          >
-            <div className="relative z-10">{children}</div>
-          </main>
+          {children}
         </div>
 
         <CommandPalette />
@@ -114,7 +106,7 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
 
         <main
           className={cn(
-            "studio-stage min-w-0 flex-1 rounded-[22px] p-3.5 sm:rounded-[34px] sm:p-6 md:p-8",
+            "studio-stage min-w-0 flex-1 overflow-x-clip rounded-[26px] p-3.5 sm:rounded-[34px] sm:p-6 md:p-8",
             stageMinHeightClass
           )}
           style={stageBlurStyle}
