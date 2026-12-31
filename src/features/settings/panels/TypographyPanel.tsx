@@ -135,7 +135,7 @@ function CanvaFontCombobox({
   };
 
   return (
-    <div ref={containerRef} className="relative min-w-[200px] flex-1 sm:max-w-[250px]">
+    <div ref={containerRef} className="relative w-full min-w-0 sm:min-w-[200px] sm:flex-1 sm:max-w-[250px]">
       <div className="glass-inset flex h-10 items-center justify-between gap-1.5 rounded-[12px] border border-[var(--line-2)] px-3 transition-colors focus-within:border-[var(--accent)]">
         <Search className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" />
         <input
@@ -732,9 +732,10 @@ export function TypographyPanel() {
                 H1 Page Title · {getFontDisplayLabel(draft.typographyRoles.h1.fontFamily)} ({draft.typographyRoles.h1.fontSize}px)
               </div>
               <div
+                className="break-words"
                 style={{
                   fontFamily: "var(--typo-h1-font)",
-                  fontSize: "var(--typo-h1-size)",
+                  fontSize: "clamp(20px, 5.4vw, var(--typo-h1-size))",
                   fontWeight: "var(--typo-h1-weight)",
                   lineHeight: "var(--typo-h1-lh)",
                   letterSpacing: "var(--typo-h1-ls)",
@@ -831,10 +832,10 @@ export function TypographyPanel() {
                     KPI · {draft.typographyRoles.kpi.fontSize}px
                   </div>
                   <div
-                    className={draft.tabularNumbers ? "tabular-nums" : ""}
+                    className={cn("break-words", draft.tabularNumbers ? "tabular-nums" : "")}
                     style={{
                       fontFamily: "var(--typo-kpi-font)",
-                      fontSize: "var(--typo-kpi-size)",
+                      fontSize: "clamp(22px, 5.5vw, var(--typo-kpi-size))",
                       fontWeight: "var(--typo-kpi-weight)",
                       lineHeight: "var(--typo-kpi-lh)",
                       letterSpacing: "var(--typo-kpi-ls)",

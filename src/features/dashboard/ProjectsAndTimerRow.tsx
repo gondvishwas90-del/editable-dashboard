@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { ArrowRight, ChevronDown, Play, Plus, Square } from "lucide-react";
+import { ArrowRight, Play, Plus, Square } from "lucide-react";
 import { PROJECTS_IN_FLIGHT } from "@/constants/dashboard-data";
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
 import { formatClock, formatTimeLabel } from "@/utils/formatters";
-import { AvatarBadge } from "@/components/ui/AvatarBadge";
+import { StudioAvatar } from "@/components/layout/StudioAvatar";
+import { PremiumDropdown } from "@/components/ui/PremiumDropdown";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 
 export function ProjectsInFlightCard({ slotMode = false }: { slotMode?: boolean }) {
@@ -86,7 +87,7 @@ export function ProjectsInFlightCard({ slotMode = false }: { slotMode?: boolean 
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <SegmentedControl<"due" | "progress">
               size="sm"
               value={projectSort}
@@ -140,7 +141,7 @@ export function ProjectsInFlightCard({ slotMode = false }: { slotMode?: boolean 
                 )}
               >
                 {/* Left Identity */}
-                <div className="flex min-w-[205px] flex-1 items-center gap-3">
+                <div className="flex min-w-0 flex-1 basis-full items-center gap-3 sm:basis-auto sm:min-w-[205px]">
                   {tableDisplay.showRowNumbers && (
                     <span className="w-5 shrink-0 text-center text-[11.5px] font-semibold tabular-nums text-[var(--faint)]">
                       {index + 1}
@@ -183,7 +184,7 @@ export function ProjectsInFlightCard({ slotMode = false }: { slotMode?: boolean 
 
                 {/* Progress Bar */}
                 {tableDisplay.visibleColumns.progress && (
-                  <div className="w-[140px] shrink-0">
+                  <div className="min-w-[110px] flex-1 sm:w-[140px] sm:flex-none shrink-0">
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/8">
                       <div
                         className="h-full rounded-full transition-all"
@@ -203,7 +204,7 @@ export function ProjectsInFlightCard({ slotMode = false }: { slotMode?: boolean 
                 {tableDisplay.visibleColumns.team && (
                   <div className="flex items-center -space-x-2">
                     {proj.assignees.map((avatarId) => (
-                      <AvatarBadge key={avatarId} avatarId={avatarId} size={26} />
+                      <StudioAvatar key={avatarId} avatarId={avatarId} size={26} />
                     ))}
                   </div>
                 )}
@@ -275,20 +276,18 @@ export function TimeTrackerCard({ slotMode = false }: { slotMode?: boolean }) {
           </div>
 
           {/* Project Selector */}
-          <div className="relative mt-4">
-            <select
+          <div className="mt-4">
+            <PremiumDropdown<string>
+              size="sm"
+              ariaLabel="Select project for timer"
               value={selectedTimerProject}
-              onChange={(e) => setSelectedTimerProject(e.target.value)}
-              aria-label="Select project for timer"
-              className="glass-pill w-full cursor-pointer appearance-none rounded-full px-4 py-2.5 pr-9 text-[13px] font-medium text-[var(--ink)] outline-none"
-            >
-              {PROJECTS_IN_FLIGHT.map((proj) => (
-                <option key={proj.id} value={proj.name}>
-                  {proj.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
+              onChange={setSelectedTimerProject}
+              className="w-full rounded-full"
+              options={PROJECTS_IN_FLIGHT.map((proj) => ({
+                value: proj.name,
+                label: proj.name,
+              }))}
+            />
           </div>
 
           {/* Start/Stop CTA */}
@@ -323,7 +322,7 @@ export function TimeTrackerCard({ slotMode = false }: { slotMode?: boolean }) {
               className="flex items-center justify-between gap-2 text-[12px]"
             >
               <div className="flex min-w-0 items-center gap-2.5">
-                <AvatarBadge avatarId={log.avatarId} size={28} />
+                <StudioAvatar avatarId={log.avatarId} size={28} />
                 <div className="min-w-0">
                   <div className="truncate font-semibold text-[var(--ink)]">
                     {log.project}

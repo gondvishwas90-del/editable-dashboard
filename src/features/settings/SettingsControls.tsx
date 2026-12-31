@@ -1,10 +1,15 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, Eye, Pin, PinOff, Pipette, RotateCcw } from "lucide-react";
+import { Check, Eye, Pin, PinOff, RotateCcw } from "lucide-react";
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
 import { ConfirmDialog, type ConfirmDialogVariant } from "@/components/ui/ConfirmDialog";
+import { ColorSwatchPicker } from "@/components/ui/ColorSwatchPicker";
+import { RangeSlider } from "@/components/ui/RangeSlider";
+import { sliderTrackBg } from "@/utils/color";
+
+export { sliderTrackBg };
 
 export interface ColorDensityConfig {
   id: string;
@@ -16,11 +21,6 @@ export interface ColorDensityConfig {
   setDensity: (val: number) => void;
   defaultDensity: number;
   swatches: string[];
-}
-
-export function sliderTrackBg(value: number, min = 0, max = 100): string {
-  const pct = Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100));
-  return `linear-gradient(to right, var(--accent) 0%, var(--accent) ${pct}%, rgba(40,24,20,0.16) ${pct}%, rgba(40,24,20,0.16) 100%)`;
 }
 
 export function ToggleSwitch({
@@ -96,56 +96,23 @@ export function ColorDensityCard({ ctrl }: { ctrl: ColorDensityConfig }) {
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        {ctrl.swatches.map((hex) => (
-          <button
-            key={hex}
-            type="button"
-            data-no-btn-override="true"
-            onClick={() => ctrl.setColor(hex)}
-            aria-label={`${ctrl.label} ${hex}`}
-            className={cn(
-              "h-5 w-5 cursor-pointer rounded-full border border-black/15 transition-transform hover:scale-110",
-              ctrl.color.toLowerCase() === hex.toLowerCase() &&
-                "ring-2 ring-[var(--accent)] ring-offset-1"
-            )}
-            style={{ backgroundColor: hex }}
-          />
-        ))}
+      <ColorSwatchPicker
+        swatches={ctrl.swatches}
+        value={ctrl.color}
+        onChange={ctrl.setColor}
+        labelPrefix={ctrl.label}
+      />
 
-        <label className="relative flex h-5 cursor-pointer items-center gap-1 overflow-hidden rounded-full border border-[var(--line-2)] bg-white/85 px-2 text-[10.5px] font-medium text-[#161412]">
-          <Pipette className="pointer-events-none h-2.5 w-2.5" />
-          <span className="pointer-events-none">Pick</span>
-          <input
-            type="color"
-            value={ctrl.color || "#eb5f42"}
-            onChange={(e) => ctrl.setColor(e.target.value)}
-            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-            aria-label={`Custom ${ctrl.label}`}
-          />
-        </label>
-      </div>
-
-      <div>
-        <div className="mb-1 flex items-center justify-between text-[11px] text-[var(--muted)]">
-          <span>Density</span>
-          <span className="font-semibold tabular-nums text-[var(--ink)]">
-            {ctrl.density}%
-          </span>
-        </div>
-        <input
-          type="range"
-          min={0}
-          max={100}
-          value={ctrl.density}
-          onChange={(e) => ctrl.setDensity(Number(e.target.value))}
-          aria-label={`${ctrl.label} density`}
-          className="frost-slider"
-          style={{
-            background: `linear-gradient(to right, ${activeColor} 0%, ${activeColor} ${ctrl.density}%, rgba(40,24,20,0.16) ${ctrl.density}%, rgba(40,24,20,0.16) 100%)`,
-          }}
-        />
-      </div>
+      <RangeSlider
+        label="Density"
+        valueLabel={`${ctrl.density}%`}
+        value={ctrl.density}
+        min={0}
+        max={100}
+        onChange={ctrl.setDensity}
+        accentColor={activeColor}
+        ariaLabel={`${ctrl.label} density`}
+      />
     </div>
   );
 }
@@ -320,23 +287,15 @@ export function PreviewSplitLayout({
 
   return (
     <div className="flex flex-col gap-3.5 lg:h-[calc(100vh-156px)] lg:min-h-[540px]">
-      {/* Fixed Upper Preview Pane — no internal scroll, never overlapped or underlapped */}
-      <section className="glass-card shrink-0 p-3.5">
-        {pinButton}
+      {/* Fixed Upper Preview Pane — pinned on desktop; flows naturally on phones */}
+      <section className="glass-card shrink-0 p-3 sm:p-3.5">
+        <div className="hidden lg:block">{pinButton}</div>
         <div>{preview}</div>
       </section>
 
-      {/* Framed Lower Scrollable Options Tray — stays cleanly inside stage with soft edge fade */}
-      <div className="min-h-[260px] flex-1 overflow-hidden rounded-[28px] border border-white/45 bg-white/14 p-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)]">
-        <div
-          className="h-full space-y-4 overflow-y-auto rounded-[20px] px-1.5 py-2"
-          style={{
-            maskImage:
-              "linear-gradient(to bottom, transparent 0px, black 10px, black calc(100% - 12px), transparent 100%)",
-            WebkitMaskImage:
-              "linear-gradient(to bottom, transparent 0px, black 10px, black calc(100% - 12px), transparent 100%)",
-          }}
-        >
+      {/* Framed Lower Scrollable Options Tray on desktop; natural vertical stack on phones */}
+      <div className="lg:min-h-[260px] lg:flex-1 lg:overflow-hidden lg:rounded-[28px] lg:border lg:border-white/45 lg:bg-white/14 lg:p-2 lg:shadow-[inset_0_1px_0_rgba(255,255,255,0.45)]">
+        <div className="preview-scroll-mask space-y-4 lg:h-full lg:overflow-y-auto lg:rounded-[20px] lg:px-1.5 lg:py-2">
           {children}
         </div>
       </div>
@@ -344,48 +303,4 @@ export function PreviewSplitLayout({
   );
 }
 
-export function CustomRangeSlider({
-  label,
-  valueLabel,
-  value,
-  min,
-  max,
-  step = 1,
-  onChange,
-  accentColor,
-}: {
-  label: string;
-  valueLabel: string;
-  value: number;
-  min: number;
-  max: number;
-  step?: number;
-  onChange: (value: number) => void;
-  accentColor?: string;
-}) {
-  return (
-    <div>
-      <div className="mb-1.5 flex items-center justify-between text-[12px]">
-        <span className="font-medium text-[var(--muted)]">{label}</span>
-        <span className="font-semibold tabular-nums text-[var(--ink)]">
-          {valueLabel}
-        </span>
-      </div>
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-        aria-label={label}
-        className="frost-slider"
-        style={{
-          background: accentColor
-            ? `linear-gradient(to right, ${accentColor} 0%, ${accentColor} ${Math.max(0, Math.min(100, ((value - min) / Math.max(1e-6, max - min)) * 100))}%, rgba(40,24,20,0.16) ${Math.max(0, Math.min(100, ((value - min) / Math.max(1e-6, max - min)) * 100))}%, rgba(40,24,20,0.16) 100%)`
-            : sliderTrackBg(value, min, max),
-        }}
-      />
-    </div>
-  );
-}
+export { RangeSlider as CustomRangeSlider } from "@/components/ui/RangeSlider";

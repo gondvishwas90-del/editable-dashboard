@@ -1,39 +1,11 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import {
-  Activity,
-  BarChart3,
-  Briefcase,
-  Calendar,
-  FolderKanban,
-  Home,
-  Inbox,
-  Palette,
-  ReceiptText,
-  Settings,
-  Users,
-  Video,
-} from "lucide-react";
 import { SIDEBAR_SECTIONS } from "@/config/navigation";
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
-import type { NavItemId } from "@/types/dashboard";
-
-const ICONS: Record<NavItemId, React.ComponentType<{ className?: string }>> = {
-  dashboard: Home,
-  analytics: BarChart3,
-  projects: FolderKanban,
-  clients: Briefcase,
-  invoices: ReceiptText,
-  team: Users,
-  schedule: Calendar,
-  inbox: Inbox,
-  media: Video,
-  activity: Activity,
-  themes: Palette,
-  settings: Settings,
-};
+import { ModalShell } from "@/components/ui/ModalShell";
+import { NAV_ICONS } from "@/components/ui/NavIcon";
 
 export function CommandPalette() {
   const { commandOpen, setCommandOpen, setActiveNav, activeNav } = useStudio();
@@ -50,21 +22,17 @@ export function CommandPalette() {
     return allItems.filter((item) => item.label.toLowerCase().includes(q));
   }, [allItems, query]);
 
-  if (!commandOpen) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/28 px-4 pt-20 backdrop-blur-xs"
-      onClick={() => setCommandOpen(false)}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Command palette"
+    <ModalShell
+      open={commandOpen}
+      onClose={() => setCommandOpen(false)}
+      maxWidthClass="max-w-[540px]"
+      alignTop
+      backdropClassName="bg-black/28 backdrop-blur-xs"
+      panelClassName="studio-modal rounded-[24px] border border-white/70 bg-[#f6e6df]/95 shadow-2xl backdrop-blur-xl"
+      ariaLabel="Command palette"
     >
-      <div
-        className="studio-modal w-full max-w-[540px] overflow-hidden rounded-[24px] border border-white/70 bg-[#f6e6df]/95 shadow-2xl backdrop-blur-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Search Input */}
+      {/* Search Input */}
         <div className="flex items-center gap-3 border-b border-[var(--line)] px-4 py-3.5">
           <span
             className="h-6 w-6 shrink-0 rounded-full"
@@ -93,7 +61,7 @@ export function CommandPalette() {
         {/* Navigation List */}
         <div className="max-h-[380px] overflow-y-auto p-2">
           {filtered.map((item, idx) => {
-            const Icon = ICONS[item.id];
+            const Icon = NAV_ICONS[item.id];
             const isActive = item.id === activeNav && idx === 0 && !query;
             const highlighted = isActive || (idx === 0 && Boolean(query));
             return (
@@ -139,7 +107,6 @@ export function CommandPalette() {
             </div>
           )}
         </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 }

@@ -82,7 +82,7 @@ export function PremiumDropdown<T extends string>({
     const spaceBelow = vh - rect.bottom - 12;
     const spaceAbove = rect.top - 12;
     const openUp = spaceBelow < estimatedMenuHeight && spaceAbove > spaceBelow;
-    const menuWidth = Math.max(rect.width, 180);
+    const menuWidth = Math.min(vw - 24, Math.max(rect.width, 168));
     const clampedLeft = Math.max(12, Math.min(vw - menuWidth - 12, rect.right - menuWidth));
     const maxHeight = Math.max(140, Math.min(280, openUp ? spaceAbove - gap : spaceBelow - gap));
     const top = openUp
@@ -154,8 +154,8 @@ export function PremiumDropdown<T extends string>({
         className={cn(
           "premium-dropdown-trigger inline-flex cursor-pointer items-center justify-between gap-3 rounded-[13px] border text-left font-medium text-[var(--ink)] transition-all duration-200 active:scale-[0.98]",
           size === "sm"
-            ? "min-w-[164px] px-3.5 py-2 text-[12.5px]"
-            : "min-w-[184px] px-4 py-2 text-[13px]",
+            ? "min-w-[128px] px-3 py-2 text-[12.5px] sm:min-w-[164px] sm:px-3.5"
+            : "min-w-[140px] px-3.5 py-2 text-[13px] sm:min-w-[184px] sm:px-4",
           open && !closing && "ring-2 ring-[var(--accent)]/25 border-[var(--accent)]",
           className
         )}

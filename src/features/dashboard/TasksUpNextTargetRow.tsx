@@ -162,7 +162,7 @@ export function UpNextProCard({ slotMode = false }: { slotMode?: boolean }) {
           </div>
 
           {!upNextDismissed && nextEvent ? (
-            <div className="glass-inset flex items-center justify-between gap-2.5 rounded-[18px] px-3 py-2.5">
+            <div className="glass-inset flex flex-wrap items-center justify-between gap-2.5 rounded-[18px] px-3 py-2.5">
               <div className="shrink-0">
                 <div className="text-[13px] font-semibold tabular-nums text-[var(--ink)]">
                   {formatTimeLabel(nextEvent.time, settings.timeFormat)}

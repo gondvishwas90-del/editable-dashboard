@@ -5,7 +5,8 @@ import { ArrowUpRight, Plus } from "lucide-react";
 import { HERO_ORBIT_AVATAR_IDS } from "@/constants/dashboard-data";
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
-import { AvatarBadge } from "@/components/ui/AvatarBadge";
+import { StudioAvatar } from "@/components/layout/StudioAvatar";
+import { CircularRing } from "@/components/ui/CircularRing";
 
 export function HeroSprintCard({ slotMode = false }: { slotMode?: boolean }) {
   const { setActiveNav, pushToast } = useStudio();
@@ -14,7 +15,7 @@ export function HeroSprintCard({ slotMode = false }: { slotMode?: boolean }) {
     <section
       data-hover-name="Hero · Studio Sprint Overview"
       className={cn(
-        "hero-card flex h-full flex-col justify-between gap-6 p-6 text-white lg:flex-row lg:items-center lg:p-7",
+        "hero-card flex h-full flex-col justify-between gap-5 p-4 text-white sm:gap-6 sm:p-6 lg:flex-row lg:items-center lg:p-7",
         !slotMode && "col-span-12 lg:col-span-8"
       )}
     >
@@ -44,7 +45,7 @@ export function HeroSprintCard({ slotMode = false }: { slotMode?: boolean }) {
         </div>
 
         {/* Inline Metrics */}
-        <div className="mt-5 flex items-center gap-6">
+        <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3 sm:gap-6">
           <div>
             <div className="typo-kpi text-[24px] font-semibold leading-none tracking-tight !text-white">6</div>
             <div className="typo-caption mt-1 text-[11.5px] !text-white/78">projects live</div>
@@ -90,42 +91,21 @@ export function HeroSprintCard({ slotMode = false }: { slotMode?: boolean }) {
       {/* Right Ring & Orbiting Avatars */}
       <div
         data-hover-name="Sprint Progress Ring (100%)"
-        className="relative mx-auto flex h-[210px] w-[210px] shrink-0 items-center justify-center lg:mr-3"
+        className="relative mx-auto flex h-[210px] w-[210px] shrink-0 scale-[0.86] items-center justify-center sm:scale-100 lg:mr-3"
       >
-        <svg viewBox="0 0 180 180" className="h-[168px] w-[168px] -rotate-90">
-          <circle
-            cx="90"
-            cy="90"
-            r="74"
-            fill="none"
-            stroke="rgba(255,255,255,0.22)"
-            strokeWidth="10"
-          />
-          <circle
-            cx="90"
-            cy="90"
-            r="74"
-            fill="none"
-            stroke="#ffffff"
-            strokeWidth="10"
-            strokeLinecap="round"
-            strokeDasharray={2 * Math.PI * 74}
-            strokeDashoffset={0}
-          />
-        </svg>
-
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+        <CircularRing
+          percent={100}
+          size={168}
+          strokeWidth={10}
+          color="#ffffff"
+          trackColor="rgba(255,255,255,0.22)"
+          showMarkerDot
+        >
           <span className="text-[28px] font-semibold leading-none tracking-tight text-white">
             100%
           </span>
           <span className="mt-1 text-[11.5px] text-white/80">shipped</span>
-        </div>
-
-        {/* Small white indicator dot at 12 o'clock */}
-        <span
-          className="absolute top-[19px] left-1/2 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-white shadow"
-          aria-hidden="true"
-        />
+        </CircularRing>
 
         {/* Orbiting 6 Avatars */}
         {HERO_ORBIT_AVATAR_IDS.map((avatarId, index) => {
@@ -140,7 +120,7 @@ export function HeroSprintCard({ slotMode = false }: { slotMode?: boolean }) {
               className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full shadow-md"
               style={{ left: x, top: y }}
             >
-              <AvatarBadge avatarId={avatarId} size={32} />
+              <StudioAvatar avatarId={avatarId} size={32} />
             </div>
           );
         })}

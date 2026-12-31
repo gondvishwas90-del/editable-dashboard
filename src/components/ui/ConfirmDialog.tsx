@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
-import { createPortal } from "react-dom";
+import React from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -10,6 +9,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { ModalShell } from "./ModalShell";
 
 export type ConfirmDialogVariant = "accent" | "danger" | "warning" | "success";
 
@@ -73,44 +73,24 @@ export function ConfirmDialog({
   details,
   icon,
 }: ConfirmDialogProps) {
-  useEffect(() => {
-    if (!open) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [open, onClose]);
-
-  if (!open || typeof document === "undefined") return null;
-
   const meta = VARIANT_META[variant];
   const DefaultIcon = meta.DefaultIcon;
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[90] flex items-center justify-center bg-black/42 p-4 backdrop-blur-md"
-      onClick={onClose}
+  return (
+    <ModalShell
+      open={open}
+      onClose={onClose}
+      maxWidthClass="max-w-[440px]"
+      zIndexClass="z-[90]"
+      backdropClassName="bg-black/42 backdrop-blur-md"
+      panelClassName="glass-card intro-animate border border-white/65 p-6 shadow-2xl"
+      panelStyle={{
+        backdropFilter: "blur(36px) saturate(1.3)",
+        WebkitBackdropFilter: "blur(36px) saturate(1.3)",
+      }}
+      ariaLabelledBy="confirm-dialog-title"
+      showSpecular
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="confirm-dialog-title"
-        onClick={(e) => e.stopPropagation()}
-        className="glass-card intro-animate relative w-full max-w-[440px] overflow-hidden border border-white/65 p-6 shadow-2xl"
-        style={{
-          backdropFilter: "blur(36px) saturate(1.3)",
-          WebkitBackdropFilter: "blur(36px) saturate(1.3)",
-        }}
-      >
-        {/* Top specular highlight */}
-        <div
-          className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/90 to-transparent"
-          aria-hidden="true"
-        />
 
         <button
           type="button"
@@ -185,9 +165,7 @@ export function ConfirmDialog({
           >
             {confirmLabel}
           </button>
-        </div>
       </div>
-    </div>,
-    document.body
+    </ModalShell>
   );
 }

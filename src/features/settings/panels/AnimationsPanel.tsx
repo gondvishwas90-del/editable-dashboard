@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Check, ChevronDown, Play, Search, VolumeX } from "lucide-react";
+import { Check, ChevronDown, Play, VolumeX } from "lucide-react";
 import {
   ALL_ANIMATION_ITEMS,
   ANIMATION_CATEGORIES,
@@ -12,6 +12,7 @@ import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
 import type { AnimationCategoryId } from "@/types/dashboard";
 import { PremiumDropdown } from "@/components/ui/PremiumDropdown";
+import { SearchInput } from "@/components/ui/SearchInput";
 import { PreviewSaveBar, PreviewSplitLayout } from "../SettingsControls";
 import { AnimationPreviewStage } from "./AnimationPreviewStage";
 
@@ -175,17 +176,13 @@ export function AnimationsPanel() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="glass-inset flex items-center gap-2 rounded-full px-3.5 py-1.5">
-              <Search className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" />
-              <input
-                type="text"
-                value={filterQuery}
-                onChange={(e) => setFilterQuery(e.target.value)}
-                placeholder="Filter animations..."
-                aria-label="Filter animations"
-                className="w-36 bg-transparent text-[12.5px] text-[var(--ink)] outline-none placeholder:text-[var(--faint)]"
-              />
-            </div>
+            <SearchInput
+              value={filterQuery}
+              onChange={setFilterQuery}
+              placeholder="Filter animations..."
+              ariaLabel="Filter animations"
+              inputClassName="w-36"
+            />
 
             <PremiumDropdown<"0.5" | "0.75" | "1" | "1.25" | "1.5">
               size="sm"

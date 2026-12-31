@@ -9,7 +9,7 @@ import {
 } from "@/constants/dashboard-data";
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
-import { AvatarBadge } from "@/components/ui/AvatarBadge";
+import { StudioAvatar } from "@/components/layout/StudioAvatar";
 import { CircularRing } from "@/components/ui/CircularRing";
 import { TrendBadge } from "@/components/ui/TrendBadge";
 
@@ -50,7 +50,7 @@ export function TeamPulseCard({ slotMode = false }: { slotMode?: boolean }) {
               className="flex items-center justify-between gap-2"
             >
               <div className="flex min-w-0 items-center gap-3">
-                <AvatarBadge
+                <StudioAvatar
                   avatarId={member.avatarId}
                   size={36}
                   online={member.online}

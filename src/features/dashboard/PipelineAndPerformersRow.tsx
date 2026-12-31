@@ -9,7 +9,7 @@ import {
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
 import { getCurrencySymbol } from "@/utils/formatters";
-import { AvatarBadge } from "@/components/ui/AvatarBadge";
+import { StudioAvatar } from "@/components/layout/StudioAvatar";
 
 const RANK_BADGES: Record<number, string> = {
   1: "bg-[#f2ca52] text-[#593c00]",
@@ -54,7 +54,7 @@ export function ProjectPipelineCard({ slotMode = false }: { slotMode?: boolean }
             <div
               key={stage.id}
               data-hover-name={`Pipeline Stage · ${stage.label} (${stage.count})`}
-              className="grid grid-cols-[110px_1fr_24px_48px] items-center gap-3 text-[13px]"
+              className="grid grid-cols-[minmax(84px,auto)_1fr_20px_44px] items-center gap-2 text-[12.5px] sm:grid-cols-[110px_1fr_24px_48px] sm:gap-3 sm:text-[13px]"
             >
               <span className="flex items-center gap-2 font-medium text-[var(--ink)]">
                 <span
@@ -118,7 +118,7 @@ export function TopPerformersCard({ slotMode = false }: { slotMode?: boolean }) 
               <div
                 key={person.id}
                 data-hover-name={`Performer · ${person.name} (${person.tasks} tasks)`}
-                className="grid grid-cols-[24px_34px_1fr_96px_26px] items-center gap-2.5"
+                className="grid grid-cols-[22px_30px_1fr_56px_24px] items-center gap-2 sm:grid-cols-[24px_34px_1fr_96px_26px] sm:gap-2.5"
               >
                 <span
                   className={cn(
@@ -129,7 +129,7 @@ export function TopPerformersCard({ slotMode = false }: { slotMode?: boolean }) 
                   {person.rank}
                 </span>
 
-                <AvatarBadge avatarId={person.avatarId} size={32} />
+                <StudioAvatar avatarId={person.avatarId} size={32} />
 
                 <div className="min-w-0">
                   <div className="truncate text-[13px] font-semibold text-[var(--ink)]">

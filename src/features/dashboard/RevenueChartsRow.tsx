@@ -93,95 +93,105 @@ export function RevenueChartCard({ slotMode = false }: { slotMode?: boolean }) {
           </span>
         </div>
 
-        {/* Chart Area */}
-        <div className="relative mt-4 flex h-[225px] items-end gap-3 pt-4">
+        {/* Chart Area (horizontally scrollable on phones when 12m is dense) */}
+        <div className="relative mt-4 flex h-[225px] items-end gap-2 pt-4 sm:gap-3">
           {/* Y-axis ticks & dashed lines */}
-          <div className="flex h-full flex-col justify-between pb-6 pr-2 text-right text-[11px] tabular-nums text-[var(--faint)]">
+          <div className="flex h-full shrink-0 flex-col justify-between pb-6 pr-1 text-right text-[11px] tabular-nums text-[var(--faint)] sm:pr-2">
             {yTicks.map((tick) => (
               <span key={tick}>{tick === 0 ? "0" : `${tick}K`}</span>
             ))}
           </div>
 
-          <div className="relative flex h-full flex-1 flex-col justify-end pb-6">
-            {/* Horizontal grid lines */}
-            <div className="pointer-events-none absolute inset-x-0 top-1 bottom-6 flex flex-col justify-between">
-              {yTicks.map((tick) => (
-                <div
-                  key={tick}
-                  className={cn(
-                    "w-full border-t",
-                    tick === 0
-                      ? "border-[var(--line-2)]"
-                      : "border-dashed border-[var(--line)]"
-                  )}
-                />
-              ))}
-            </div>
-
-            {/* Columns */}
-            <div className="relative z-10 flex h-full items-end justify-around gap-2 px-2">
-              {series.map((pt) => {
-                const costPct = (pt.cost / maxY) * 100;
-                const profitPct = (pt.profit / maxY) * 100;
-                const isHovered = hoveredMonth === pt.month;
-                const highlightBar = isHovered || pt.isCurrent;
-                const total = pt.cost + pt.profit;
-
-                return (
+          <div className="min-w-0 flex-1 overflow-x-auto pb-1">
+            <div
+              className={cn(
+                "relative flex h-[205px] flex-col justify-end pb-6",
+                revenueTimeframe === "12m" ? "min-w-[420px] sm:min-w-0" : "min-w-[240px]"
+              )}
+            >
+              {/* Horizontal grid lines */}
+              <div className="pointer-events-none absolute inset-x-0 top-1 bottom-6 flex flex-col justify-between">
+                {yTicks.map((tick) => (
                   <div
-                    key={pt.month}
-                    data-hover-name={`Revenue · ${pt.month} (${sym}${total}K)`}
-                    onMouseEnter={() => setHoveredMonth(pt.month)}
-                    onMouseLeave={() => setHoveredMonth(null)}
-                    className="group relative flex h-full flex-1 flex-col items-center justify-end"
-                  >
-                    {/* Hover tooltip */}
-                    {isHovered && (
-                      <div className="studio-tooltip pointer-events-none absolute -top-3 z-20 whitespace-nowrap rounded-[10px] px-2.5 py-1 text-[11px] font-medium shadow-lg">
-                        {pt.month}: {sym}
-                        {total}K ({sym}
-                        {pt.profit}K profit)
-                      </div>
+                    key={tick}
+                    className={cn(
+                      "w-full border-t",
+                      tick === 0
+                        ? "border-[var(--line-2)]"
+                        : "border-dashed border-[var(--line)]"
                     )}
+                  />
+                ))}
+              </div>
 
+              {/* Columns */}
+              <div className="relative z-10 flex h-full items-end justify-around gap-1.5 px-1 sm:gap-2 sm:px-2">
+                {series.map((pt) => {
+                  const costPct = (pt.cost / maxY) * 100;
+                  const profitPct = (pt.profit / maxY) * 100;
+                  const isHovered = hoveredMonth === pt.month;
+                  const highlightBar = isHovered || pt.isCurrent;
+                  const total = pt.cost + pt.profit;
+
+                  return (
                     <div
-                      className={cn(
-                        "flex w-full flex-col justify-end gap-[3px] transition-transform",
-                        revenueTimeframe === "12m" ? "max-w-[26px]" : "max-w-[44px]",
-                        isHovered && "-translate-y-0.5"
-                      )}
-                      style={{ height: "100%" }}
+                      key={pt.month}
+                      data-hover-name={`Revenue · ${pt.month} (${sym}${total}K)`}
+                      onMouseEnter={() => setHoveredMonth(pt.month)}
+                      onMouseLeave={() => setHoveredMonth(null)}
+                      onClick={() =>
+                        setHoveredMonth((prev) => (prev === pt.month ? null : pt.month))
+                      }
+                      className="group relative flex h-full flex-1 cursor-pointer flex-col items-center justify-end"
                     >
+                      {/* Hover/Tap tooltip */}
+                      {isHovered && (
+                        <div className="studio-tooltip pointer-events-none absolute -top-3 z-20 whitespace-nowrap rounded-[10px] px-2.5 py-1 text-[11px] font-medium shadow-lg">
+                          {pt.month}: {sym}
+                          {total}K ({sym}
+                          {pt.profit}K profit)
+                        </div>
+                      )}
+
                       <div
                         className={cn(
-                          settings.chartStyle === "solid"
-                            ? "profit-bar-solid"
-                            : "profit-bar-stripes",
-                          "w-full rounded-[10px] transition-all",
-                          highlightBar &&
-                            "shadow-[0_0_24px_color-mix(in_srgb,var(--accent)_45%,transparent)]"
+                          "flex w-full flex-col justify-end gap-[3px] transition-transform",
+                          revenueTimeframe === "12m" ? "max-w-[26px]" : "max-w-[44px]",
+                          isHovered && "-translate-y-0.5"
                         )}
-                        style={{ height: `${profitPct}%` }}
-                      />
-                      <div
-                        className="w-full rounded-[10px] bg-[var(--solid)]"
-                        style={{ height: `${costPct}%` }}
-                      />
-                    </div>
+                        style={{ height: "100%" }}
+                      >
+                        <div
+                          className={cn(
+                            settings.chartStyle === "solid"
+                              ? "profit-bar-solid"
+                              : "profit-bar-stripes",
+                            "w-full rounded-[10px] transition-all",
+                            highlightBar &&
+                              "shadow-[0_0_24px_color-mix(in_srgb,var(--accent)_45%,transparent)]"
+                          )}
+                          style={{ height: `${profitPct}%` }}
+                        />
+                        <div
+                          className="w-full rounded-[10px] bg-[var(--solid)]"
+                          style={{ height: `${costPct}%` }}
+                        />
+                      </div>
 
-                    <span
-                      className={cn(
-                        "absolute -bottom-6 text-[11.5px]",
-                        pt.isCurrent
-                          ? "font-semibold text-[var(--ink)]"
-                          : "text-[var(--faint)]"
-                      )}
-                    >
-                      {pt.month}
-                    </span>
-                  </div>
-                );
-              })}
+                      <span
+                        className={cn(
+                          "absolute -bottom-6 text-[11px] sm:text-[11.5px]",
+                          pt.isCurrent
+                            ? "font-semibold text-[var(--ink)]"
+                            : "text-[var(--faint)]"
+                        )}
+                      >
+                        {pt.month}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>
@@ -258,6 +268,9 @@ export function RevenueClientCard({ slotMode = false }: { slotMode?: boolean }) 
                     }
                     onMouseEnter={() => setHoveredClientId(seg.id)}
                     onMouseLeave={() => setHoveredClientId(null)}
+                    onClick={() =>
+                      setHoveredClientId((prev) => (prev === seg.id ? null : seg.id))
+                    }
                   />
                 );
               })}
@@ -281,6 +294,9 @@ export function RevenueClientCard({ slotMode = false }: { slotMode?: boolean }) 
               data-hover-name={`Client Share · ${slice.client} (${sym}${slice.amountK}K)`}
               onMouseEnter={() => setHoveredClientId(slice.id)}
               onMouseLeave={() => setHoveredClientId(null)}
+              onClick={() =>
+                setHoveredClientId((prev) => (prev === slice.id ? null : slice.id))
+              }
               className="flex cursor-pointer items-center justify-between gap-1.5"
             >
               <span className="flex min-w-0 items-center gap-1.5">

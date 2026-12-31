@@ -23,19 +23,19 @@ export function AccountMenuPopover({ alignRight = false }: AccountMenuPopoverPro
 
   const positionClass =
     settings.sidebarPosition === "header"
-      ? "top-full right-0 mt-2.5"
+      ? "fixed inset-x-3 top-16 lg:inset-x-auto lg:top-full lg:right-0 lg:mt-2.5 lg:absolute"
       : settings.sidebarPosition === "right"
-        ? "bottom-2 right-[calc(100%+10px)]"
+        ? "fixed inset-x-3 bottom-4 lg:inset-x-auto lg:bottom-2 lg:right-[calc(100%+10px)] lg:absolute"
         : settings.sidebarPosition === "floating"
           ? alignRight
-            ? "bottom-2 right-[calc(100%+10px)]"
-            : "bottom-2 left-[calc(100%+10px)]"
-          : "bottom-2 left-[calc(100%+10px)]";
+            ? "fixed inset-x-3 bottom-4 lg:inset-x-auto lg:bottom-2 lg:right-[calc(100%+10px)] lg:absolute"
+            : "fixed inset-x-3 bottom-4 lg:inset-x-auto lg:bottom-2 lg:left-[calc(100%+10px)] lg:absolute"
+          : "fixed inset-x-3 bottom-4 lg:inset-x-auto lg:bottom-2 lg:left-[calc(100%+10px)] lg:absolute";
 
   return (
     <div
       className={cn(
-        "studio-modal absolute z-40 w-[230px] rounded-[20px] border border-white/65 bg-[#f8eae3]/95 p-1.5 text-[var(--ink)] shadow-2xl backdrop-blur-xl",
+        "studio-modal z-50 rounded-[20px] border border-white/65 bg-[#f8eae3]/95 p-1.5 text-[var(--ink)] shadow-2xl backdrop-blur-xl sm:left-auto sm:right-4 sm:w-[240px] lg:right-auto lg:w-[230px]",
         positionClass
       )}
       role="menu"

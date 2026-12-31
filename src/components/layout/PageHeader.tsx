@@ -31,7 +31,7 @@ export function PageHeader() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
           <button
             type="button"
             onClick={resetTheme}
@@ -89,7 +89,7 @@ export function PageHeader() {
             Workspace view · Focused on Dashboard &amp; Settings first
           </p>
         </div>
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
           <button
             type="button"
             onClick={() => setActiveNav("dashboard")}
@@ -132,7 +132,7 @@ export function PageHeader() {
         </p>
       </div>
 
-      <div className="flex items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
         <button
           type="button"
           data-hover-name="Button · Activity log"

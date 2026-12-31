@@ -2,46 +2,19 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import {
-  Activity,
-  BarChart3,
-  Briefcase,
-  Calendar,
   ChevronRight,
-  FolderKanban,
-  Home,
-  Inbox,
   Layers,
-  Palette,
   Phone,
   Play,
-  ReceiptText,
-  Settings,
   SkipForward,
   Square,
-  Users,
-  Video,
 } from "lucide-react";
 import { UI_THEME_MAP } from "@/config/themes";
 import { WIDGET_APP_CATALOG } from "@/constants/dashboard-data";
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
-import type { NavItemId } from "@/types/dashboard";
+import { NAV_ICONS } from "@/components/ui/NavIcon";
 import { formatClock, formatTimeLabel } from "@/utils/formatters";
-
-const DOCK_ICONS: Record<NavItemId, React.ComponentType<{ className?: string }>> = {
-  dashboard: Home,
-  analytics: BarChart3,
-  projects: FolderKanban,
-  clients: Briefcase,
-  invoices: ReceiptText,
-  team: Users,
-  schedule: Calendar,
-  inbox: Inbox,
-  media: Video,
-  activity: Activity,
-  themes: Palette,
-  settings: Settings,
-};
 
 export function WidgetDockSurface({ preview = false }: { preview?: boolean }) {
   const {
@@ -99,7 +72,7 @@ export function WidgetDockSurface({ preview = false }: { preview?: boolean }) {
             : "mr-2 grid-cols-[1fr] opacity-100"
         )}
       >
-        <div className="flex min-w-0 items-center gap-2 overflow-hidden py-0.5 pl-0.5">
+        <div className="flex min-w-0 max-w-[calc(100vw-86px)] items-center gap-2 overflow-x-auto py-0.5 pl-0.5 sm:max-w-none">
           {/* Left Studio Launcher Orb */}
           <button
             type="button"
@@ -138,7 +111,7 @@ export function WidgetDockSurface({ preview = false }: { preview?: boolean }) {
 
           {/* Dynamic Dock Apps */}
           {activeApps.map((app) => {
-            const Icon = DOCK_ICONS[app.id];
+            const Icon = NAV_ICONS[app.id];
             const isActive = activeNav === app.id;
             return (
               <button

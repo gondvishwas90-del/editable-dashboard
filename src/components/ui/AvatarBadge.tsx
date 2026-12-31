@@ -1,58 +1,47 @@
-"use client";
-
 import React from "react";
-import { TEAM_AVATARS } from "@/constants/dashboard-data";
-import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
 
-interface AvatarBadgeProps {
-  avatarId: string;
+export interface AvatarBadgeProps {
+  /** Display name used for alt/title attributes. */
+  name: string;
+  /** Image URL; when omitted or null, initials are rendered instead. */
+  src?: string | null;
+  /** Fallback 1-2 letter initials when no image URL is provided. */
+  initials?: string;
+  /** Background color behind initials. */
+  bg?: string;
+  /** Foreground text color for initials. */
+  fg?: string;
   size?: number;
   online?: boolean;
   className?: string;
   ringColor?: string;
 }
 
-const VALID_AVATARS = new Set([
-  "owner",
-  "sophia",
-  "ava",
-  "noah",
-  "mia",
-  "daniel",
-  "alex",
-  "emma",
-]);
-
+/**
+ * Pure, reusable circular user avatar with optional image fallback and online dot.
+ */
 export function AvatarBadge({
-  avatarId,
+  name,
+  src,
+  initials,
+  bg = "#eb5f42",
+  fg = "#ffffff",
   size = 32,
   online,
   className,
   ringColor,
 }: AvatarBadgeProps) {
-  const { settings } = useStudio();
-  const avatar = TEAM_AVATARS[avatarId] ?? TEAM_AVATARS.owner;
-  const resolvedId = VALID_AVATARS.has(avatarId) ? avatarId : "owner";
-
-  const isOwner = avatarId === "owner";
-  const ownerRemoved = isOwner && settings.profile.avatarUrl === "removed";
-  const customSrc =
-    isOwner && settings.profile.avatarUrl && !ownerRemoved
-      ? settings.profile.avatarUrl
-      : `/images/avatars/${resolvedId}.jpg`;
-
-  const displayTitle = isOwner
-    ? settings.profile.displayName || avatar.name
-    : avatar.name;
-  const initials = isOwner
-    ? (settings.profile.displayName || "CX")
-        .split(" ")
-        .map((p) => p[0])
-        .join("")
-        .slice(0, 2)
-        .toUpperCase()
-    : avatar.initials;
+  const computedInitials =
+    initials ||
+    name
+      .split(" ")
+      .filter(Boolean)
+      .map((part) => part[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase() ||
+    "?";
 
   return (
     <span
@@ -67,21 +56,21 @@ export function AvatarBadge({
           ? `0 0 0 2px ${ringColor}, 0 4px 12px rgba(24,14,10,0.2)`
           : "0 2px 8px rgba(24,14,10,0.16)",
       }}
-      title={displayTitle}
+      title={name}
     >
       <span
         className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-[1.5px] border-white/90 text-[11px] font-bold"
-        style={{ background: avatar.bg, color: avatar.fg }}
+        style={{ background: bg, color: fg }}
       >
-        {ownerRemoved ? (
-          <span>{initials}</span>
-        ) : (
+        {src ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={customSrc}
-            alt={displayTitle}
+            src={src}
+            alt={name}
             className="h-full w-full object-cover"
           />
+        ) : (
+          <span>{computedInitials}</span>
         )}
       </span>
       {online && (

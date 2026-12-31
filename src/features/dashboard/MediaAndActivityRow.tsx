@@ -3,16 +3,15 @@
 import React from "react";
 import {
   ArrowRight,
-  Check,
   Eye,
   MessageSquare,
   Play,
-  Star,
   Upload,
 } from "lucide-react";
 import { MEDIA_VIDEOS } from "@/constants/dashboard-data";
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
+import { ActivityTypeIcon } from "@/components/ui/ActivityTypeIcon";
 
 const MEDIA_IMAGE_PATHS = [
   "/images/media-featured.jpg",
@@ -198,23 +197,7 @@ export function LiveActivityCard({ slotMode = false }: { slotMode?: boolean }) {
               className="flex items-start justify-between gap-2.5"
             >
               <div className="flex min-w-0 items-start gap-2.5">
-                <span
-                  className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px]"
-                  style={{ background: item.iconBg }}
-                >
-                  {item.iconType === "comment" && (
-                    <MessageSquare className="h-3.5 w-3.5 text-[#5b6f8f]" />
-                  )}
-                  {item.iconType === "upload" && (
-                    <Upload className="h-3.5 w-3.5 text-[#7b55e8]" />
-                  )}
-                  {item.iconType === "star" && (
-                    <Star className="h-3.5 w-3.5 text-[#e39b12]" />
-                  )}
-                  {item.iconType === "check" && (
-                    <Check className="h-3.5 w-3.5 text-[#1a9e5c]" />
-                  )}
-                </span>
+                <ActivityTypeIcon type={item.iconType} bgColor={item.iconBg} />
 
                 <p className="text-[12.5px] leading-snug text-[var(--ink-2)]">
                   <strong className="font-semibold text-[var(--ink)]">

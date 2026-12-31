@@ -6,6 +6,7 @@ import { ACCENT_ORDER, ACCENT_THEMES, UI_THEME_MAP } from "@/config/themes";
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
 import { computeCardShadowCss } from "@/lib/style-vars";
+import { getContrastInk } from "@/utils/color";
 import type { AccentId, StudioSettings } from "@/types/dashboard";
 import { PremiumDropdown } from "@/components/ui/PremiumDropdown";
 import {
@@ -83,16 +84,6 @@ function extractCompDraft(s: StudioSettings): CompDraft {
     iconColor: s.iconColor,
     iconDensity: s.iconDensity,
   };
-}
-
-function getContrastInk(hex: string): string {
-  const clean = hex.replace("#", "").trim();
-  if (clean.length !== 6) return "#ffffff";
-  const r = parseInt(clean.slice(0, 2), 16);
-  const g = parseInt(clean.slice(2, 4), 16);
-  const b = parseInt(clean.slice(4, 6), 16);
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.62 ? "#161412" : "#ffffff";
 }
 
 export function ComponentStylingPanel() {

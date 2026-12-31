@@ -3,9 +3,10 @@
 import React, { useRef, useState } from "react";
 import { Camera, KeyRound, LogOut, ShieldCheck, Trash2 } from "lucide-react";
 import { useStudio } from "@/contexts/StudioContext";
-import { AvatarBadge } from "@/components/ui/AvatarBadge";
-import { PremiumDropdown } from "@/components/ui/PremiumDropdown";
+import { StudioAvatar } from "@/components/layout/StudioAvatar";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { PremiumDropdown } from "@/components/ui/PremiumDropdown";
+import { SettingRow } from "@/components/ui/SettingRow";
 import { ToggleSwitch } from "../SettingsControls";
 
 export function ProfilePanel() {
@@ -53,7 +54,7 @@ export function ProfilePanel() {
       <section className="glass-card p-6">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--line)] pb-6">
           <div className="flex items-center gap-4">
-            <AvatarBadge
+            <StudioAvatar
               avatarId="owner"
               size={72}
               ringColor="var(--accent)"
@@ -218,7 +219,7 @@ export function ProfilePanel() {
             placeholder="New password"
             className="glass-inset rounded-[16px] px-4 py-2.5 text-[13.5px] text-[var(--ink)] outline-none focus:border-[var(--accent)]"
           />
-          <div className="flex gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row">
             <input
               type="password"
               value={confirmPw}
@@ -229,7 +230,7 @@ export function ProfilePanel() {
             <button
               type="submit"
               data-btn="accent"
-              className="cursor-pointer rounded-[16px] px-4 py-2.5 text-[13px] font-semibold text-white shadow-xs"
+              className="w-full cursor-pointer rounded-[16px] px-4 py-2.5 text-[13px] font-semibold text-white shadow-xs sm:w-auto"
               style={{ backgroundColor: "var(--accent)" }}
             >
               Update
@@ -348,18 +349,13 @@ export function NotificationsPanel() {
   return (
     <section className="glass-card divide-y divide-[var(--line)] p-6">
       {toggles.map((item) => (
-        <div
+        <SettingRow
           key={item.key}
-          className="flex items-center justify-between gap-4 py-4 first:pt-0"
+          title={item.title}
+          description={item.subtitle}
+          className="py-4 first:pt-0"
+          wrapControls={false}
         >
-          <div>
-            <div className="text-[14px] font-semibold text-[var(--ink)]">
-              {item.title}
-            </div>
-            <div className="mt-0.5 text-[12px] text-[var(--muted)]">
-              {item.subtitle}
-            </div>
-          </div>
           <ToggleSwitch
             checked={n[item.key]}
             onChange={(val) => {
@@ -377,7 +373,7 @@ export function NotificationsPanel() {
             }}
             label={item.title}
           />
-        </div>
+        </SettingRow>
       ))}
 
       <div className="flex flex-wrap items-center justify-between gap-4 pt-5">

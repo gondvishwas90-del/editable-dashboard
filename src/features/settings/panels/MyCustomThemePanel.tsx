@@ -41,8 +41,11 @@ import type {
   SidebarPosition,
   UiThemeId,
 } from "@/types/dashboard";
+import { BackgroundPresetGrid } from "@/components/ui/BackgroundPresetGrid";
+import { ColorSwatchPicker } from "@/components/ui/ColorSwatchPicker";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { PremiumDropdown } from "@/components/ui/PremiumDropdown";
+import { getContrastInk } from "@/utils/color";
 import {
   CustomRangeSlider,
   PreviewSplitLayout,
@@ -56,16 +59,6 @@ type BuilderSectionTab =
   | "background"
   | "components"
   | "typography";
-
-function getContrastInk(hex: string): string {
-  const clean = hex.replace("#", "").trim();
-  if (clean.length !== 6) return "#ffffff";
-  const r = parseInt(clean.slice(0, 2), 16);
-  const g = parseInt(clean.slice(2, 4), 16);
-  const b = parseInt(clean.slice(4, 6), 16);
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.62 ? "#161412" : "#ffffff";
-}
 
 function ColorSwatchBar({
   label,
@@ -114,34 +107,14 @@ function ColorSwatchBar({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        {swatches.map((hex) => (
-          <button
-            key={hex}
-            type="button"
-            data-no-btn-override="true"
-            onClick={() => onChange(hex)}
-            aria-label={`${label} ${hex}`}
-            className={cn(
-              "h-5 w-5 cursor-pointer rounded-full border border-black/15 transition-transform hover:scale-110",
-              color.toLowerCase() === hex.toLowerCase() &&
-                "ring-2 ring-[var(--accent)] ring-offset-1"
-            )}
-            style={{ backgroundColor: hex }}
-          />
-        ))}
-        <label className="relative flex h-5 cursor-pointer items-center gap-1 overflow-hidden rounded-full border border-[var(--line-2)] bg-white/85 px-2 text-[10.5px] font-medium text-[#161412]">
-          <Pipette className="pointer-events-none h-2.5 w-2.5" />
-          <span className="pointer-events-none">HEX</span>
-          <input
-            type="color"
-            value={color || defaultColor}
-            onChange={(e) => onChange(e.target.value)}
-            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-            aria-label={`Custom ${label}`}
-          />
-        </label>
-      </div>
+      <ColorSwatchPicker
+        swatches={swatches}
+        value={color}
+        onChange={onChange}
+        defaultHex={defaultColor}
+        labelPrefix={label}
+        pickerLabel="HEX"
+      />
 
       {typeof density === "number" && onDensityChange && (
         <CustomRangeSlider
@@ -517,7 +490,7 @@ export function MyCustomThemePanel() {
                   ? "flex items-center justify-between"
                   : draftConfig.sidebarMode === "dock"
                     ? "flex w-10 flex-col items-center gap-1.5"
-                    : "flex w-28 flex-col gap-1.5"
+                    : "flex w-20 flex-col gap-1.5 sm:w-28"
               )}
               style={{
                 background: previewSidebarBg,
@@ -1285,44 +1258,22 @@ export function MyCustomThemePanel() {
                   className="hidden"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                {BACKGROUND_PRESETS.map((preset) => {
-                  const active =
-                    draftConfig.backgroundMode === "default" &&
-                    draftConfig.backgroundImage === preset.url;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      data-no-btn-override="true"
-                      onClick={() =>
-                        setDraftConfig((prev) => ({
-                          ...prev,
-                          backgroundMode: "default",
-                          backgroundImage: preset.url,
-                        }))
-                      }
-                      className={cn(
-                        "relative h-18 cursor-pointer overflow-hidden rounded-[14px] border text-left",
-                        active
-                          ? "border-[var(--accent)] ring-2 ring-[var(--accent)]"
-                          : "border-white/60"
-                      )}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={preset.url}
-                        alt={preset.label}
-                        className="h-full w-full object-cover"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent" />
-                      <span className="absolute inset-x-2.5 bottom-1.5 truncate text-[11px] font-semibold text-white">
-                        {preset.label}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              <BackgroundPresetGrid
+                presets={BACKGROUND_PRESETS}
+                selectedUrl={draftConfig.backgroundImage}
+                isDefaultMode={draftConfig.backgroundMode === "default"}
+                onSelect={(preset) =>
+                  setDraftConfig((prev) => ({
+                    ...prev,
+                    backgroundMode: "default",
+                    backgroundImage: preset.url,
+                  }))
+                }
+                gridClassName="grid-cols-2 gap-2.5 sm:grid-cols-3"
+                imageHeightClass="h-18"
+                roundedClassName="rounded-[14px]"
+                showCheckmark={false}
+              />
             </div>
 
             <div className="grid grid-cols-1 gap-5 border-t border-[var(--line)] pt-4 md:grid-cols-2">

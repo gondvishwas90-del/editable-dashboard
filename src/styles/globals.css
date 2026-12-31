@@ -253,27 +253,32 @@ html[data-transparent-sidebar="false"] .studio-sidebar {
     0 24px 46px -26px rgba(24, 10, 8, 0.74);
 }
 
-/* Interface Density */
+/* Interface Density (gentle on small phones so inner content stays roomy) */
 html[data-density="compact"] .glass-card {
-  padding: 1rem !important;
+  padding: 0.9rem !important;
 }
 html[data-density="comfortable"] .glass-card {
   padding: 1.85rem !important;
+}
+@media (max-width: 639px) {
+  html[data-density="comfortable"] .glass-card {
+    padding: 1.15rem !important;
+  }
 }
 
 /* Global Typography Role Rules inside Dashboard & Workspace Stage */
 .studio-stage h1:not([data-preview-scope="true"] *),
 .studio-stage .typo-h1:not([data-preview-scope="true"] *) {
   font-family: var(--typo-h1-font, inherit);
-  font-size: var(--typo-h1-size, 44px);
+  font-size: clamp(24px, 6.2vw, var(--typo-h1-size, 44px));
   font-weight: var(--typo-h1-weight, 600);
   line-height: var(--typo-h1-lh, 1.06);
-  letter-spacing: var(--typo-h1-ls, -1.4px);
+  letter-spacing: clamp(-0.9px, -0.025em, var(--typo-h1-ls, -1.4px));
   color: var(--typo-h1-color, var(--ink));
 }
 .studio-stage .hero-card h2:not([data-preview-scope="true"] *) {
   font-family: var(--typo-h1-font, inherit);
-  font-size: calc(var(--typo-h1-size, 44px) * 0.77);
+  font-size: clamp(23px, 5.8vw, calc(var(--typo-h1-size, 44px) * 0.77));
   font-weight: var(--typo-h1-weight, 600);
   line-height: var(--typo-h1-lh, 1.08);
 }
@@ -298,7 +303,7 @@ html[data-density="comfortable"] .glass-card {
 }
 .studio-stage .typo-kpi:not([data-preview-scope="true"] *) {
   font-family: var(--typo-kpi-font, inherit);
-  font-size: var(--typo-kpi-size, 35px);
+  font-size: clamp(24px, 6.2vw, var(--typo-kpi-size, 35px));
   font-weight: var(--typo-kpi-weight, 600);
   line-height: var(--typo-kpi-lh, 1.02);
   letter-spacing: var(--typo-kpi-ls, -0.8px);
@@ -980,6 +985,25 @@ html[data-reduce-motion="true"] *::after {
 @media (prefers-reduced-motion: reduce) {
   .intro-animate {
     animation: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .preview-scroll-mask {
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0px,
+      black 10px,
+      black calc(100% - 12px),
+      transparent 100%
+    );
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0px,
+      black 10px,
+      black calc(100% - 12px),
+      transparent 100%
+    );
   }
 }
 

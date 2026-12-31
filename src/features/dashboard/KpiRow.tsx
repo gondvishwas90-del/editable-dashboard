@@ -82,6 +82,107 @@ function Sparkline({
   );
 }
 
+export interface KpiCardProps {
+  id: string;
+  label: string;
+  value: string;
+  subtitle: string;
+  trend: string;
+  trendDirection: "up" | "down";
+  sparkline: number[];
+  icon: KpiCardData["icon"];
+  highlighted?: boolean;
+  slotMode?: boolean;
+}
+
+/**
+ * Pure reusable KPI metric card with trend badge and smooth SVG sparkline.
+ */
+export function KpiCard({
+  id,
+  label,
+  value,
+  subtitle,
+  trend,
+  trendDirection,
+  sparkline,
+  icon,
+  highlighted = false,
+  slotMode = false,
+}: KpiCardProps) {
+  const Icon = KPI_ICONS[icon];
+  const sparkColor = highlighted
+    ? "#ffffff"
+    : trendDirection === "down"
+      ? "#e0484d"
+      : "var(--accent)";
+
+  return (
+    <article
+      data-hover-name={`KPI · ${label}`}
+      className={cn(
+        "flex h-full flex-col justify-between p-5",
+        !slotMode && "col-span-12 sm:col-span-6 lg:col-span-3",
+        highlighted ? "kpi-accent-card text-white" : "glass-card text-[var(--ink)]"
+      )}
+    >
+      {/* Top Bar */}
+      <div className="flex items-center justify-between">
+        <span
+          className={cn(
+            "flex h-9 w-9 items-center justify-center rounded-full",
+            highlighted
+              ? "border border-white/28 bg-white/18 text-white"
+              : "glass-pill text-[var(--ink)]"
+          )}
+        >
+          <Icon className="h-4 w-4" />
+        </span>
+
+        <TrendBadge
+          label={trend}
+          direction={trendDirection}
+          inverted={highlighted}
+        />
+      </div>
+
+      {/* Value */}
+      <div className="typo-kpi mt-5 text-[35px] font-semibold leading-none tracking-[-0.035em] tabular-nums">
+        {value}
+      </div>
+
+      {/* Label + Sparkline */}
+      <div className="mt-3 flex items-end justify-between gap-2">
+        <div className="min-w-0">
+          <div
+            className={cn(
+              "typo-desc truncate text-[13px] font-semibold",
+              highlighted ? "text-white" : "text-[var(--ink)]"
+            )}
+          >
+            {label}
+          </div>
+          <div
+            className={cn(
+              "typo-caption mt-0.5 truncate text-[11.5px]",
+              highlighted ? "text-white/82" : "text-[var(--muted)]"
+            )}
+          >
+            {subtitle}
+          </div>
+        </div>
+
+        <Sparkline
+          id={id}
+          points={sparkline}
+          color={sparkColor}
+          dotFill={highlighted ? "var(--hero-end)" : "#f9ebe5"}
+        />
+      </div>
+    </article>
+  );
+}
+
 export function KpiCardItem({
   kpiId,
   slotMode = false,
@@ -94,81 +195,24 @@ export function KpiCardItem({
   const card = KPI_CARDS.find((c) => c.id === kpiId);
   if (!card) return null;
 
-  const Icon = KPI_ICONS[card.icon];
-  const isHighlighted = Boolean(card.highlighted);
-  const sparkColor = isHighlighted
-    ? "#ffffff"
-    : card.trendDirection === "down"
-      ? "#e0484d"
-      : "var(--accent)";
   const displayValue = card.value.startsWith("$")
     ? `${sym}${card.value.slice(1)}`
     : card.value;
   const displaySubtitle = card.subtitle.replace(/\$/g, sym);
 
   return (
-    <article
-      data-hover-name={`KPI · ${card.label}`}
-      className={cn(
-        "flex h-full flex-col justify-between p-5",
-        !slotMode && "col-span-12 sm:col-span-6 lg:col-span-3",
-        isHighlighted ? "kpi-accent-card text-white" : "glass-card text-[var(--ink)]"
-      )}
-    >
-      {/* Top Bar */}
-      <div className="flex items-center justify-between">
-        <span
-          className={cn(
-            "flex h-9 w-9 items-center justify-center rounded-full",
-            isHighlighted
-              ? "border border-white/28 bg-white/18 text-white"
-              : "glass-pill text-[var(--ink)]"
-          )}
-        >
-          <Icon className="h-4 w-4" />
-        </span>
-
-        <TrendBadge
-          label={card.trend}
-          direction={card.trendDirection}
-          inverted={isHighlighted}
-        />
-      </div>
-
-      {/* Value */}
-      <div className="typo-kpi mt-5 text-[35px] font-semibold leading-none tracking-[-0.035em] tabular-nums">
-        {displayValue}
-      </div>
-
-      {/* Label + Sparkline */}
-      <div className="mt-3 flex items-end justify-between gap-2">
-        <div className="min-w-0">
-          <div
-            className={cn(
-              "typo-desc truncate text-[13px] font-semibold",
-              isHighlighted ? "text-white" : "text-[var(--ink)]"
-            )}
-          >
-            {card.label}
-          </div>
-          <div
-            className={cn(
-              "typo-caption mt-0.5 truncate text-[11.5px]",
-              isHighlighted ? "text-white/82" : "text-[var(--muted)]"
-            )}
-          >
-            {displaySubtitle}
-          </div>
-        </div>
-
-        <Sparkline
-          id={card.id}
-          points={card.sparkline}
-          color={sparkColor}
-          dotFill={isHighlighted ? "var(--hero-end)" : "#f9ebe5"}
-        />
-      </div>
-    </article>
+    <KpiCard
+      id={card.id}
+      label={card.label}
+      value={displayValue}
+      subtitle={displaySubtitle}
+      trend={card.trend}
+      trendDirection={card.trendDirection}
+      sparkline={card.sparkline}
+      icon={card.icon}
+      highlighted={card.highlighted}
+      slotMode={slotMode}
+    />
   );
 }
 

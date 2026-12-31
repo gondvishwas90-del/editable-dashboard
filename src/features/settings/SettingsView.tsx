@@ -6,14 +6,16 @@ import {
   ArrowLeft,
   Bell,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   Globe,
+  GripHorizontal,
   Image as ImageIcon,
   Layers,
   LayoutDashboard,
   LayoutGrid,
   Palette,
-  Pipette,
   Play,
   Plus,
   RotateCcw,
@@ -26,15 +28,24 @@ import {
   Wand2,
   X,
 } from "lucide-react";
+import { UI_THEME_MAP } from "@/config/themes";
 import { WIDGET_APP_CATALOG } from "@/constants/dashboard-data";
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
 import type { SettingsCategoryId } from "@/types/dashboard";
-import { PremiumDropdown } from "@/components/ui/PremiumDropdown";
-import { WidgetDockSurface } from "@/components/layout/WidgetDock";
+import {
+  AdaptiveNavRail,
+  getNavLayoutDirectionClass,
+} from "@/components/ui/AdaptiveNavRail";
+import { ColorSwatchPicker } from "@/components/ui/ColorSwatchPicker";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { PremiumDropdown } from "@/components/ui/PremiumDropdown";
+import { RangeSlider } from "@/components/ui/RangeSlider";
+import { SearchInput } from "@/components/ui/SearchInput";
+import { SettingRow } from "@/components/ui/SettingRow";
+import { WidgetDockSurface } from "@/components/layout/WidgetDock";
 import { ThemeGalleryCard } from "@/features/themes/ThemeGalleryCard";
-import { PreviewSplitLayout, ToggleSwitch, sliderTrackBg } from "./SettingsControls";
+import { PreviewSplitLayout, ToggleSwitch } from "./SettingsControls";
 import {
   NotificationsPanel,
   ProfilePanel,
@@ -179,6 +190,8 @@ export function SettingsView() {
     resetSettings,
     resetAppearance,
     setReduceMotion,
+    toggleSidebarMode,
+    setFloatingPosition,
     updateWidgetDock,
     addWidgetApp,
     removeWidgetApp,
@@ -237,91 +250,119 @@ export function SettingsView() {
       icon: RotateCcw,
     };
 
+  const usesBlur = UI_THEME_MAP[settings.uiTheme].usesBlur;
+  const sidebarBlurPx = Math.round((settings.sidebarFrost / 100) * 40);
+  const railBlurFilter = usesBlur
+    ? `blur(${sidebarBlurPx}px) saturate(1.26)`
+    : undefined;
+  const railBlurStyle = railBlurFilter
+    ? { backdropFilter: railBlurFilter, WebkitBackdropFilter: railBlurFilter }
+    : undefined;
+
   return (
-    <div className="intro-animate flex flex-col gap-5 lg:flex-row lg:items-start">
-      {/* Left Settings Navigation Rail */}
-      <aside className="glass-card w-full shrink-0 p-3 lg:sticky lg:top-4 lg:max-h-[calc(100vh-48px)] lg:w-[262px] lg:overflow-y-auto">
-        <button
-          type="button"
-          onClick={() => setActiveNav("dashboard")}
-          className="glass-pill mb-2 flex w-full cursor-pointer items-center justify-between rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold text-[var(--ink)] transition-colors hover:bg-white/80"
-        >
-          <span className="flex items-center gap-2">
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Back to Dashboard</span>
-          </span>
-        </button>
-
-        <div className="glass-inset mb-2.5 flex items-center gap-2 rounded-full px-3 py-1.5">
-          <Search className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Find a setting..."
-            aria-label="Find a setting"
-            className="w-full bg-transparent text-[12.5px] text-[var(--ink)] outline-none placeholder:text-[var(--faint)]"
-          />
-        </div>
-
-        <nav className="space-y-0.5" aria-label="Settings categories">
-          {filteredCategories.map((cat) => {
-            const Icon = cat.icon;
-            const active = activeSettingsCategory === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                data-btn={active ? "accent" : undefined}
-                onClick={() => setActiveSettingsCategory(cat.id)}
-                className={cn(
-                  "flex w-full cursor-pointer items-center gap-2.5 rounded-full px-3.5 py-1.5 text-left text-[12.5px] transition-all",
-                  active
-                    ? "font-semibold text-white shadow-sm"
-                    : "font-medium text-[var(--ink-2)] hover:bg-white/45 hover:text-[var(--ink)]"
-                )}
-                style={active ? { backgroundColor: "var(--accent)" } : undefined}
-              >
-                <Icon
-                  className={cn(
-                    "h-3.5 w-3.5 shrink-0",
-                    active ? "text-white" : "text-[var(--muted)]"
-                  )}
-                />
-                <span className="truncate">{cat.label}</span>
-              </button>
-            );
-          })}
-
-          {filteredCategories.length === 0 && (
-            <div className="px-3 py-4 text-center text-[12px] text-[var(--muted)]">
-              No matching setting categories.
-            </div>
-          )}
-        </nav>
-
-        <div className="mt-2.5 border-t border-[var(--line)] pt-2">
-          <button
-            type="button"
-            onClick={() => setMoreOpen((v) => !v)}
-            className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-[10.5px] font-semibold tracking-[0.08em] text-[var(--muted)] uppercase hover:text-[var(--ink)]"
+    <div
+      className={cn(
+        "intro-animate flex gap-5",
+        getNavLayoutDirectionClass(settings.sidebarPosition, true)
+      )}
+    >
+      {/* Adaptive Settings Navigation Rail — mirrors Sidebar Position & Mode */}
+      <AdaptiveNavRail
+        position={settings.sidebarPosition}
+        navigationStyle={settings.navigationStyle}
+        sidebarBehaviour={settings.sidebarBehaviour}
+        sidebarMode={settings.sidebarMode}
+        floatingPosition={settings.floatingPosition}
+        onFloatingPositionChange={setFloatingPosition}
+        blurStyle={railBlurStyle}
+        surfaceClassName="glass-card"
+        expandedWidthClass="w-full lg:w-[262px]"
+        dockWidthClass="w-full lg:w-[68px]"
+        asideClassName="lg:max-h-[calc(100vh-48px)] lg:overflow-y-auto"
+        headerClassName="px-3.5 py-2"
+        floatingPanelWidth={262}
+        floatingCloseClassName="text-[var(--ink)]"
+        floatingTriggerIcon={
+          <span
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-sm"
+            style={{ color: "var(--accent)" }}
+            data-studio-icon="true"
           >
-            <span>MORE</span>
-            {moreOpen ? (
-              <ChevronUp className="h-3.5 w-3.5" />
-            ) : (
-              <ChevronDown className="h-3.5 w-3.5" />
-            )}
-          </button>
+            <SlidersVertical className="h-4 w-4" data-no-icon-override="true" />
+          </span>
+        }
+        renderMobileBar={() => (
+          <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
+            <span className="truncate text-[13.5px] font-semibold text-[var(--ink)]">
+              {activeCategoryMeta.label}
+            </span>
+            <button
+              type="button"
+              onClick={() => setActiveNav("dashboard")}
+              className="glass-pill flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11.5px] font-semibold text-[var(--ink)] hover:bg-white/80"
+            >
+              <ArrowLeft className="h-3 w-3" />
+              <span>Dashboard</span>
+            </button>
+          </div>
+        )}
+        renderHeader={({ isDock }) => (
+          <>
+            <button
+              type="button"
+              onClick={() => setActiveNav("dashboard")}
+              title="Back to Dashboard"
+              className={cn(
+                "glass-pill flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full text-[12px] font-semibold text-[var(--ink)] transition-colors hover:bg-white/80",
+                isDock ? "h-9 w-9 justify-center p-0" : "px-3 py-1.5"
+              )}
+            >
+              <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
+              {!isDock && <span>Dashboard</span>}
+            </button>
 
-          {moreOpen && (
-            <div className="mt-0.5 space-y-0.5">
+            <nav
+              className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-1 py-0.5"
+              aria-label="Settings categories"
+            >
+              {filteredCategories.map((cat) => {
+                const Icon = cat.icon;
+                const active = activeSettingsCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    data-btn={active ? "accent" : undefined}
+                    onClick={() => setActiveSettingsCategory(cat.id)}
+                    title={cat.label}
+                    className={cn(
+                      "flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full text-[12px] transition-all",
+                      isDock ? "p-2.5" : "px-3 py-1.5",
+                      active
+                        ? "font-semibold text-white shadow-sm"
+                        : "font-medium text-[var(--ink-2)] hover:bg-white/45 hover:text-[var(--ink)]"
+                    )}
+                    style={active ? { backgroundColor: "var(--accent)" } : undefined}
+                  >
+                    <Icon
+                      className={cn(
+                        "h-3.5 w-3.5 shrink-0",
+                        active ? "text-white" : "text-[var(--muted)]"
+                      )}
+                    />
+                    {!isDock && <span>{cat.label}</span>}
+                  </button>
+                );
+              })}
+
               <button
                 type="button"
                 data-btn={activeSettingsCategory === "more" ? "accent" : undefined}
                 onClick={() => setActiveSettingsCategory("more")}
+                title="Reset & Shortcuts"
                 className={cn(
-                  "flex w-full cursor-pointer items-center gap-2.5 rounded-full px-3.5 py-1.5 text-left text-[12.5px] transition-all",
+                  "flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full text-[12px] transition-all",
+                  isDock ? "p-2.5" : "px-3 py-1.5",
                   activeSettingsCategory === "more"
                     ? "font-semibold text-white shadow-sm"
                     : "font-medium text-[var(--ink-2)] hover:bg-white/45"
@@ -340,14 +381,218 @@ export function SettingsView() {
                       : "text-[var(--muted)]"
                   )}
                 />
-                <span>Reset &amp; Shortcuts</span>
+                {!isDock && <span>Reset &amp; Shortcuts</span>}
               </button>
-            </div>
-          )}
-        </div>
-      </aside>
+            </nav>
 
-      {/* Right Settings Detail Stage */}
+            {!isDock && (
+              <SearchInput
+                value={searchQuery}
+                onChange={setSearchQuery}
+                placeholder="Find a setting..."
+                ariaLabel="Find a setting"
+                className="hidden w-44 shrink-0 xl:flex"
+                clearable={false}
+              />
+            )}
+          </>
+        )}
+        renderVertical={({ isDock, isRight, isFloating, isDrawer, closeFloating }) => {
+          const compact = isDock && !isFloating && !isDrawer;
+          const canClose = isFloating || isDrawer;
+          return (
+            <>
+              <div
+                className={cn(
+                  "mb-2 flex items-center gap-2",
+                  compact ? "flex-col justify-center" : "justify-between"
+                )}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (canClose) closeFloating();
+                    setActiveNav("dashboard");
+                  }}
+                  title="Back to Dashboard"
+                  className={cn(
+                    "glass-pill flex cursor-pointer items-center rounded-full text-[12.5px] font-semibold text-[var(--ink)] transition-colors hover:bg-white/80",
+                    compact
+                      ? "h-9 w-9 justify-center p-0"
+                      : "flex-1 justify-between px-3.5 py-1.5"
+                  )}
+                >
+                  <span className="flex items-center gap-2">
+                    <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
+                    {!compact && <span>Back to Dashboard</span>}
+                  </span>
+                </button>
+
+                {!canClose && (
+                  <button
+                    type="button"
+                    data-no-btn-override="true"
+                    onClick={toggleSidebarMode}
+                    title={isDock ? "Expand sidebar ([)" : "Collapse sidebar ([)"}
+                    aria-label={isDock ? "Expand sidebar" : "Collapse sidebar"}
+                    className="hidden h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-black/10 bg-white/95 text-[#161412] shadow-sm transition-transform hover:scale-105 lg:flex"
+                  >
+                    {isRight ? (
+                      isDock ? (
+                        <ChevronLeft className="h-3.5 w-3.5" data-no-icon-override="true" />
+                      ) : (
+                        <ChevronRight className="h-3.5 w-3.5" data-no-icon-override="true" />
+                      )
+                    ) : isDock ? (
+                      <ChevronRight className="h-3.5 w-3.5" data-no-icon-override="true" />
+                    ) : (
+                      <ChevronLeft className="h-3.5 w-3.5" data-no-icon-override="true" />
+                    )}
+                  </button>
+                )}
+
+                {canClose && (
+                  <div className="flex items-center gap-1">
+                    {isFloating && !isDrawer && (
+                      <span
+                        className="flex h-6 w-6 items-center justify-center rounded-full text-[var(--muted)]"
+                        title="Drag circle to move anywhere"
+                      >
+                        <GripHorizontal className="h-3.5 w-3.5" />
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={closeFloating}
+                      aria-label="Close settings menu"
+                      className="glass-pill flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[var(--ink)]"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {compact ? (
+                <button
+                  type="button"
+                  onClick={toggleSidebarMode}
+                  title="Expand & search settings"
+                  aria-label="Expand and search settings"
+                  className="glass-inset mx-auto mb-2.5 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-[var(--muted)] hover:text-[var(--ink)]"
+                >
+                  <Search className="h-3.5 w-3.5" />
+                </button>
+              ) : (
+                <SearchInput
+                  value={searchQuery}
+                  onChange={setSearchQuery}
+                  placeholder="Find a setting..."
+                  ariaLabel="Find a setting"
+                  className="mb-2.5"
+                  clearable={false}
+                />
+              )}
+
+              <nav className="space-y-0.5" aria-label="Settings categories">
+                {filteredCategories.map((cat) => {
+                  const Icon = cat.icon;
+                  const active = activeSettingsCategory === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      data-btn={active ? "accent" : undefined}
+                      onClick={() => {
+                        setActiveSettingsCategory(cat.id);
+                        if (canClose) closeFloating();
+                      }}
+                      title={compact ? cat.label : undefined}
+                      className={cn(
+                        "flex w-full cursor-pointer items-center rounded-full text-left text-[12.5px] transition-all",
+                        compact ? "justify-center p-2.5" : "gap-2.5 px-3.5 py-1.5",
+                        active
+                          ? "font-semibold text-white shadow-sm"
+                          : "font-medium text-[var(--ink-2)] hover:bg-white/45 hover:text-[var(--ink)]"
+                      )}
+                      style={active ? { backgroundColor: "var(--accent)" } : undefined}
+                    >
+                      <Icon
+                        className={cn(
+                          "h-3.5 w-3.5 shrink-0",
+                          active ? "text-white" : "text-[var(--muted)]"
+                        )}
+                      />
+                      {!compact && <span className="truncate">{cat.label}</span>}
+                    </button>
+                  );
+                })}
+
+                {filteredCategories.length === 0 && !compact && (
+                  <div className="px-3 py-4 text-center text-[12px] text-[var(--muted)]">
+                    No matching setting categories.
+                  </div>
+                )}
+              </nav>
+
+              <div className="mt-2.5 border-t border-[var(--line)] pt-2">
+                {!compact && (
+                  <button
+                    type="button"
+                    onClick={() => setMoreOpen((v) => !v)}
+                    className="flex w-full cursor-pointer items-center justify-between px-3 py-1 text-[10.5px] font-semibold tracking-[0.08em] text-[var(--muted)] uppercase hover:text-[var(--ink)]"
+                  >
+                    <span>MORE</span>
+                    {moreOpen ? (
+                      <ChevronUp className="h-3.5 w-3.5" />
+                    ) : (
+                      <ChevronDown className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                )}
+
+                {(moreOpen || compact) && (
+                  <div className="mt-0.5 space-y-0.5">
+                    <button
+                      type="button"
+                      data-btn={activeSettingsCategory === "more" ? "accent" : undefined}
+                      onClick={() => {
+                        setActiveSettingsCategory("more");
+                        if (canClose) closeFloating();
+                      }}
+                      title={compact ? "Reset & Shortcuts" : undefined}
+                      className={cn(
+                        "flex w-full cursor-pointer items-center rounded-full text-left text-[12.5px] transition-all",
+                        compact ? "justify-center p-2.5" : "gap-2.5 px-3.5 py-1.5",
+                        activeSettingsCategory === "more"
+                          ? "font-semibold text-white shadow-sm"
+                          : "font-medium text-[var(--ink-2)] hover:bg-white/45"
+                      )}
+                      style={
+                        activeSettingsCategory === "more"
+                          ? { backgroundColor: "var(--accent)" }
+                          : undefined
+                      }
+                    >
+                      <RotateCcw
+                        className={cn(
+                          "h-3.5 w-3.5 shrink-0",
+                          activeSettingsCategory === "more"
+                            ? "text-white"
+                            : "text-[var(--muted)]"
+                        )}
+                      />
+                      {!compact && <span>Reset &amp; Shortcuts</span>}
+                    </button>
+                  </div>
+                )}
+              </div>
+            </>
+          );
+        }}
+      />
+
+      {/* Settings Detail Stage */}
       <div className="min-w-0 flex-1 space-y-4">
         <header className="flex flex-wrap items-center justify-between gap-4 px-1">
           <div>
@@ -358,6 +603,16 @@ export function SettingsView() {
               {activeCategoryMeta.description} · Every change is live
             </p>
           </div>
+          {settings.sidebarPosition === "floating" && (
+            <button
+              type="button"
+              onClick={() => setActiveNav("dashboard")}
+              className="glass-pill flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-[12.5px] font-semibold text-[var(--ink)] transition-colors hover:bg-white/80"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Back to Dashboard</span>
+            </button>
+          )}
         </header>
 
         {activeSettingsCategory === "profile" && <ProfilePanel />}
@@ -528,64 +783,26 @@ export function SettingsView() {
                 )}
               </div>
 
-              <div className="mt-5 flex flex-wrap items-center gap-2.5">
-                {["#3d3026", "#171513", "#66122b", "#203d6e", "#1c543e", "#ffffff"].map(
-                  (hex) => (
-                    <button
-                      key={hex}
-                      type="button"
-                      data-no-btn-override="true"
-                      onClick={() => updateWidgetDock({ color: hex })}
-                      aria-label={`Dock color ${hex}`}
-                      className={cn(
-                        "h-7 w-7 cursor-pointer rounded-full border border-black/15 transition-transform hover:scale-110",
-                        settings.widgetDock.color.toLowerCase() === hex.toLowerCase() &&
-                          "ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-transparent"
-                      )}
-                      style={{ backgroundColor: hex }}
-                    />
-                  )
-                )}
+              <ColorSwatchPicker
+                swatches={["#3d3026", "#171513", "#66122b", "#203d6e", "#1c543e", "#ffffff"]}
+                value={settings.widgetDock.color}
+                onChange={(color) => updateWidgetDock({ color })}
+                defaultHex="#3d3026"
+                labelPrefix="Dock color"
+                size="md"
+                className="mt-5 gap-2.5"
+              />
 
-                <label className="relative flex h-7 cursor-pointer items-center gap-1.5 overflow-hidden rounded-full border border-[var(--line-2)] bg-white/85 px-3 text-[11.5px] font-medium text-[#161412]">
-                  <Pipette className="pointer-events-none h-3 w-3" />
-                  <span className="pointer-events-none">Pick</span>
-                  <input
-                    type="color"
-                    value={settings.widgetDock.color || "#3d3026"}
-                    onChange={(e) => updateWidgetDock({ color: e.target.value })}
-                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                    aria-label="Custom widget dock color"
-                  />
-                </label>
-              </div>
-
-              <div className="mt-5">
-                <div className="mb-1.5 flex items-center justify-between text-[12px] text-[var(--muted)]">
-                  <span>Dock density</span>
-                  <span className="font-semibold tabular-nums text-[var(--ink)]">
-                    {settings.widgetDock.density}%
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={settings.widgetDock.density}
-                  onChange={(e) =>
-                    updateWidgetDock({ density: Number(e.target.value) })
-                  }
-                  aria-label="Widget dock density"
-                  className="frost-slider"
-                  style={{
-                    background: sliderTrackBg(
-                      settings.widgetDock.density,
-                      0,
-                      100
-                    ),
-                  }}
-                />
-              </div>
+              <RangeSlider
+                label="Dock density"
+                valueLabel={`${settings.widgetDock.density}%`}
+                value={settings.widgetDock.density}
+                min={0}
+                max={100}
+                onChange={(density) => updateWidgetDock({ density })}
+                ariaLabel="Widget dock density"
+                className="mt-5"
+              />
             </section>
 
             <section className="glass-card p-6">
@@ -599,28 +816,13 @@ export function SettingsView() {
                   </p>
                 </div>
 
-                <div className="glass-inset flex w-full items-center gap-2 rounded-full px-3.5 py-2 sm:w-[240px]">
-                  <Search className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" />
-                  <input
-                    type="text"
-                    value={widgetAppSearch}
-                    onChange={(e) => setWidgetAppSearch(e.target.value)}
-                    placeholder="Search apps..."
-                    aria-label="Search dock apps"
-                    className="w-full bg-transparent text-[12.5px] text-[var(--ink)] outline-none placeholder:text-[var(--faint)]"
-                  />
-                  {widgetAppSearch && (
-                    <button
-                      type="button"
-                      data-no-btn-override="true"
-                      onClick={() => setWidgetAppSearch("")}
-                      aria-label="Clear app search"
-                      className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/10 text-[var(--muted)] hover:text-[var(--ink)]"
-                    >
-                      <X className="h-2.5 w-2.5" data-no-icon-override="true" />
-                    </button>
-                  )}
-                </div>
+                <SearchInput
+                  value={widgetAppSearch}
+                  onChange={setWidgetAppSearch}
+                  placeholder="Search apps..."
+                  ariaLabel="Search dock apps"
+                  className="w-full py-2 sm:w-[240px]"
+                />
               </div>
 
               <div className="mt-4">
@@ -703,53 +905,44 @@ export function SettingsView() {
 
         {activeSettingsCategory === "accessibility" && (
           <section className="glass-card divide-y divide-[var(--line)] p-6">
-            <div className="flex items-center justify-between gap-4 pb-5">
-              <div>
-                <div className="text-[14px] font-semibold text-[var(--ink)]">
-                  Reduce motion
-                </div>
-                <div className="mt-0.5 text-[12px] text-[var(--muted)]">
-                  Turns off entrance and hover animations across the workspace
-                </div>
-              </div>
+            <SettingRow
+              title="Reduce motion"
+              description="Turns off entrance and hover animations across the workspace"
+              className="pb-5"
+              wrapControls={false}
+            >
               <ToggleSwitch
                 checked={settings.reduceMotion}
                 onChange={setReduceMotion}
                 label="Reduce motion"
               />
-            </div>
+            </SettingRow>
 
-            <div className="flex items-center justify-between gap-4 py-5">
-              <div>
-                <div className="text-[14px] font-semibold text-[var(--ink)]">
-                  High contrast text
-                </div>
-                <div className="mt-0.5 text-[12px] text-[var(--muted)]">
-                  Strengthens ink contrast against translucent glass surfaces
-                </div>
-              </div>
+            <SettingRow
+              title="High contrast text"
+              description="Strengthens ink contrast against translucent glass surfaces"
+              className="py-5"
+              wrapControls={false}
+            >
               <ToggleSwitch
                 checked={settings.highContrast}
                 onChange={(highContrast) => updateSettings({ highContrast })}
                 label="High contrast text"
               />
-            </div>
+            </SettingRow>
 
-            <div className="flex items-center justify-between gap-4 pt-5">
-              <div>
-                <div className="text-[14px] font-semibold text-[var(--ink)]">
-                  Enhanced focus outlines
-                </div>
-                <div className="mt-0.5 text-[12px] text-[var(--muted)]">
-                  Shows bold accent focus rings when navigating via keyboard
-                </div>
-              </div>
+            <SettingRow
+              title="Enhanced focus outlines"
+              description="Shows bold accent focus rings when navigating via keyboard"
+              className="pt-5"
+              wrapControls={false}
+            >
               <ToggleSwitch
                 checked={settings.enhancedFocus}
                 onChange={(enhancedFocus) => updateSettings({ enhancedFocus })}
                 label="Enhanced focus outlines"
               />
-            </div>
+            </SettingRow>
           </section>
         )}
 

@@ -30,6 +30,7 @@ import {
 } from "@/lib/style-vars";
 import { DEFAULT_BOARD_LAYOUT, mergeBoardLayout } from "@/lib/board-layout";
 import { applyCustomThemePatch } from "@/lib/custom-theme";
+import { getContrastInk } from "@/utils/color";
 import type {
   AccentId,
   ActivityItem,
@@ -215,16 +216,6 @@ function playSubtleChime() {
   } catch {
     // ignore audio blocks before user gesture
   }
-}
-
-function getContrastInk(hex: string): string {
-  const clean = hex.replace("#", "");
-  if (clean.length !== 6) return "#ffffff";
-  const r = parseInt(clean.slice(0, 2), 16);
-  const g = parseInt(clean.slice(2, 4), 16);
-  const b = parseInt(clean.slice(4, 6), 16);
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.64 ? "#161412" : "#ffffff";
 }
 
 function isTimeWithinSchedule(start: string, end: string): boolean {
@@ -1371,7 +1362,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     root.dataset.hasButtonColor = btnColor ? "true" : "false";
     root.dataset.hasButtonDensity = settings.buttonDensity < 100 ? "true" : "false";
     root.style.setProperty("--custom-btn-color", btnColor || resolvedAccent);
-    root.style.setProperty("--custom-btn-ink", btnColor ? getContrastInk(btnColor) : "#ffffff");
+    root.style.setProperty("--custom-btn-ink", btnColor ? getContrastInk(btnColor, 0.64) : "#ffffff");
     root.style.setProperty("--custom-btn-density", `${settings.buttonDensity}%`);
 
     root.dataset.hasIconColor = settings.iconColor ? "true" : "false";

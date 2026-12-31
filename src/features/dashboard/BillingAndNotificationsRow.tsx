@@ -6,7 +6,7 @@ import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
 import type { NotificationFilter } from "@/types/dashboard";
 import { formatCurrency, getCurrencySymbol } from "@/utils/formatters";
-import { AvatarBadge } from "@/components/ui/AvatarBadge";
+import { StudioAvatar } from "@/components/layout/StudioAvatar";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 
 export function WaitingPaymentCard({ slotMode = false }: { slotMode?: boolean }) {
@@ -111,7 +111,7 @@ export function WaitingPaymentCard({ slotMode = false }: { slotMode?: boolean })
             <div
               key={inv.id}
               data-hover-name={`Invoice · ${inv.client} (${inv.invoiceNumber})`}
-              className="glass-inset flex items-center justify-between gap-3 rounded-[20px] px-3.5 py-2.5"
+              className="glass-inset flex flex-wrap items-center justify-between gap-2.5 rounded-[20px] px-3.5 py-2.5 sm:flex-nowrap sm:gap-3"
             >
               <div className="flex min-w-0 items-center gap-3">
                 <span
@@ -223,7 +223,7 @@ export function NotificationsCard({ slotMode = false }: { slotMode?: boolean }) 
             >
               <div className="flex min-w-0 items-center gap-2.5">
                 <div className="relative shrink-0">
-                  <AvatarBadge avatarId={item.avatarId} size={34} />
+                  <StudioAvatar avatarId={item.avatarId} size={34} />
                   <span
                     className="absolute -right-0.5 -bottom-0.5 flex h-4 w-4 items-center justify-center rounded-full border border-white text-white"
                     style={{ backgroundColor: item.badgeColor }}

@@ -3,7 +3,7 @@
 import React from "react";
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
-import { AvatarBadge } from "@/components/ui/AvatarBadge";
+import { StudioAvatar } from "./StudioAvatar";
 
 interface NotificationsPopoverProps {
   alignRight?: boolean;
@@ -20,19 +20,19 @@ export function NotificationsPopover({ alignRight = false }: NotificationsPopove
 
   const positionClass =
     settings.sidebarPosition === "header"
-      ? "top-full right-0 mt-2.5"
+      ? "fixed inset-x-3 top-16 lg:inset-x-auto lg:top-full lg:right-0 lg:mt-2.5 lg:absolute"
       : settings.sidebarPosition === "right"
-        ? "bottom-14 right-0"
+        ? "fixed inset-x-3 bottom-4 lg:inset-x-auto lg:bottom-14 lg:right-0 lg:absolute"
         : settings.sidebarPosition === "floating"
           ? alignRight
-            ? "bottom-14 right-0"
-            : "bottom-14 left-0"
-          : "bottom-14 left-0";
+            ? "fixed inset-x-3 bottom-4 lg:inset-x-auto lg:bottom-14 lg:right-0 lg:absolute"
+            : "fixed inset-x-3 bottom-4 lg:inset-x-auto lg:bottom-14 lg:left-0 lg:absolute"
+          : "fixed inset-x-3 bottom-4 lg:inset-x-auto lg:bottom-14 lg:left-0 lg:absolute";
 
   return (
     <div
       className={cn(
-        "studio-modal absolute z-40 w-[300px] rounded-[22px] border border-white/65 bg-[#f8eae3]/95 p-3.5 text-[var(--ink)] shadow-2xl backdrop-blur-xl",
+        "studio-modal z-50 max-h-[75dvh] overflow-y-auto rounded-[22px] border border-white/65 bg-[#f8eae3]/95 p-3.5 text-[var(--ink)] shadow-2xl backdrop-blur-xl sm:left-auto sm:right-4 sm:w-[300px] lg:right-auto lg:w-[300px]",
         positionClass
       )}
       role="dialog"
@@ -55,7 +55,7 @@ export function NotificationsPopover({ alignRight = false }: NotificationsPopove
             key={item.id}
             className="flex items-start gap-2.5 rounded-[14px] bg-white/65 p-2.5 text-[12px]"
           >
-            <AvatarBadge avatarId={item.avatarId} size={28} />
+            <StudioAvatar avatarId={item.avatarId} size={28} />
             <div className="min-w-0 flex-1">
               <p className="leading-snug text-[var(--ink-2)]">
                 <span className="font-semibold text-[var(--ink)]">{item.actor}</span>{" "}

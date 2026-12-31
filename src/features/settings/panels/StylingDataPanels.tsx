@@ -1,12 +1,16 @@
 "use client";
 
 import React, { useRef } from "react";
-import { Check, ImagePlus, Pipette, RotateCcw } from "lucide-react";
+import { Check, ImagePlus, RotateCcw } from "lucide-react";
 import { BACKGROUND_PRESETS } from "@/config/themes";
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
+import { BackgroundPresetGrid } from "@/components/ui/BackgroundPresetGrid";
+import { ColorSwatchPicker } from "@/components/ui/ColorSwatchPicker";
 import { PremiumDropdown } from "@/components/ui/PremiumDropdown";
-import { ToggleSwitch, sliderTrackBg } from "../SettingsControls";
+import { RangeSlider } from "@/components/ui/RangeSlider";
+import { SettingRow } from "@/components/ui/SettingRow";
+import { ToggleSwitch } from "../SettingsControls";
 
 export function BackgroundPanel() {
   const { settings, updateSettings, setBackgroundImage, pushToast } = useStudio();
@@ -66,43 +70,22 @@ export function BackgroundPanel() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              {["#d9c6b4", "#ede8e2", "#cbd5e1", "#1e293b", "#2a231d", "#f5d8ce"].map(
-                (hex) => (
-                  <button
-                    key={hex}
-                    type="button"
-                    data-no-btn-override="true"
-                    onClick={() => updateSettings({ backgroundColor: hex })}
-                    className={cn(
-                      "h-7 w-7 cursor-pointer rounded-full border border-black/15 transition-transform hover:scale-110",
-                      settings.backgroundColor.toLowerCase() === hex.toLowerCase() &&
-                        "ring-2 ring-[var(--accent)] ring-offset-2"
-                    )}
-                    style={{ backgroundColor: hex }}
-                  />
-                )
-              )}
-
-              <label className="relative flex h-7 cursor-pointer items-center gap-1.5 overflow-hidden rounded-full border border-[var(--line-2)] bg-white/85 px-3 text-[11.5px] font-medium text-[#161412]">
-                <Pipette className="pointer-events-none h-3 w-3" />
-                <span className="pointer-events-none">Pick HEX</span>
-                <input
-                  type="color"
-                  value={settings.backgroundColor}
-                  onChange={(e) =>
-                    updateSettings({
-                      backgroundColor: e.target.value,
-                      backgroundMode:
-                        settings.backgroundMode === "pattern"
-                          ? "pattern"
-                          : "custom",
-                    })
-                  }
-                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                />
-              </label>
-            </div>
+            <ColorSwatchPicker
+              swatches={["#d9c6b4", "#ede8e2", "#cbd5e1", "#1e293b", "#2a231d", "#f5d8ce"]}
+              value={settings.backgroundColor}
+              onChange={(hex) =>
+                updateSettings({
+                  backgroundColor: hex,
+                  backgroundMode:
+                    settings.backgroundMode === "pattern" ? "pattern" : "custom",
+                })
+              }
+              defaultHex={settings.backgroundColor}
+              labelPrefix="Background color"
+              pickerLabel="Pick HEX"
+              size="md"
+              className="gap-2"
+            />
           </div>
         )}
 
@@ -159,75 +142,28 @@ export function BackgroundPanel() {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3 border-b border-[var(--line)] pb-6 sm:grid-cols-3">
-            {BACKGROUND_PRESETS.map((preset) => {
-              const active =
-                settings.backgroundMode === "default" &&
-                settings.backgroundImage === preset.url;
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  data-no-btn-override="true"
-                  onClick={() => {
-                    updateSettings({ backgroundMode: "default" });
-                    setBackgroundImage(preset.url);
-                    pushToast("Background changed", preset.label);
-                  }}
-                  className={cn(
-                    "group relative cursor-pointer overflow-hidden rounded-[18px] border text-left transition-transform hover:-translate-y-0.5",
-                    active
-                      ? "border-[var(--accent)] ring-2 ring-[var(--accent)] ring-offset-2 ring-offset-transparent"
-                      : "border-white/60"
-                  )}
-                >
-                  <div className="relative h-24 w-full overflow-hidden">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={preset.url}
-                      alt={preset.label}
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent" />
-                    {active && (
-                      <span
-                        className="absolute top-2 right-2 flex h-5 w-5 items-center justify-center rounded-full text-white shadow"
-                        style={{ backgroundColor: "var(--accent)" }}
-                      >
-                        <Check className="h-3 w-3" />
-                      </span>
-                    )}
-                    <span className="absolute inset-x-3 bottom-2 truncate text-[12px] font-semibold text-white">
-                      {preset.label}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+          <BackgroundPresetGrid
+            presets={BACKGROUND_PRESETS}
+            selectedUrl={settings.backgroundImage}
+            isDefaultMode={settings.backgroundMode === "default"}
+            onSelect={(preset) => {
+              updateSettings({ backgroundMode: "default" });
+              setBackgroundImage(preset.url);
+              pushToast("Background changed", preset.label);
+            }}
+            gridClassName="grid-cols-2 gap-3 border-b border-[var(--line)] pb-6 sm:grid-cols-3"
+          />
 
           <div className="grid grid-cols-1 gap-6 border-b border-[var(--line)] py-5 md:grid-cols-2">
-            <div>
-              <div className="text-[14px] font-semibold text-[var(--ink)]">
-                Backdrop brightness
-              </div>
-              <div className="mt-0.5 text-[12px] text-[var(--muted)]">
-                Ambient room exposure — {settings.backdropBrightness}%
-              </div>
-              <input
-                type="range"
-                min={70}
-                max={120}
-                value={settings.backdropBrightness}
-                onChange={(e) =>
-                  updateSettings({ backdropBrightness: Number(e.target.value) })
-                }
-                className="frost-slider mt-3.5"
-                style={{
-                  background: sliderTrackBg(settings.backdropBrightness, 70, 120),
-                }}
-              />
-            </div>
+            <RangeSlider
+              label="Backdrop brightness"
+              subtitle={`Ambient room exposure — ${settings.backdropBrightness}%`}
+              value={settings.backdropBrightness}
+              min={70}
+              max={120}
+              onChange={(backdropBrightness) => updateSettings({ backdropBrightness })}
+              compactHeader={false}
+            />
 
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
@@ -251,15 +187,12 @@ export function BackgroundPanel() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-4 pt-5">
-            <div>
-              <div className="text-[14px] font-semibold text-[var(--ink)]">
-                Transparent Sidebar
-              </div>
-              <div className="mt-0.5 text-[12px] text-[var(--muted)]">
-                Enable frosted-glass translucency on the navigation sidebar
-              </div>
-            </div>
+          <SettingRow
+            title="Transparent Sidebar"
+            description="Enable frosted-glass translucency on the navigation sidebar"
+            className="pt-5"
+            wrapControls={false}
+          >
             <ToggleSwitch
               checked={settings.transparentSidebar}
               onChange={(transparentSidebar) =>
@@ -267,7 +200,7 @@ export function BackgroundPanel() {
               }
               label="Transparent sidebar"
             />
-          </div>
+          </SettingRow>
         </div>
       </section>
     </div>

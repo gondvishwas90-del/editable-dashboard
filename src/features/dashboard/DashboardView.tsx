@@ -312,8 +312,8 @@ export function DashboardView() {
       <DashboardHoverPointer />
       {/* Board Customiser Control Bar */}
       {boardEditMode && (
-        <div className="glass-card border border-[var(--accent)]/40 p-4 shadow-md">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="glass-card border border-[var(--accent)]/40 p-3 shadow-md sm:p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
               <span
                 className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold text-white"
@@ -528,13 +528,15 @@ export function DashboardView() {
               {/* Edit Mode Overlay Controls Bar */}
               {boardEditMode && (
                 <>
-                  <div className="pointer-events-auto absolute -top-2.5 right-3 left-3 z-30 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1 rounded-full border border-white/75 bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-[#161412] shadow-md backdrop-blur-md">
-                      <GripVertical className="h-3.5 w-3.5 cursor-grab text-[var(--accent)]" />
-                      <span className="max-w-[140px] truncate">{meta.title}</span>
+                  <div className="pointer-events-auto absolute -top-2.5 right-2 left-2 z-30 flex flex-wrap items-center justify-between gap-1.5 sm:right-3 sm:left-3 sm:gap-2">
+                    <div className="flex min-w-0 items-center gap-1 rounded-full border border-white/75 bg-white/95 px-2 py-0.5 text-[10.5px] font-semibold text-[#161412] shadow-md backdrop-blur-md sm:px-2.5 sm:text-[11px]">
+                      <GripVertical className="hidden h-3.5 w-3.5 shrink-0 cursor-grab text-[var(--accent)] lg:block" />
+                      <span className="max-w-[115px] truncate sm:max-w-[140px]">
+                        {meta.title}
+                      </span>
                     </div>
 
-                    <div className="flex items-center gap-1 rounded-full border border-white/75 bg-white/95 px-1.5 py-0.5 text-[#161412] shadow-md backdrop-blur-md">
+                    <div className="flex shrink-0 items-center gap-0.5 rounded-full border border-white/75 bg-white/95 px-1.5 py-0.5 text-[#161412] shadow-md backdrop-blur-md sm:gap-1">
                       <button
                         type="button"
                         data-no-btn-override="true"
@@ -556,7 +558,7 @@ export function DashboardView() {
                         <ArrowRight className="h-3 w-3" data-no-icon-override="true" />
                       </button>
 
-                      <span className="mx-0.5 h-3 w-px bg-black/15" />
+                      <span className="mx-0.5 hidden h-3 w-px bg-black/15 lg:inline-block" />
 
                       <button
                         type="button"
@@ -565,11 +567,11 @@ export function DashboardView() {
                         onClick={() => stepCardSpan(item.id, -1)}
                         title="Make narrower"
                         aria-label={`Shrink ${meta.title}`}
-                        className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full hover:bg-black/8 disabled:cursor-not-allowed disabled:opacity-30"
+                        className="hidden h-5 w-5 cursor-pointer items-center justify-center rounded-full hover:bg-black/8 disabled:cursor-not-allowed disabled:opacity-30 lg:flex"
                       >
                         <Minimize2 className="h-3 w-3" data-no-icon-override="true" />
                       </button>
-                      <span className="px-1 text-[10.5px] font-bold tabular-nums text-[var(--accent)]">
+                      <span className="hidden px-1 text-[10.5px] font-bold tabular-nums text-[var(--accent)] lg:inline">
                         {item.colSpan}/12
                       </span>
                       <button
@@ -579,7 +581,7 @@ export function DashboardView() {
                         onClick={() => stepCardSpan(item.id, 1)}
                         title="Make wider"
                         aria-label={`Widen ${meta.title}`}
-                        className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full hover:bg-black/8 disabled:cursor-not-allowed disabled:opacity-30"
+                        className="hidden h-5 w-5 cursor-pointer items-center justify-center rounded-full hover:bg-black/8 disabled:cursor-not-allowed disabled:opacity-30 lg:flex"
                       >
                         <Maximize2 className="h-3 w-3" data-no-icon-override="true" />
                       </button>
@@ -599,7 +601,7 @@ export function DashboardView() {
                     </div>
                   </div>
 
-                  {/* Interactive Right-Edge Horizontal Resize Drag Handle */}
+                  {/* Interactive Right-Edge Horizontal Resize Drag Handle (desktop >= lg) */}
                   {dashboardLayout !== "list" && meta.allowedSpans.length > 1 && (
                     <div
                       role="separator"
@@ -608,7 +610,7 @@ export function DashboardView() {
                       onPointerDown={(e) =>
                         handleStartEdgeResize(e, item.id, item.colSpan)
                       }
-                      className="group absolute top-6 right-0 bottom-6 z-20 flex w-3 cursor-ew-resize items-center justify-center"
+                      className="group absolute top-6 right-0 bottom-6 z-20 hidden w-3 cursor-ew-resize items-center justify-center lg:flex"
                     >
                       <span className="h-10 w-1 rounded-full bg-[var(--accent)]/45 transition-all group-hover:h-16 group-hover:w-1.5 group-hover:bg-[var(--accent)]" />
                     </div>

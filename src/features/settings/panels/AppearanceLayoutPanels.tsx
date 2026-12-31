@@ -16,7 +16,8 @@ import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
 import type { DashboardWidgetId, NavItemId, SidebarPosition } from "@/types/dashboard";
 import { PremiumDropdown } from "@/components/ui/PremiumDropdown";
-import { PreviewSplitLayout, ToggleSwitch, sliderTrackBg } from "../SettingsControls";
+import { RangeSlider } from "@/components/ui/RangeSlider";
+import { PreviewSplitLayout, ToggleSwitch } from "../SettingsControls";
 
 const WIDGET_LABELS: Record<DashboardWidgetId, { title: string; subtitle: string }> = {
   "hero-schedule": {
@@ -147,59 +148,35 @@ export function AppearancePanel() {
 
       {/* 3 Frost Sliders */}
       <div className="grid grid-cols-1 gap-6 border-b border-[var(--line)] pb-6 md:grid-cols-3">
-        <div>
-          <div className="text-[14px] font-semibold text-[var(--ink)]">
-            Glass frost
-          </div>
-          <div className="mt-0.5 text-[12px] text-[var(--muted)]">
-            Main stage blur — {settings.glassFrost}%
-          </div>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={settings.glassFrost}
-            onChange={(e) => setGlassFrost(Number(e.target.value))}
-            className="frost-slider mt-3.5"
-            style={{ background: sliderTrackBg(settings.glassFrost, 0, 100) }}
-          />
-        </div>
+        <RangeSlider
+          label="Glass frost"
+          subtitle={`Main stage blur — ${settings.glassFrost}%`}
+          value={settings.glassFrost}
+          min={0}
+          max={100}
+          onChange={setGlassFrost}
+          compactHeader={false}
+        />
 
-        <div>
-          <div className="text-[14px] font-semibold text-[var(--ink)]">
-            Sidebar frost
-          </div>
-          <div className="mt-0.5 text-[12px] text-[var(--muted)]">
-            Navigation blur — {settings.sidebarFrost}%
-          </div>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={settings.sidebarFrost}
-            onChange={(e) => setSidebarFrost(Number(e.target.value))}
-            className="frost-slider mt-3.5"
-            style={{ background: sliderTrackBg(settings.sidebarFrost, 0, 100) }}
-          />
-        </div>
+        <RangeSlider
+          label="Sidebar frost"
+          subtitle={`Navigation blur — ${settings.sidebarFrost}%`}
+          value={settings.sidebarFrost}
+          min={0}
+          max={100}
+          onChange={setSidebarFrost}
+          compactHeader={false}
+        />
 
-        <div>
-          <div className="text-[14px] font-semibold text-[var(--ink)]">
-            Card frost
-          </div>
-          <div className="mt-0.5 text-[12px] text-[var(--muted)]">
-            Dashboard cards — {settings.cardFrost}%
-          </div>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={settings.cardFrost}
-            onChange={(e) => setCardFrost(Number(e.target.value))}
-            className="frost-slider mt-3.5"
-            style={{ background: sliderTrackBg(settings.cardFrost, 0, 100) }}
-          />
-        </div>
+        <RangeSlider
+          label="Card frost"
+          subtitle={`Dashboard cards — ${settings.cardFrost}%`}
+          value={settings.cardFrost}
+          min={0}
+          max={100}
+          onChange={setCardFrost}
+          compactHeader={false}
+        />
       </div>
 
       {/* Interface Density & Surface Contrast */}
@@ -440,11 +417,11 @@ function LayoutNavigationPreview() {
 
   const widthClass =
     settings.containerWidth === "compact"
-      ? "max-w-[58%]"
+      ? "sm:max-w-[58%]"
       : settings.containerWidth === "standard"
-        ? "max-w-[74%]"
+        ? "sm:max-w-[74%]"
         : settings.containerWidth === "wide"
-          ? "max-w-[88%]"
+          ? "sm:max-w-[88%]"
           : "max-w-full";
 
   const miniGapClass =
@@ -482,7 +459,7 @@ function LayoutNavigationPreview() {
               </span>
             )}
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             {miniItems.map((item, idx) => {
               const Icon = item.icon;
               const active = idx === 0;
@@ -490,14 +467,14 @@ function LayoutNavigationPreview() {
                 <span
                   key={item.id}
                   className={cn(
-                    "flex items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] font-medium transition-all",
+                    "flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[9.5px] font-medium transition-all sm:px-2",
                     active
                       ? "bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-ink)]"
                       : "text-[var(--sidebar-ink)] opacity-80"
                   )}
                 >
                   <Icon className="h-2.5 w-2.5 shrink-0" />
-                  {!isCollapsed && <span>{item.label}</span>}
+                  {!isCollapsed && <span className="hidden sm:inline">{item.label}</span>}
                 </span>
               );
             })}
@@ -510,7 +487,7 @@ function LayoutNavigationPreview() {
       <div
         className={cn(
           "studio-sidebar flex shrink-0 flex-col justify-between rounded-[16px] p-2 transition-all duration-300",
-          isCollapsed ? "w-[40px] items-center" : "w-[116px]"
+          isCollapsed ? "w-[40px] items-center" : "w-[88px] sm:w-[116px]"
         )}
       >
         <div className="w-full space-y-2">

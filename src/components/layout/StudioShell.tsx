@@ -5,6 +5,7 @@ import { UI_THEME_MAP } from "@/config/themes";
 import { useStudio } from "@/contexts/StudioContext";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { cn } from "@/lib/cn";
+import { getNavLayoutDirectionClass } from "@/components/ui/AdaptiveNavRail";
 import { ActivityLogModal } from "./ActivityLogModal";
 import { CommandPalette } from "./CommandPalette";
 import { PageHeader } from "./PageHeader";
@@ -64,12 +65,12 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
           : "max-w-[1400px]";
 
   const outerPaddingClass = isFullWidth
-    ? "px-2 py-2 md:px-3 md:py-3"
-    : "px-4 py-4 md:px-10 md:py-6";
+    ? "px-2 py-2 sm:px-3 sm:py-3"
+    : "px-2.5 py-2.5 sm:px-4 sm:py-4 md:px-10 md:py-6";
 
   const stageMinHeightClass = isFullWidth
     ? "min-h-[calc(100vh-16px)] md:min-h-[calc(100vh-24px)]"
-    : "min-h-[calc(100vh-48px)]";
+    : "min-h-[calc(100vh-24px)] sm:min-h-[calc(100vh-48px)]";
 
   // Dedicated full-screen Settings experience (separate from Dashboard shell)
   if (activeNav === "settings") {
@@ -80,7 +81,7 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
         <div className={cn("relative z-10 mx-auto w-full", maxWidthClass)}>
           <main
             className={cn(
-              "studio-stage w-full rounded-[34px] p-4 md:p-6",
+              "studio-stage w-full rounded-[22px] p-3 sm:rounded-[34px] sm:p-4 md:p-6",
               stageMinHeightClass
             )}
             style={stageBlurStyle}
@@ -96,31 +97,24 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const layoutDirection =
-    settings.sidebarPosition === "header"
-      ? "flex-col items-stretch"
-      : settings.sidebarPosition === "right"
-        ? "flex-row-reverse items-start"
-        : settings.sidebarPosition === "floating"
-          ? "flex-col items-stretch"
-          : "flex-row items-start";
+  const layoutDirection = getNavLayoutDirectionClass(settings.sidebarPosition, true);
 
   return (
     <div
       className={cn(
         "relative min-h-screen w-full overflow-x-clip",
         outerPaddingClass,
-        settings.widgetDock.visible && !settings.widgetDock.collapsed && "pb-28 md:pb-28"
+        settings.widgetDock.visible && !settings.widgetDock.collapsed && "pb-24 sm:pb-28"
       )}
     >
       <RoomBackdrop />
 
-      <div className={cn("relative z-10 mx-auto flex gap-5", maxWidthClass, layoutDirection)}>
+      <div className={cn("relative z-10 mx-auto flex gap-3 sm:gap-5", maxWidthClass, layoutDirection)}>
         <Sidebar />
 
         <main
           className={cn(
-            "studio-stage min-w-0 flex-1 rounded-[34px] p-6 md:p-8",
+            "studio-stage min-w-0 flex-1 rounded-[22px] p-3.5 sm:rounded-[34px] sm:p-6 md:p-8",
             stageMinHeightClass
           )}
           style={stageBlurStyle}
