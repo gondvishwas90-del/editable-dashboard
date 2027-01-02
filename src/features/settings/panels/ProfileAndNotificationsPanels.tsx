@@ -204,7 +204,7 @@ export function ProfilePanel() {
           </div>
         </div>
 
-        <form onSubmit={handlePasswordUpdate} className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+        <form onSubmit={handlePasswordUpdate} className="grid grid-cols-1 gap-3.5 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
           <input
             type="password"
             value={currentPw}
@@ -278,7 +278,7 @@ export function ProfilePanel() {
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2">
           {[
             { label: "Account ID", value: settings.profile.accountId },
             { label: "Plan", value: settings.profile.plan },

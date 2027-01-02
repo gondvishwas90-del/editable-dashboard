@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -12,12 +12,20 @@ import {
   Settings,
 } from "lucide-react";
 import { SIDEBAR_SECTIONS } from "@/config/navigation";
+import { UI_THEME_MAP } from "@/config/themes";
 import { useStudio } from "@/contexts/StudioContext";
+import { useDraftHistory } from "@/hooks/useDraftHistory";
 import { cn } from "@/lib/cn";
-import type { DashboardWidgetId, NavItemId, SidebarPosition } from "@/types/dashboard";
+import type {
+  DashboardWidgetId,
+  NavItemId,
+  SidebarPosition,
+  StudioSettings,
+} from "@/types/dashboard";
+import { BackdropSurface } from "@/components/ui/BackdropSurface";
 import { PremiumDropdown } from "@/components/ui/PremiumDropdown";
 import { RangeSlider } from "@/components/ui/RangeSlider";
-import { PreviewSplitLayout, ToggleSwitch } from "../SettingsControls";
+import { PreviewSaveBar, PreviewSplitLayout, ToggleSwitch } from "../SettingsControls";
 
 const WIDGET_LABELS: Record<DashboardWidgetId, { title: string; subtitle: string }> = {
   "hero-schedule": {
@@ -62,166 +70,330 @@ const WIDGET_LABELS: Record<DashboardWidgetId, { title: string; subtitle: string
   },
 };
 
-export function AppearancePanel() {
-  const {
-    settings,
-    updateSettings,
-    setGlassFrost,
-    setSidebarFrost,
-    setCardFrost,
-    resetAppearance,
-  } = useStudio();
+type AppearanceDraft = Pick<
+  StudioSettings,
+  | "themeMode"
+  | "themeScheduleStart"
+  | "themeScheduleEnd"
+  | "glassFrost"
+  | "sidebarFrost"
+  | "cardFrost"
+  | "interfaceDensity"
+  | "surfaceContrast"
+>;
+
+function extractAppearanceDraft(s: StudioSettings): AppearanceDraft {
+  return {
+    themeMode: s.themeMode,
+    themeScheduleStart: s.themeScheduleStart,
+    themeScheduleEnd: s.themeScheduleEnd,
+    glassFrost: s.glassFrost,
+    sidebarFrost: s.sidebarFrost,
+    cardFrost: s.cardFrost,
+    interfaceDensity: s.interfaceDensity,
+    surfaceContrast: s.surfaceContrast,
+  };
+}
+
+function AppearancePreview({ draft }: { draft: AppearanceDraft }) {
+  const { settings } = useStudio();
+  const usesBlur = UI_THEME_MAP[settings.uiTheme].usesBlur;
+  const stageBlur = usesBlur
+    ? `blur(${Math.round((draft.glassFrost / 100) * 24)}px) saturate(1.2)`
+    : undefined;
+  const sidebarBlur = usesBlur
+    ? `blur(${Math.round((draft.sidebarFrost / 100) * 22)}px) saturate(1.2)`
+    : undefined;
+  const cardBlur = usesBlur
+    ? `blur(${Math.round((draft.cardFrost / 100) * 18)}px)`
+    : undefined;
 
   return (
-    <section className="glass-card space-y-6 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--line)] pb-5">
-        <div>
-          <h2 className="text-[18px] font-semibold text-[var(--ink)]">
-            Theme Mode &amp; Frost
-          </h2>
-          <p className="text-[12px] text-[var(--muted)]">
-            Light/Dark scheduling, glass blur intensities &amp; interface density
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={resetAppearance}
-          className="glass-pill flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium text-[var(--ink)] hover:bg-white"
-        >
-          <RotateCcw className="h-3 w-3" />
-          <span>Reset appearance</span>
-        </button>
-      </div>
+    <div className="relative flex min-h-[250px] items-center justify-center overflow-hidden p-4 lg:min-h-[300px]">
+      <BackdropSurface
+        mode={settings.backgroundMode}
+        color={settings.backgroundColor}
+        pattern={settings.backgroundPattern}
+        imageUrl={settings.backgroundImage}
+        brightness={settings.backdropBrightness}
+        tone={settings.backdropTone}
+      />
 
-      {/* Theme Mode */}
-      <div className="space-y-3 border-b border-[var(--line)] pb-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="relative z-10 flex w-full gap-2.5">
+        <div
+          className="studio-sidebar flex w-20 shrink-0 flex-col justify-between rounded-[14px] p-2"
+          style={
+            sidebarBlur
+              ? { backdropFilter: sidebarBlur, WebkitBackdropFilter: sidebarBlur }
+              : undefined
+          }
+        >
+          <div className="space-y-1">
+            <span className="block rounded-full bg-[var(--sidebar-active-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--sidebar-active-ink)]">
+              Overview
+            </span>
+            <span className="block px-2 text-[9.5px] text-[var(--sidebar-ink)] opacity-80">
+              Projects
+            </span>
+            <span className="block px-2 text-[9.5px] text-[var(--sidebar-ink)] opacity-80">
+              Themes
+            </span>
+          </div>
+          <span className="mt-4 px-1 text-[9px] text-[var(--sidebar-muted)] tabular-nums">
+            {draft.sidebarFrost}% blur
+          </span>
+        </div>
+
+        <div
+          className="studio-stage min-w-0 flex-1 rounded-[18px] p-3"
+          style={
+            stageBlur
+              ? { backdropFilter: stageBlur, WebkitBackdropFilter: stageBlur }
+              : undefined
+          }
+        >
+          <div className="mb-2 flex items-center justify-between text-[10.5px] text-[var(--muted)]">
+            <span className="font-semibold text-[var(--ink)]">
+              Stage · {draft.glassFrost}%
+            </span>
+            <span className="capitalize">{draft.surfaceContrast} contrast</span>
+          </div>
+
+          <div
+            className="glass-card p-3"
+            style={
+              cardBlur
+                ? { backdropFilter: cardBlur, WebkitBackdropFilter: cardBlur }
+                : undefined
+            }
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12px] font-semibold text-[var(--ink)]">
+                Frosted Bento Card
+              </span>
+              <span className="text-[10.5px] font-semibold tabular-nums text-[var(--accent)]">
+                {draft.cardFrost}% frost
+              </span>
+            </div>
+            <p className="mt-1 text-[11px] text-[var(--muted)]">
+              Padding adapts live with {draft.interfaceDensity} density · {draft.themeMode} mode.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function AppearancePanel() {
+  const { settings, updateSettings, resetAppearance, pushToast } = useStudio();
+  const savedDraft = useMemo(() => extractAppearanceDraft(settings), [settings]);
+  const {
+    draft,
+    setDraft,
+    undo,
+    redo,
+    discard,
+    canUndo,
+    canRedo,
+    hasChanges,
+  } = useDraftHistory(savedDraft);
+
+  const handleSave = () => {
+    updateSettings(draft);
+    pushToast(
+      "Appearance saved",
+      "Applied theme mode, frost blur levels, density & contrast."
+    );
+  };
+
+  return (
+    <PreviewSplitLayout
+      header={
+        <PreviewSaveBar
+          hasChanges={hasChanges}
+          onSave={handleSave}
+          onDiscard={discard}
+          canUndo={canUndo}
+          canRedo={canRedo}
+          onUndo={undo}
+          onRedo={redo}
+          confirmTitle="Save appearance settings?"
+          confirmDescription="Theme mode, frost blur sliders, interface density, and contrast will be saved across your workspace."
+          confirmLabel="Save Changes"
+          confirmDetails={[
+            `Mode: ${draft.themeMode}`,
+            `Frost: ${draft.glassFrost}% stage · ${draft.sidebarFrost}% sidebar · ${draft.cardFrost}% cards`,
+            `Density: ${draft.interfaceDensity} · Contrast: ${draft.surfaceContrast}`,
+          ]}
+        />
+      }
+      preview={<AppearancePreview draft={draft} />}
+    >
+      <section className="glass-card space-y-6 p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--line)] pb-5">
+          <div>
+            <h2 className="text-[18px] font-semibold text-[var(--ink)]">
+              Theme Mode &amp; Frost
+            </h2>
+            <p className="text-[12px] text-[var(--muted)]">
+              Light/Dark scheduling, glass blur intensities &amp; interface density
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={resetAppearance}
+            className="glass-pill flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium text-[var(--ink)] hover:bg-white"
+          >
+            <RotateCcw className="h-3 w-3" />
+            <span>Reset appearance</span>
+          </button>
+        </div>
+
+        {/* Theme Mode */}
+        <div className="space-y-3 border-b border-[var(--line)] pb-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div className="text-[14px] font-semibold text-[var(--ink)]">
+                Theme Mode
+              </div>
+              <div className="text-[12px] text-[var(--muted)]">
+                Choose Light, Dark, follow device System Default, or Auto Schedule
+              </div>
+            </div>
+            <PremiumDropdown<"light" | "dark" | "system" | "schedule">
+              size="sm"
+              value={draft.themeMode}
+              onChange={(themeMode) => setDraft((prev) => ({ ...prev, themeMode }))}
+              options={[
+                { value: "light", label: "Light" },
+                { value: "dark", label: "Dark" },
+                { value: "system", label: "System Default" },
+                { value: "schedule", label: "Auto Schedule" },
+              ]}
+            />
+          </div>
+
+          {draft.themeMode === "schedule" && (
+            <div className="glass-inset flex flex-wrap items-center gap-4 rounded-[16px] px-4 py-3 text-[12.5px]">
+              <span className="font-medium text-[var(--ink)]">Dark hours:</span>
+              <label className="flex items-center gap-2 text-[var(--muted)]">
+                <span>From</span>
+                <input
+                  type="time"
+                  value={draft.themeScheduleStart}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      themeScheduleStart: e.target.value,
+                    }))
+                  }
+                  className="rounded-[10px] border border-[var(--line-2)] bg-white/70 px-2.5 py-1 text-[var(--ink)]"
+                />
+              </label>
+              <label className="flex items-center gap-2 text-[var(--muted)]">
+                <span>Until</span>
+                <input
+                  type="time"
+                  value={draft.themeScheduleEnd}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      themeScheduleEnd: e.target.value,
+                    }))
+                  }
+                  className="rounded-[10px] border border-[var(--line-2)] bg-white/70 px-2.5 py-1 text-[var(--ink)]"
+                />
+              </label>
+            </div>
+          )}
+        </div>
+
+        {/* 3 Frost Sliders */}
+        <div className="grid grid-cols-1 gap-5 border-b border-[var(--line)] pb-6 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+          <RangeSlider
+            label="Glass frost"
+            subtitle={`Main stage blur — ${draft.glassFrost}%`}
+            value={draft.glassFrost}
+            min={0}
+            max={100}
+            onChange={(glassFrost) =>
+              setDraft((prev) => ({ ...prev, glassFrost }))
+            }
+            compactHeader={false}
+          />
+
+          <RangeSlider
+            label="Sidebar frost"
+            subtitle={`Navigation blur — ${draft.sidebarFrost}%`}
+            value={draft.sidebarFrost}
+            min={0}
+            max={100}
+            onChange={(sidebarFrost) =>
+              setDraft((prev) => ({ ...prev, sidebarFrost }))
+            }
+            compactHeader={false}
+          />
+
+          <RangeSlider
+            label="Card frost"
+            subtitle={`Dashboard cards — ${draft.cardFrost}%`}
+            value={draft.cardFrost}
+            min={0}
+            max={100}
+            onChange={(cardFrost) => setDraft((prev) => ({ ...prev, cardFrost }))}
+            compactHeader={false}
+          />
+        </div>
+
+        {/* Interface Density & Surface Contrast */}
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--line)] pb-5">
           <div>
             <div className="text-[14px] font-semibold text-[var(--ink)]">
-              Theme Mode
+              Interface Density
             </div>
             <div className="text-[12px] text-[var(--muted)]">
-              Choose Light, Dark, follow device System Default, or Auto Schedule
+              Control padding and breathing room inside cards
             </div>
           </div>
-          <PremiumDropdown<"light" | "dark" | "system" | "schedule">
+          <PremiumDropdown<"comfortable" | "standard" | "compact">
             size="sm"
-            value={settings.themeMode}
-            onChange={(themeMode) => updateSettings({ themeMode })}
+            value={draft.interfaceDensity}
+            onChange={(interfaceDensity) =>
+              setDraft((prev) => ({ ...prev, interfaceDensity }))
+            }
             options={[
-              { value: "light", label: "Light" },
-              { value: "dark", label: "Dark" },
-              { value: "system", label: "System Default" },
-              { value: "schedule", label: "Auto Schedule" },
+              { value: "comfortable", label: "Comfortable" },
+              { value: "standard", label: "Standard" },
+              { value: "compact", label: "Compact" },
             ]}
           />
         </div>
 
-        {settings.themeMode === "schedule" && (
-          <div className="glass-inset flex flex-wrap items-center gap-4 rounded-[16px] px-4 py-3 text-[12.5px]">
-            <span className="font-medium text-[var(--ink)]">Dark hours:</span>
-            <label className="flex items-center gap-2 text-[var(--muted)]">
-              <span>From</span>
-              <input
-                type="time"
-                value={settings.themeScheduleStart}
-                onChange={(e) =>
-                  updateSettings({ themeScheduleStart: e.target.value })
-                }
-                className="rounded-[10px] border border-[var(--line-2)] bg-white/70 px-2.5 py-1 text-[var(--ink)]"
-              />
-            </label>
-            <label className="flex items-center gap-2 text-[var(--muted)]">
-              <span>Until</span>
-              <input
-                type="time"
-                value={settings.themeScheduleEnd}
-                onChange={(e) =>
-                  updateSettings({ themeScheduleEnd: e.target.value })
-                }
-                className="rounded-[10px] border border-[var(--line-2)] bg-white/70 px-2.5 py-1 text-[var(--ink)]"
-              />
-            </label>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="text-[14px] font-semibold text-[var(--ink)]">
+              Surface contrast
+            </div>
+            <div className="text-[12px] text-[var(--muted)]">
+              Adjust glass translucency balance
+            </div>
           </div>
-        )}
-      </div>
-
-      {/* 3 Frost Sliders */}
-      <div className="grid grid-cols-1 gap-6 border-b border-[var(--line)] pb-6 md:grid-cols-3">
-        <RangeSlider
-          label="Glass frost"
-          subtitle={`Main stage blur — ${settings.glassFrost}%`}
-          value={settings.glassFrost}
-          min={0}
-          max={100}
-          onChange={setGlassFrost}
-          compactHeader={false}
-        />
-
-        <RangeSlider
-          label="Sidebar frost"
-          subtitle={`Navigation blur — ${settings.sidebarFrost}%`}
-          value={settings.sidebarFrost}
-          min={0}
-          max={100}
-          onChange={setSidebarFrost}
-          compactHeader={false}
-        />
-
-        <RangeSlider
-          label="Card frost"
-          subtitle={`Dashboard cards — ${settings.cardFrost}%`}
-          value={settings.cardFrost}
-          min={0}
-          max={100}
-          onChange={setCardFrost}
-          compactHeader={false}
-        />
-      </div>
-
-      {/* Interface Density & Surface Contrast */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--line)] pb-5">
-        <div>
-          <div className="text-[14px] font-semibold text-[var(--ink)]">
-            Interface Density
-          </div>
-          <div className="text-[12px] text-[var(--muted)]">
-            Control padding and breathing room inside cards
-          </div>
+          <PremiumDropdown<"soft" | "balanced" | "crisp">
+            size="sm"
+            value={draft.surfaceContrast}
+            onChange={(surfaceContrast) =>
+              setDraft((prev) => ({ ...prev, surfaceContrast }))
+            }
+            options={[
+              { value: "soft", label: "Soft" },
+              { value: "balanced", label: "Balanced" },
+              { value: "crisp", label: "Crisp" },
+            ]}
+          />
         </div>
-        <PremiumDropdown<"comfortable" | "standard" | "compact">
-          size="sm"
-          value={settings.interfaceDensity}
-          onChange={(interfaceDensity) => updateSettings({ interfaceDensity })}
-          options={[
-            { value: "comfortable", label: "Comfortable" },
-            { value: "standard", label: "Standard" },
-            { value: "compact", label: "Compact" },
-          ]}
-        />
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="text-[14px] font-semibold text-[var(--ink)]">
-            Surface contrast
-          </div>
-          <div className="text-[12px] text-[var(--muted)]">
-            Adjust glass translucency balance
-          </div>
-        </div>
-        <PremiumDropdown<"soft" | "balanced" | "crisp">
-          size="sm"
-          value={settings.surfaceContrast}
-          onChange={(surfaceContrast) => updateSettings({ surfaceContrast })}
-          options={[
-            { value: "soft", label: "Soft" },
-            { value: "balanced", label: "Balanced" },
-            { value: "crisp", label: "Crisp" },
-          ]}
-        />
-      </div>
-    </section>
+      </section>
+    </PreviewSplitLayout>
   );
 }
 
@@ -392,15 +564,42 @@ export function DashboardCustomizationPanel() {
   );
 }
 
-function LayoutNavigationPreview() {
+type LayoutDraft = Pick<
+  StudioSettings,
+  | "sidebarPosition"
+  | "sidebarBehaviour"
+  | "sidebarMode"
+  | "navigationStyle"
+  | "containerWidth"
+  | "dashboardLayout"
+  | "gridGap"
+  | "defaultLandingPage"
+  | "customLandingPage"
+>;
+
+function extractLayoutDraft(s: StudioSettings): LayoutDraft {
+  return {
+    sidebarPosition: s.sidebarPosition,
+    sidebarBehaviour: s.sidebarBehaviour,
+    sidebarMode: s.sidebarMode,
+    navigationStyle: s.navigationStyle,
+    containerWidth: s.containerWidth,
+    dashboardLayout: s.dashboardLayout,
+    gridGap: s.gridGap,
+    defaultLandingPage: s.defaultLandingPage,
+    customLandingPage: s.customLandingPage,
+  };
+}
+
+function LayoutNavigationPreview({ draft }: { draft: LayoutDraft }) {
   const { settings } = useStudio();
   const [miniFloatingOpen, setMiniFloatingOpen] = useState(false);
 
   const allNavItems = SIDEBAR_SECTIONS.flatMap((s) => s.items);
   const landingId =
-    settings.defaultLandingPage === "custom"
-      ? settings.customLandingPage
-      : settings.defaultLandingPage === "last-opened"
+    draft.defaultLandingPage === "custom"
+      ? draft.customLandingPage
+      : draft.defaultLandingPage === "last-opened"
         ? "last-opened"
         : "dashboard";
   const landingLabel =
@@ -409,25 +608,25 @@ function LayoutNavigationPreview() {
       : allNavItems.find((item) => item.id === landingId)?.label ?? "Dashboard";
 
   const isCollapsed =
-    settings.navigationStyle === "icon-only" ||
-    settings.sidebarBehaviour === "collapsed" ||
-    (settings.navigationStyle !== "icon-text" &&
-      settings.sidebarBehaviour !== "auto" &&
-      settings.sidebarMode === "dock");
+    draft.navigationStyle === "icon-only" ||
+    draft.sidebarBehaviour === "collapsed" ||
+    (draft.navigationStyle !== "icon-text" &&
+      draft.sidebarBehaviour !== "auto" &&
+      draft.sidebarMode === "dock");
 
   const widthClass =
-    settings.containerWidth === "compact"
+    draft.containerWidth === "compact"
       ? "sm:max-w-[58%]"
-      : settings.containerWidth === "standard"
+      : draft.containerWidth === "standard"
         ? "sm:max-w-[74%]"
-        : settings.containerWidth === "wide"
+        : draft.containerWidth === "wide"
           ? "sm:max-w-[88%]"
           : "max-w-full";
 
   const miniGapClass =
-    settings.gridGap === "compact"
+    draft.gridGap === "compact"
       ? "gap-1"
-      : settings.gridGap === "relaxed"
+      : draft.gridGap === "relaxed"
         ? "gap-3"
         : "gap-2";
 
@@ -439,11 +638,11 @@ function LayoutNavigationPreview() {
   ];
 
   const renderSidebarPreview = () => {
-    if (settings.sidebarPosition === "floating") {
+    if (draft.sidebarPosition === "floating") {
       return null;
     }
 
-    if (settings.sidebarPosition === "header") {
+    if (draft.sidebarPosition === "header") {
       return (
         <div className="studio-sidebar flex items-center justify-between gap-2 rounded-[14px] px-2.5 py-1.5 transition-all duration-300">
           <div className="flex items-center gap-1.5">
@@ -547,62 +746,29 @@ function LayoutNavigationPreview() {
   };
 
   return (
-    <>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-[18px] font-semibold text-[var(--ink)]">
-            Live preview
-          </h2>
-          <p className="mt-0.5 text-[12px] text-[var(--muted)]">
-            Every layout, sidebar &amp; width change below updates this miniature stage live
-          </p>
-        </div>
+    <div className="relative flex min-h-[260px] items-center justify-center overflow-hidden p-4 lg:min-h-[300px]">
+      <BackdropSurface
+        mode={settings.backgroundMode}
+        color={settings.backgroundColor}
+        pattern={settings.backgroundPattern}
+        imageUrl={settings.backgroundImage}
+        brightness={settings.backdropBrightness}
+        tone={settings.backdropTone}
+      />
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="glass-pill rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize text-[var(--ink)]">
-            {settings.sidebarPosition} sidebar
-          </span>
-          <span className="glass-pill rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize text-[var(--ink)]">
-            {settings.containerWidth} width
-          </span>
-          <span className="glass-pill rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize text-[var(--ink)]">
-            {settings.dashboardLayout} · {settings.gridGap}
-          </span>
-        </div>
-      </div>
-
-      {/* Miniature Backdrop + Workspace Preview Frame */}
       <div
-        className="relative overflow-hidden rounded-[22px] border border-white/40 p-3.5 sm:p-4"
-        style={
-          settings.backgroundMode !== "default"
-            ? { backgroundColor: settings.backgroundColor || "#d9c6b4" }
-            : undefined
-        }
-      >
-        {settings.backgroundMode === "default" && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={settings.backgroundImage || "/images/room-backdrop.jpg"}
-            alt=""
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-            style={{ filter: "brightness(0.88) saturate(1.08)" }}
-          />
+        className={cn(
+          "relative z-10 mx-auto w-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+          widthClass
         )}
-
-        <div
-          className={cn(
-            "relative z-10 mx-auto w-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
-            widthClass
-          )}
-        >
+      >
           <div
             className={cn(
               "relative flex gap-2.5 transition-all duration-300",
-              settings.sidebarPosition === "header" ||
-                settings.sidebarPosition === "floating"
+              draft.sidebarPosition === "header" ||
+                draft.sidebarPosition === "floating"
                 ? "flex-col"
-                : settings.sidebarPosition === "right"
+                : draft.sidebarPosition === "right"
                   ? "flex-row-reverse"
                   : "flex-row"
             )}
@@ -619,16 +785,16 @@ function LayoutNavigationPreview() {
                   </div>
                   <div className="text-[9.5px] text-[var(--muted)]">
                     Launches to: <strong className="text-[var(--ink)]">{landingLabel}</strong>
-                    {settings.sidebarBehaviour === "auto" && " · Auto responsive rail"}
+                    {draft.sidebarBehaviour === "auto" && " · Auto responsive rail"}
                   </div>
                 </div>
                 <span
                   className="rounded-full px-2 py-0.5 text-[9px] font-semibold text-white"
                   style={{ backgroundColor: "var(--accent)" }}
                 >
-                  {settings.navigationStyle === "icon-only"
+                  {draft.navigationStyle === "icon-only"
                     ? "Icons only"
-                    : settings.navigationStyle === "icon-text"
+                    : draft.navigationStyle === "icon-text"
                       ? "Icon + Text"
                       : isCollapsed
                         ? "Collapsed"
@@ -640,7 +806,7 @@ function LayoutNavigationPreview() {
               <div
                 className={cn(
                   "transition-all duration-300",
-                  settings.dashboardLayout === "list"
+                  draft.dashboardLayout === "list"
                     ? cn("flex flex-col", miniGapClass)
                     : cn("grid grid-cols-12", miniGapClass)
                 )}
@@ -719,7 +885,7 @@ function LayoutNavigationPreview() {
             </div>
 
             {/* Interactive Miniature Floating Orb when Sidebar Position = Floating */}
-            {settings.sidebarPosition === "floating" && (
+            {draft.sidebarPosition === "floating" && (
               <div className="absolute bottom-2.5 left-2.5 z-20">
                 {miniFloatingOpen && (
                   <div className="studio-sidebar mb-1.5 w-[112px] space-y-1 rounded-[12px] p-1.5 shadow-xl">
@@ -754,9 +920,8 @@ function LayoutNavigationPreview() {
               </div>
             )}
           </div>
-        </div>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -764,15 +929,55 @@ export function LayoutNavigationPanel() {
   const {
     settings,
     updateSettings,
-    setSidebarMode,
-    setSidebarPosition,
     replayIntro,
+    pushToast,
   } = useStudio();
+
+  const savedDraft = useMemo(() => extractLayoutDraft(settings), [settings]);
+  const {
+    draft,
+    setDraft,
+    undo,
+    redo,
+    discard,
+    canUndo,
+    canRedo,
+    hasChanges,
+  } = useDraftHistory(savedDraft);
 
   const allNavItems = SIDEBAR_SECTIONS.flatMap((s) => s.items);
 
+  const handleSave = () => {
+    updateSettings(draft);
+    pushToast(
+      "Layout & navigation saved",
+      `Sidebar ${draft.sidebarPosition} · Width ${draft.containerWidth} · ${draft.dashboardLayout} view`
+    );
+  };
+
   return (
-    <PreviewSplitLayout preview={<LayoutNavigationPreview />}>
+    <PreviewSplitLayout
+      header={
+        <PreviewSaveBar
+          hasChanges={hasChanges}
+          onSave={handleSave}
+          onDiscard={discard}
+          canUndo={canUndo}
+          canRedo={canRedo}
+          onUndo={undo}
+          onRedo={redo}
+          confirmTitle="Save layout & navigation?"
+          confirmDescription="Sidebar placement, collapse mode, workspace width, grid gap, and landing page will be applied across the studio."
+          confirmLabel="Save Changes"
+          confirmDetails={[
+            `Sidebar: ${draft.sidebarPosition} (${draft.sidebarBehaviour})`,
+            `Nav style: ${draft.navigationStyle} · Width: ${draft.containerWidth}`,
+            `Layout: ${draft.dashboardLayout} · Gap: ${draft.gridGap}`,
+          ]}
+        />
+      }
+      preview={<LayoutNavigationPreview draft={draft} />}
+    >
       <section className="glass-card divide-y divide-[var(--line)] p-6">
       <div className="flex flex-wrap items-center justify-between gap-4 pb-5">
         <div>
@@ -785,8 +990,10 @@ export function LayoutNavigationPanel() {
         </div>
         <PremiumDropdown<SidebarPosition>
           size="sm"
-          value={settings.sidebarPosition}
-          onChange={setSidebarPosition}
+          value={draft.sidebarPosition}
+          onChange={(sidebarPosition) =>
+            setDraft((prev) => ({ ...prev, sidebarPosition }))
+          }
           options={[
             { value: "left", label: "Left" },
             { value: "right", label: "Right" },
@@ -807,12 +1014,19 @@ export function LayoutNavigationPanel() {
         </div>
         <PremiumDropdown<"expanded" | "collapsed" | "auto">
           size="sm"
-          value={settings.sidebarBehaviour}
-          onChange={(sidebarBehaviour) => {
-            updateSettings({ sidebarBehaviour });
-            if (sidebarBehaviour === "collapsed") setSidebarMode("dock");
-            if (sidebarBehaviour === "expanded") setSidebarMode("open");
-          }}
+          value={draft.sidebarBehaviour}
+          onChange={(sidebarBehaviour) =>
+            setDraft((prev) => ({
+              ...prev,
+              sidebarBehaviour,
+              sidebarMode:
+                sidebarBehaviour === "collapsed"
+                  ? "dock"
+                  : sidebarBehaviour === "expanded"
+                    ? "open"
+                    : prev.sidebarMode,
+            }))
+          }
           options={[
             { value: "expanded", label: "Expanded" },
             { value: "collapsed", label: "Collapsed" },
@@ -832,8 +1046,10 @@ export function LayoutNavigationPanel() {
         </div>
         <PremiumDropdown<"default" | "icon-only" | "icon-text">
           size="sm"
-          value={settings.navigationStyle}
-          onChange={(navigationStyle) => updateSettings({ navigationStyle })}
+          value={draft.navigationStyle}
+          onChange={(navigationStyle) =>
+            setDraft((prev) => ({ ...prev, navigationStyle }))
+          }
           options={[
             { value: "default", label: "Default" },
             { value: "icon-only", label: "Icon Only" },
@@ -853,8 +1069,10 @@ export function LayoutNavigationPanel() {
         </div>
         <PremiumDropdown<"compact" | "standard" | "wide" | "full">
           size="sm"
-          value={settings.containerWidth}
-          onChange={(containerWidth) => updateSettings({ containerWidth })}
+          value={draft.containerWidth}
+          onChange={(containerWidth) =>
+            setDraft((prev) => ({ ...prev, containerWidth }))
+          }
           options={[
             { value: "compact", label: "Compact" },
             { value: "standard", label: "Standard" },
@@ -875,8 +1093,10 @@ export function LayoutNavigationPanel() {
         </div>
         <PremiumDropdown<"grid" | "list">
           size="sm"
-          value={settings.dashboardLayout}
-          onChange={(dashboardLayout) => updateSettings({ dashboardLayout })}
+          value={draft.dashboardLayout}
+          onChange={(dashboardLayout) =>
+            setDraft((prev) => ({ ...prev, dashboardLayout }))
+          }
           options={[
             { value: "grid", label: "Grid View" },
             { value: "list", label: "List View" },
@@ -895,8 +1115,8 @@ export function LayoutNavigationPanel() {
         </div>
         <PremiumDropdown<"compact" | "standard" | "relaxed">
           size="sm"
-          value={settings.gridGap}
-          onChange={(gridGap) => updateSettings({ gridGap })}
+          value={draft.gridGap}
+          onChange={(gridGap) => setDraft((prev) => ({ ...prev, gridGap }))}
           options={[
             { value: "compact", label: "Compact" },
             { value: "standard", label: "Standard" },
@@ -917,8 +1137,10 @@ export function LayoutNavigationPanel() {
           </div>
           <PremiumDropdown<"dashboard" | "last-opened" | "custom">
             size="sm"
-            value={settings.defaultLandingPage}
-            onChange={(defaultLandingPage) => updateSettings({ defaultLandingPage })}
+            value={draft.defaultLandingPage}
+            onChange={(defaultLandingPage) =>
+              setDraft((prev) => ({ ...prev, defaultLandingPage }))
+            }
             options={[
               { value: "dashboard", label: "Dashboard" },
               { value: "last-opened", label: "Last Opened" },
@@ -927,15 +1149,15 @@ export function LayoutNavigationPanel() {
           />
         </div>
 
-        {settings.defaultLandingPage === "custom" && (
+        {draft.defaultLandingPage === "custom" && (
           <div className="flex items-center justify-end gap-2">
             <span className="text-[12px] text-[var(--muted)]">Custom page:</span>
             <PremiumDropdown<NavItemId>
               size="sm"
               ariaLabel="Custom landing page"
-              value={settings.customLandingPage}
+              value={draft.customLandingPage}
               onChange={(customLandingPage) =>
-                updateSettings({ customLandingPage })
+                setDraft((prev) => ({ ...prev, customLandingPage }))
               }
               options={allNavItems.map((item) => ({
                 value: item.id,

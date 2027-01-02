@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Minus, Pipette, Plus, RotateCcw, Search, Type } from "lucide-react";
 import { UI_THEME_MAP } from "@/config/themes";
 import { useStudio } from "@/contexts/StudioContext";
+import { useDraftHistory } from "@/hooks/useDraftHistory";
 import { cn } from "@/lib/cn";
 import {
   CURATED_FONT_OPTIONS,
@@ -21,6 +22,7 @@ import type {
   TypographyRoleStyle,
   TypographyRoleTarget,
 } from "@/types/dashboard";
+import { BackdropSurface } from "@/components/ui/BackdropSurface";
 import { PremiumDropdown } from "@/components/ui/PremiumDropdown";
 import { PreviewSaveBar, PreviewSplitLayout, ToggleSwitch } from "../SettingsControls";
 
@@ -549,17 +551,17 @@ export function TypographyPanel() {
   const { settings, updateSettings, pushToast } = useStudio();
 
   const savedDraft = useMemo(() => extractTypoDraft(settings), [settings]);
-  const [draft, setDraft] = useState<TypoDraft>(() => extractTypoDraft(settings));
-  const [prevSavedKey, setPrevSavedKey] = useState(() =>
-    JSON.stringify(extractTypoDraft(settings))
-  );
+  const {
+    draft,
+    setDraft,
+    undo,
+    redo,
+    discard,
+    canUndo,
+    canRedo,
+    hasChanges,
+  } = useDraftHistory(savedDraft);
   const [selectedRole, setSelectedRole] = useState<TypographyRoleTarget>("all");
-
-  const currentSavedKey = JSON.stringify(savedDraft);
-  if (currentSavedKey !== prevSavedKey) {
-    setPrevSavedKey(currentSavedKey);
-    setDraft(savedDraft);
-  }
 
   useEffect(() => {
     loadGoogleFont(draft.bodyFont);
@@ -567,8 +569,6 @@ export function TypographyPanel() {
       if (role?.fontFamily) loadGoogleFont(role.fontFamily);
     }
   }, [draft.bodyFont, draft.typographyRoles]);
-
-  const hasChanges = JSON.stringify(draft) !== currentSavedKey;
 
   const isDarkSurface =
     Boolean(UI_THEME_MAP[settings.uiTheme]?.isDark) ||
@@ -599,30 +599,6 @@ export function TypographyPanel() {
       typographyRoles: draft.typographyRoles,
     });
     pushToast("Typography saved", "Applied your typography styles across the dashboard.");
-  };
-
-  const handleDiscard = () => {
-    setDraft(savedDraft);
-  };
-
-  const handleResetAllTypography = () => {
-    setDraft({
-      bodyFont: "inter",
-      serifAccent: "instrument",
-      baseFontSize: 14,
-      fontWeight: "regular",
-      textScale: 100,
-      tabularNumbers: true,
-      textColor: "",
-      textDensity: 100,
-      typographyRoles: {
-        h1: { ...DEFAULT_TYPOGRAPHY_ROLES.h1 },
-        heading: { ...DEFAULT_TYPOGRAPHY_ROLES.heading },
-        description: { ...DEFAULT_TYPOGRAPHY_ROLES.description },
-        kpi: { ...DEFAULT_TYPOGRAPHY_ROLES.kpi },
-        caption: { ...DEFAULT_TYPOGRAPHY_ROLES.caption },
-      },
-    });
   };
 
   const updateRole = (
@@ -678,44 +654,47 @@ export function TypographyPanel() {
       ? GLOBAL_WEIGHT_NUM[draft.fontWeight] ?? 400
       : activeRoleStyle?.fontWeight ?? 400;
 
+  const previewHeader = (
+    <PreviewSaveBar
+      hasChanges={hasChanges}
+      onSave={handleSave}
+      onDiscard={discard}
+      canUndo={canUndo}
+      canRedo={canRedo}
+      onUndo={undo}
+      onRedo={redo}
+      confirmTitle="Save typography changes?"
+      confirmDescription="These font, sizing, weight, and colour updates will be saved and applied across your entire workspace."
+      confirmLabel="Save & Apply"
+      confirmDetails={[
+        `Font: ${getFontDisplayLabel(draft.bodyFont)}`,
+        `Base: ${draft.baseFontSize}px`,
+        `Scale: ${draft.textScale}%`,
+        `H1: ${draft.typographyRoles.h1.fontSize}px`,
+        `Headings: ${draft.typographyRoles.heading.fontSize}px`,
+      ]}
+    />
+  );
+
   const previewContent = (
-    <>
-      <PreviewSaveBar
-        title="Typography Previewer"
-        hasChanges={hasChanges}
-        onSave={handleSave}
-        onDiscard={handleDiscard}
-        onReset={handleResetAllTypography}
-        confirmTitle="Save typography changes?"
-        confirmDescription="These font, sizing, weight, and colour updates will be saved and applied across your entire workspace."
-        confirmLabel="Save & Apply"
-        confirmDetails={[
-          `Font: ${getFontDisplayLabel(draft.bodyFont)}`,
-          `Base: ${draft.baseFontSize}px`,
-          `Scale: ${draft.textScale}%`,
-          `H1: ${draft.typographyRoles.h1.fontSize}px`,
-          `Headings: ${draft.typographyRoles.heading.fontSize}px`,
-        ]}
+    <div
+      data-preview-scope="true"
+      style={previewVars as React.CSSProperties}
+      className="relative min-h-[250px] overflow-hidden p-4 lg:min-h-[300px]"
+    >
+      <BackdropSurface
+        mode={settings.backgroundMode}
+        color={settings.backgroundColor}
+        pattern={settings.backgroundPattern}
+        imageUrl={settings.backgroundImage}
+        brightness={settings.backdropBrightness}
+        tone={settings.backdropTone}
       />
 
       <div
-        data-preview-scope="true"
-        style={previewVars as React.CSSProperties}
-        className="glass-inset space-y-2 rounded-[18px] p-3"
+        className="glass-card relative z-10 space-y-2 p-3.5"
+        style={{ fontFamily: "var(--typo-body-font)" }}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px]">
-          <span className="font-semibold uppercase tracking-wider text-[var(--faint)]">
-            Click any sample text below to edit that type
-          </span>
-          <span className="glass-pill rounded-full px-2.5 py-0.5 font-medium text-[var(--ink)]">
-            Scale {draft.textScale}% · Base {draft.baseFontSize}px
-          </span>
-        </div>
-
-        <div
-          className="space-y-2 rounded-[14px] border border-white/45 bg-white/35 p-3"
-          style={{ fontFamily: "var(--typo-body-font)" }}
-        >
             {/* H1 Sample */}
             <button
               type="button"
@@ -735,7 +714,7 @@ export function TypographyPanel() {
                 className="break-words"
                 style={{
                   fontFamily: "var(--typo-h1-font)",
-                  fontSize: "clamp(20px, 5.4vw, var(--typo-h1-size))",
+                  fontSize: "clamp(20px, 2.8vw, var(--typo-h1-size))",
                   fontWeight: "var(--typo-h1-weight)",
                   lineHeight: "var(--typo-h1-lh)",
                   letterSpacing: "var(--typo-h1-ls)",
@@ -755,9 +734,9 @@ export function TypographyPanel() {
               </div>
             </button>
 
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
               {/* Heading + Description Sample */}
-              <div className="space-y-1.5 md:col-span-2">
+              <div className="space-y-1.5 sm:col-span-2 lg:col-span-1 xl:col-span-2">
                 <button
                   type="button"
                   data-no-btn-override="true"
@@ -875,13 +854,12 @@ export function TypographyPanel() {
                 </button>
               </div>
             </div>
-          </div>
         </div>
-      </>
+    </div>
   );
 
   return (
-    <PreviewSplitLayout preview={previewContent}>
+    <PreviewSplitLayout header={previewHeader} preview={previewContent}>
       {/* 2. TOP TYPOGRAPHY ELEMENT SELECTOR + CANVA-STYLE FONT TOOLBAR */}
       <section className="glass-card relative z-20 space-y-4 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">

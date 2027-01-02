@@ -9,9 +9,9 @@ import {
   DEFAULT_ANIMATION_BY_CATEGORY,
 } from "@/config/animations";
 import { useStudio } from "@/contexts/StudioContext";
+import { useDraftHistory } from "@/hooks/useDraftHistory";
 import { cn } from "@/lib/cn";
 import type { AnimationCategoryId } from "@/types/dashboard";
-import { PremiumDropdown } from "@/components/ui/PremiumDropdown";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { PreviewSaveBar, PreviewSplitLayout } from "../SettingsControls";
 import { AnimationPreviewStage } from "./AnimationPreviewStage";
@@ -35,13 +35,15 @@ export function AnimationsPanel() {
   const { settings, saveAnimations } = useStudio();
 
   const savedDraft = useMemo(() => buildSavedDraft(settings), [settings]);
-  const [draft, setDraft] = useState<AnimDraft>(() => buildSavedDraft(settings));
-  const [prevSavedKey, setPrevSavedKey] = useState(() =>
-    JSON.stringify(buildSavedDraft(settings))
-  );
+  const {
+    draft,
+    setDraft,
+    discard,
+    hasChanges,
+  } = useDraftHistory(savedDraft);
 
   const [expandedCategoryId, setExpandedCategoryId] =
-    useState<AnimationCategoryId | null>("page-navigation");
+    useState<AnimationCategoryId | null>(null);
   const [previewItemId, setPreviewItemId] = useState<string>(
     () =>
       savedDraft.selectedByCategory["page-navigation"] ??
@@ -50,13 +52,6 @@ export function AnimationsPanel() {
   const [playTrigger, setPlayTrigger] = useState(0);
   const [filterQuery, setFilterQuery] = useState("");
 
-  const currentSavedKey = JSON.stringify(savedDraft);
-  if (currentSavedKey !== prevSavedKey) {
-    setPrevSavedKey(currentSavedKey);
-    setDraft(savedDraft);
-  }
-
-  const hasChanges = JSON.stringify(draft) !== currentSavedKey;
   const previewItem =
     ANIMATION_ITEM_MAP[previewItemId] ?? ALL_ANIMATION_ITEMS[0];
 
@@ -112,18 +107,6 @@ export function AnimationsPanel() {
     }
   };
 
-  const handleResetDraft = () => {
-    setDraft({
-      speedMultiplier: 1,
-      selectedByCategory: { ...DEFAULT_ANIMATION_BY_CATEGORY },
-    });
-    const first = DEFAULT_ANIMATION_BY_CATEGORY["page-navigation"];
-    if (first) {
-      setPreviewItemId(first);
-      setPlayTrigger((n) => n + 1);
-    }
-  };
-
   const activeCategoryCount = Object.values(draft.selectedByCategory).filter(
     Boolean
   ).length;
@@ -136,74 +119,34 @@ export function AnimationsPanel() {
 
   return (
     <PreviewSplitLayout
+      header={
+        <PreviewSaveBar
+          hasChanges={hasChanges}
+          onSave={() => saveAnimations(draft)}
+          onDiscard={discard}
+          confirmTitle="Save animation selections?"
+          confirmDescription="Your chosen ringtone-style animations per category and playback speed will be saved and applied across the workspace."
+          confirmLabel="Save Changes"
+          confirmDetails={confirmDetails}
+        />
+      }
       preview={
-        <>
-          <PreviewSaveBar
-            title="Animation Preview"
-            hasChanges={hasChanges}
-            onSave={() => saveAnimations(draft)}
-            onDiscard={() => setDraft(savedDraft)}
-            onReset={handleResetDraft}
-            confirmTitle="Save animation selections?"
-            confirmDescription="Your chosen ringtone-style animations per category and playback speed will be saved and applied across the workspace."
-            confirmLabel="Save Changes"
-            confirmDetails={confirmDetails}
-          />
-          <AnimationPreviewStage
-            item={previewItem}
-            isSelected={
-              draft.selectedByCategory[previewItem.categoryId] === previewItem.id
-            }
-            playTrigger={playTrigger}
-            speedMultiplier={draft.speedMultiplier}
-          />
-        </>
+        <AnimationPreviewStage
+          item={previewItem}
+          playTrigger={playTrigger}
+          speedMultiplier={draft.speedMultiplier}
+        />
       }
     >
-      {/* Ringtone-style Selector Header & Speed Control */}
-      <section className="glass-card p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-[18px] font-semibold text-[var(--ink)]">
-              Animation Categories ({ANIMATION_CATEGORIES.length})
-            </h2>
-            <p className="mt-0.5 text-[12px] text-[var(--muted)]">
-              Tap any animation once to select it (like choosing a ringtone) and watch it play once above ·{" "}
-              <span className="font-semibold text-[var(--ink)]">
-                {activeCategoryCount} of {ANIMATION_CATEGORIES.length} categories set
-              </span>
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <SearchInput
-              value={filterQuery}
-              onChange={setFilterQuery}
-              placeholder="Filter animations..."
-              ariaLabel="Filter animations"
-              inputClassName="w-36"
-            />
-
-            <PremiumDropdown<"0.5" | "0.75" | "1" | "1.25" | "1.5">
-              size="sm"
-              ariaLabel="Animation playback speed"
-              value={String(draft.speedMultiplier) as "0.5" | "0.75" | "1" | "1.25" | "1.5"}
-              onChange={(v) =>
-                setDraft((prev) => ({
-                  ...prev,
-                  speedMultiplier: Number(v) as AnimDraft["speedMultiplier"],
-                }))
-              }
-              options={[
-                { value: "0.5", label: "0.5× Fast" },
-                { value: "0.75", label: "0.75× Quick" },
-                { value: "1", label: "1× Normal" },
-                { value: "1.25", label: "1.25× Relaxed" },
-                { value: "1.5", label: "1.5× Slow" },
-              ]}
-            />
-          </div>
-        </div>
+      {/* Search Filter Only */}
+      <section className="glass-card p-3.5">
+        <SearchInput
+          value={filterQuery}
+          onChange={setFilterQuery}
+          placeholder="Filter animations..."
+          ariaLabel="Filter animations"
+          inputClassName="w-full"
+        />
       </section>
 
       {/* Expandable Ringtone-Picker List of All 12 Categories */}

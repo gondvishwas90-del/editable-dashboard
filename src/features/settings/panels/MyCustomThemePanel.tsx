@@ -11,11 +11,13 @@ import {
   Palette,
   Pipette,
   Play,
+  Redo2,
   Save,
   SlidersVertical,
   Sparkles,
   Trash2,
   Type,
+  Undo2,
   Wand2,
 } from "lucide-react";
 import {
@@ -26,6 +28,7 @@ import {
   UI_THEME_MAP,
 } from "@/config/themes";
 import { useStudio } from "@/contexts/StudioContext";
+import { useDraftHistory } from "@/hooks/useDraftHistory";
 import { cn } from "@/lib/cn";
 import { extractCustomThemeConfig } from "@/lib/custom-theme";
 import {
@@ -41,6 +44,7 @@ import type {
   SidebarPosition,
   UiThemeId,
 } from "@/types/dashboard";
+import { BackdropSurface } from "@/components/ui/BackdropSurface";
 import { BackgroundPresetGrid } from "@/components/ui/BackgroundPresetGrid";
 import { ColorSwatchPicker } from "@/components/ui/ColorSwatchPicker";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -156,12 +160,18 @@ export function MyCustomThemePanel() {
     );
     return active?.name || "My Studio Theme";
   });
-  const [draftConfig, setDraftConfig] = useState<CustomThemeConfig>(() =>
-    extractCustomThemeConfig(settings)
-  );
   const [baselineConfig, setBaselineConfig] = useState<CustomThemeConfig>(() =>
     extractCustomThemeConfig(settings)
   );
+  const {
+    draft: draftConfig,
+    setDraft: setDraftConfig,
+    undo,
+    redo,
+    canUndo,
+    canRedo,
+    hasChanges: hasUnsaved,
+  } = useDraftHistory(baselineConfig);
   const [sectionTab, setSectionTab] = useState<BuilderSectionTab>("library");
   const [libraryFilter, setLibraryFilter] = useState<"all" | "saved" | "draft">(
     "all"
@@ -180,9 +190,6 @@ export function MyCustomThemePanel() {
   ) => {
     setDraftConfig((prev) => ({ ...prev, [key]: value }));
   };
-
-  const hasUnsaved =
-    JSON.stringify(draftConfig) !== JSON.stringify(baselineConfig);
 
   const editingPreset = presets.find((p) => p.id === editingPresetId) ?? null;
 
@@ -336,16 +343,8 @@ export function MyCustomThemePanel() {
             opacity: 0.45 + (draftConfig.buttonIntensity / 100) * 0.55,
           };
 
-  const backgroundPatternCss =
-    draftConfig.backgroundMode === "pattern"
-      ? draftConfig.backgroundPattern === "dots"
-        ? "radial-gradient(rgba(0,0,0,0.14) 1px, transparent 1px)"
-        : draftConfig.backgroundPattern === "grid"
-          ? "linear-gradient(rgba(0,0,0,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,0.08) 1px, transparent 1px)"
-          : draftConfig.backgroundPattern === "diagonal"
-            ? "repeating-linear-gradient(-45deg, rgba(0,0,0,0.06) 0 1px, transparent 1px 10px)"
-            : "radial-gradient(circle at 20% 25%, rgba(235,95,66,0.22), transparent 55%)"
-      : undefined;
+  const backgroundPatternCss = undefined;
+  void backgroundPatternCss;
 
   const summaryPills = [
     `Name: ${themeName.trim() || "Untitled"}`,
@@ -356,123 +355,112 @@ export function MyCustomThemePanel() {
     `Sidebar: ${draftConfig.sidebarPosition}`,
   ];
 
-  const previewNode = (
-    <div className="space-y-2.5">
-      {/* Top Action Toolbar: Name + Draft + Save & Apply */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--line)] pb-2.5">
-        <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:min-w-[200px] sm:flex-1">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent)]/15 text-[var(--accent)]">
-            <Wand2 className="h-3.5 w-3.5" data-no-icon-override="true" />
-          </span>
-          <input
-            type="text"
-            value={themeName}
-            onChange={(e) => setThemeName(e.target.value)}
-            placeholder="Name your custom theme..."
-            aria-label="Custom theme name"
-            className="glass-inset min-w-0 flex-1 rounded-full px-3.5 py-1.5 text-[13px] font-semibold text-[var(--ink)] outline-none placeholder:text-[var(--faint)]"
-          />
-          <span
-            className={cn(
-              "shrink-0 rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide",
-              editingPreset?.status === "draft"
-                ? "bg-[var(--amber-bg)] text-[var(--amber)]"
-                : editingPreset
-                  ? "bg-[var(--green-bg)] text-[var(--green)]"
-                  : "glass-pill text-[var(--muted)]"
-            )}
-          >
-            {editingPreset
-              ? editingPreset.status === "draft"
-                ? "Draft"
-                : "Saved"
-              : "New"}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            data-no-btn-override="true"
-            onClick={handleCaptureCurrent}
-            className="glass-pill cursor-pointer rounded-full px-3 py-1.5 text-[11.5px] font-medium text-[var(--ink)] hover:bg-white"
-          >
-            Capture Current
-          </button>
-          <button
-            type="button"
-            data-no-btn-override="true"
-            onClick={handleNewTheme}
-            className="glass-pill flex cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-[11.5px] font-medium text-[var(--ink)] hover:bg-white"
-          >
-            <FilePlus2 className="h-3 w-3" data-no-icon-override="true" />
-            <span>New</span>
-          </button>
-          <button
-            type="button"
-            data-no-btn-override="true"
-            onClick={handleSaveDraft}
-            className="glass-pill flex cursor-pointer items-center gap-1 rounded-full px-3.5 py-1.5 text-[12px] font-semibold text-[var(--ink)] hover:bg-white"
-          >
-            <Save className="h-3 w-3" data-no-icon-override="true" />
-            <span>Save Draft</span>
-          </button>
-          <button
-            type="button"
-            data-btn="accent"
-            data-no-btn-override="true"
-            onClick={() => setConfirmSaveOpen(true)}
-            className="flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-1.5 text-[12px] font-semibold text-white shadow-sm hover:opacity-95"
-          >
-            <Check className="h-3.5 w-3.5" data-no-icon-override="true" />
-            <span>Save &amp; Apply</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Live Miniature Full-Dashboard Preview */}
-      <div
-        data-preview-scope="true"
-        className="relative overflow-hidden rounded-[18px] border border-white/45 p-3"
-        style={{
-          backgroundColor:
-            draftConfig.backgroundMode !== "default"
-              ? draftConfig.backgroundColor
-              : undefined,
-          backgroundImage: backgroundPatternCss,
-          backgroundSize:
-            draftConfig.backgroundPattern === "dots" ||
-            draftConfig.backgroundPattern === "grid"
-              ? "14px 14px"
-              : undefined,
-          fontFamily: resolvedFontCss,
-          fontWeight: resolvedWeight,
-        }}
-      >
-        {draftConfig.backgroundMode === "default" && (
-          <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={draftConfig.backgroundImage || "/images/room-backdrop.jpg"}
-              alt=""
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-              style={{
-                filter: `brightness(${(draftConfig.backdropBrightness / 100).toFixed(2)}) saturate(${draftConfig.backdropTone === "golden" ? 1.25 : draftConfig.backdropTone === "warm" ? 1.12 : 1})`,
-              }}
-            />
-          </>
-        )}
-
-        <div
+  const previewHeader = (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          data-no-btn-override="true"
+          disabled={!canUndo}
+          onClick={undo}
+          title="Undo"
+          aria-label="Undo"
           className={cn(
-            "relative z-10 flex min-w-0 gap-2 sm:gap-2.5",
-            draftConfig.sidebarPosition === "header"
-              ? "flex-col"
-              : draftConfig.sidebarPosition === "right"
-                ? "flex-row-reverse"
-                : "flex-row"
+            "glass-pill flex h-8 w-8 items-center justify-center rounded-full transition-opacity",
+            canUndo
+              ? "cursor-pointer text-[var(--ink)] hover:bg-white"
+              : "cursor-not-allowed opacity-40 text-[var(--muted)]"
           )}
         >
+          <Undo2 className="h-3.5 w-3.5" data-no-icon-override="true" />
+        </button>
+        <button
+          type="button"
+          data-no-btn-override="true"
+          disabled={!canRedo}
+          onClick={redo}
+          title="Redo"
+          aria-label="Redo"
+          className={cn(
+            "glass-pill flex h-8 w-8 items-center justify-center rounded-full transition-opacity",
+            canRedo
+              ? "cursor-pointer text-[var(--ink)] hover:bg-white"
+              : "cursor-not-allowed opacity-40 text-[var(--muted)]"
+          )}
+        >
+          <Redo2 className="h-3.5 w-3.5" data-no-icon-override="true" />
+        </button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          data-no-btn-override="true"
+          onClick={handleCaptureCurrent}
+          className="glass-pill cursor-pointer rounded-full px-3 py-1.5 text-[11.5px] font-medium text-[var(--ink)] hover:bg-white"
+        >
+          Capture Current
+        </button>
+        <button
+          type="button"
+          data-no-btn-override="true"
+          onClick={handleNewTheme}
+          className="glass-pill flex cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-[11.5px] font-medium text-[var(--ink)] hover:bg-white"
+        >
+          <FilePlus2 className="h-3 w-3" data-no-icon-override="true" />
+          <span>New</span>
+        </button>
+        <button
+          type="button"
+          data-no-btn-override="true"
+          onClick={handleSaveDraft}
+          className="glass-pill flex cursor-pointer items-center gap-1 rounded-full px-3.5 py-1.5 text-[12px] font-semibold text-[var(--ink)] hover:bg-white"
+        >
+          <Save className="h-3 w-3" data-no-icon-override="true" />
+          <span>Save Draft</span>
+        </button>
+        <button
+          type="button"
+          data-btn="accent"
+          data-no-btn-override="true"
+          onClick={() => setConfirmSaveOpen(true)}
+          className="flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-1.5 text-[12px] font-semibold text-white shadow-sm hover:opacity-95"
+        >
+          <Check className="h-3.5 w-3.5" data-no-icon-override="true" />
+          <span>Save &amp; Apply</span>
+        </button>
+      </div>
+    </div>
+  );
+
+  const previewNode = (
+    <div
+      data-preview-scope="true"
+      className="relative min-h-[250px] overflow-hidden p-3.5 lg:min-h-[290px]"
+      style={{
+        fontFamily: resolvedFontCss,
+        fontWeight: resolvedWeight,
+      }}
+    >
+      <BackdropSurface
+        mode={draftConfig.backgroundMode}
+        color={draftConfig.backgroundColor}
+        pattern={draftConfig.backgroundPattern}
+        imageUrl={draftConfig.backgroundImage}
+        brightness={draftConfig.backdropBrightness}
+        tone={draftConfig.backdropTone}
+      />
+
+      <div
+        className={cn(
+          "relative z-10 flex min-w-0 gap-2 sm:gap-2.5",
+          draftConfig.sidebarPosition === "header"
+            ? "flex-col"
+            : draftConfig.sidebarPosition === "right"
+              ? "flex-row-reverse"
+              : "flex-row"
+        )}
+      >
           {/* Mini Sidebar Preview (left/right/header; compact badge if floating) */}
           {draftConfig.sidebarPosition === "floating" ? (
             <span
@@ -693,7 +681,6 @@ export function MyCustomThemePanel() {
                 </div>
               </div>
             </div>
-          </div>
         </div>
       </div>
     </div>
@@ -714,9 +701,44 @@ export function MyCustomThemePanel() {
 
   return (
     <>
-      <PreviewSplitLayout preview={previewNode}>
-        {/* Builder Category Switcher */}
-        <section className="glass-card p-3.5">
+      <PreviewSplitLayout header={previewHeader} preview={previewNode}>
+        {/* Builder Category Switcher & Preset Name */}
+        <section className="glass-card space-y-3 p-3.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent)]/15 text-[var(--accent)]">
+              <Wand2 className="h-3.5 w-3.5" data-no-icon-override="true" />
+            </span>
+            <input
+              type="text"
+              value={themeName}
+              onChange={(e) => setThemeName(e.target.value)}
+              placeholder="Name your custom theme..."
+              aria-label="Custom theme name"
+              className="glass-inset min-w-0 flex-1 rounded-full px-3.5 py-1.5 text-[13px] font-semibold text-[var(--ink)] outline-none placeholder:text-[var(--faint)]"
+            />
+            <span
+              className={cn(
+                "shrink-0 rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide",
+                editingPreset?.status === "draft"
+                  ? "bg-[var(--amber-bg)] text-[var(--amber)]"
+                  : editingPreset
+                    ? "bg-[var(--green-bg)] text-[var(--green)]"
+                    : "glass-pill text-[var(--muted)]"
+              )}
+            >
+              {editingPreset
+                ? editingPreset.status === "draft"
+                  ? "Draft"
+                  : "Saved"
+                : "New"}
+            </span>
+            {hasUnsaved && (
+              <span className="rounded-full bg-[var(--amber-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--amber)]">
+                Unsaved edits
+              </span>
+            )}
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-1.5">
               {sectionTabs.map((tab) => {
@@ -742,12 +764,6 @@ export function MyCustomThemePanel() {
                 );
               })}
             </div>
-
-            {hasUnsaved && (
-              <span className="rounded-full bg-[var(--amber-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--amber)]">
-                Unsaved edits in builder
-              </span>
-            )}
           </div>
         </section>
 
@@ -804,7 +820,7 @@ export function MyCustomThemePanel() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2">
                 {filteredPresets.map((preset) => {
                   const pAccent =
                     preset.config.customAccentColor ||
@@ -1068,7 +1084,7 @@ export function MyCustomThemePanel() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-5 border-t border-[var(--line)] pt-5 md:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 border-t border-[var(--line)] pt-5 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
                 <CustomRangeSlider
                   label="Glass frost"
                   valueLabel={`${draftConfig.glassFrost}%`}
@@ -1103,7 +1119,7 @@ export function MyCustomThemePanel() {
               <div className="mb-4 text-[15px] font-semibold text-[var(--ink)]">
                 Surface, Button, Border, Icon &amp; Text Colours
               </div>
-              <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2">
                 <ColorSwatchBar
                   label="Background stage tint"
                   subtitle="Outer glass board colour"

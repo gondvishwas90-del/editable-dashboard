@@ -10,7 +10,6 @@ import {
   EyeOff,
   Loader2,
   MousePointerClick,
-  Play,
   Search,
   Sparkles,
   User,
@@ -18,17 +17,16 @@ import {
 import type { AnimationItemMeta } from "@/config/animations";
 import { useStudio } from "@/contexts/StudioContext";
 import { cn } from "@/lib/cn";
+import { BackdropSurface } from "@/components/ui/BackdropSurface";
 
 interface AnimationPreviewStageProps {
   item: AnimationItemMeta;
-  isSelected: boolean;
   playTrigger: number;
   speedMultiplier: 0.5 | 0.75 | 1 | 1.25 | 1.5;
 }
 
 export function AnimationPreviewStage({
   item,
-  isSelected,
   playTrigger,
   speedMultiplier,
 }: AnimationPreviewStageProps) {
@@ -1161,50 +1159,21 @@ export function AnimationPreviewStage({
   };
 
   return (
-    <div>
-      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span
-            className={cn(
-              "rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide",
-              isSelected
-                ? "bg-[var(--green-bg)] text-[var(--green)]"
-                : "glass-pill text-[var(--muted)]"
-            )}
-          >
-            {isSelected ? "Selected for category" : "Previewing"}
-          </span>
-          <span className="text-[13.5px] font-semibold text-[var(--ink)]">
-            {item.title}
-          </span>
-          <span className="text-[11.5px] text-[var(--muted)]">
-            · Plays once ({effectiveMs}ms)
-          </span>
-        </div>
-
-        <button
-          type="button"
-          data-no-btn-override="true"
-          onClick={handleReplay}
-          className="glass-pill flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-semibold text-[var(--ink)] hover:bg-white"
-        >
-          <Play className="h-3.5 w-3.5 text-[var(--accent)]" data-no-icon-override="true" />
-          <span>Play Again</span>
-        </button>
-      </div>
-
-      {/* Live Preview Stage */}
-      <div className="relative flex min-h-[188px] items-center justify-center overflow-hidden rounded-[20px] border border-white/40 p-3.5">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={settings.backgroundImage || "/images/room-backdrop.jpg"}
-          alt=""
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-          style={{ filter: "brightness(0.88) saturate(1.08)" }}
-        />
-        <div className="relative z-10 flex w-full items-center justify-center">
-          {renderPreviewContent()}
-        </div>
+    <div
+      onClick={handleReplay}
+      title="Click preview to replay animation"
+      className="relative flex min-h-[250px] lg:min-h-[300px] items-center justify-center overflow-hidden p-4 cursor-pointer"
+    >
+      <BackdropSurface
+        mode={settings.backgroundMode}
+        color={settings.backgroundColor}
+        pattern={settings.backgroundPattern}
+        imageUrl={settings.backgroundImage}
+        brightness={settings.backdropBrightness}
+        tone={settings.backdropTone}
+      />
+      <div className="relative z-10 flex w-full items-center justify-center">
+        {renderPreviewContent()}
       </div>
     </div>
   );

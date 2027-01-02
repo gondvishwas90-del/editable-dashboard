@@ -4,10 +4,12 @@ import React, { useMemo, useState } from "react";
 import { Check, Pipette, Sparkles } from "lucide-react";
 import { ACCENT_ORDER, ACCENT_THEMES, UI_THEME_MAP } from "@/config/themes";
 import { useStudio } from "@/contexts/StudioContext";
+import { useDraftHistory } from "@/hooks/useDraftHistory";
 import { cn } from "@/lib/cn";
 import { computeCardShadowCss } from "@/lib/style-vars";
 import { getContrastInk } from "@/utils/color";
 import type { AccentId, StudioSettings } from "@/types/dashboard";
+import { BackdropSurface } from "@/components/ui/BackdropSurface";
 import { PremiumDropdown } from "@/components/ui/PremiumDropdown";
 import {
   ColorDensityCard,
@@ -90,20 +92,18 @@ export function ComponentStylingPanel() {
   const { settings, updateSettings, pushToast } = useStudio();
 
   const savedDraft = useMemo(() => extractCompDraft(settings), [settings]);
-  const [draft, setDraft] = useState<CompDraft>(() => extractCompDraft(settings));
-  const [prevSavedKey, setPrevSavedKey] = useState(() =>
-    JSON.stringify(extractCompDraft(settings))
-  );
+  const {
+    draft,
+    setDraft,
+    undo,
+    redo,
+    discard,
+    canUndo,
+    canRedo,
+    hasChanges,
+  } = useDraftHistory(savedDraft);
   const [sampleChecked, setSampleChecked] = useState(true);
   const [sampleToggled, setSampleToggled] = useState(true);
-
-  const currentSavedKey = JSON.stringify(savedDraft);
-  if (currentSavedKey !== prevSavedKey) {
-    setPrevSavedKey(currentSavedKey);
-    setDraft(savedDraft);
-  }
-
-  const hasChanges = JSON.stringify(draft) !== currentSavedKey;
 
   const isDarkSurface =
     Boolean(UI_THEME_MAP[settings.uiTheme]?.isDark) ||
@@ -124,45 +124,6 @@ export function ComponentStylingPanel() {
       "Component styling saved",
       "Applied card, border, button and shadow settings."
     );
-  };
-
-  const handleDiscard = () => {
-    setDraft(savedDraft);
-  };
-
-  const handleReset = () => {
-    setDraft({
-      accentId: "ember",
-      customAccentColor: "",
-      cardRadius: 30,
-      cardBorderColor: "",
-      cardBorderWidth: 1,
-      cardBorderOpacity: 62,
-      cardDepth: 52,
-      cardAppearance: "elevated",
-      buttonAppearance: "solid",
-      buttonRadius: 32,
-      buttonIntensity: 85,
-      shadowLevel: "subtle",
-      shadowStrength: 42,
-      chartStyle: "striped",
-      inputStyle: "default",
-      dropdownStyle: "default",
-      tableStyle: "default",
-      checkboxStyle: "rounded",
-      toggleStyle: "default",
-      modalStyle: "rounded",
-      tooltipStyle: "dark",
-      dividerStyle: "subtle",
-      backgroundCardColor: "",
-      backgroundCardDensity: 85,
-      cardColor: "",
-      cardDensity: 85,
-      buttonColor: "",
-      buttonDensity: 100,
-      iconColor: "",
-      iconDensity: 100,
-    });
   };
 
   const previewBtnRadius =
@@ -287,44 +248,47 @@ export function ComponentStylingPanel() {
 
   const resolvedIconColor = draft.iconColor || "var(--ink)";
 
+  const previewHeader = (
+    <PreviewSaveBar
+      hasChanges={hasChanges}
+      onSave={handleSave}
+      onDiscard={discard}
+      canUndo={canUndo}
+      canRedo={canRedo}
+      onUndo={undo}
+      onRedo={redo}
+      confirmTitle="Save component styling?"
+      confirmDescription="Card borders, corner radius, button styles, shadows, and colours will be saved and applied live everywhere."
+      confirmLabel="Save & Apply"
+      confirmDetails={[
+        `Card: ${draft.cardAppearance}`,
+        `Radius: ${draft.cardRadius}px`,
+        `Border: ${draft.cardBorderWidth}px (${draft.cardBorderOpacity}%)`,
+        `Buttons: ${draft.buttonAppearance}`,
+        `Shadow: ${draft.shadowStrength}%`,
+      ]}
+    />
+  );
+
   const previewContent = (
-    <>
-      <PreviewSaveBar
-        title="Component Styling Previewer"
-        hasChanges={hasChanges}
-        onSave={handleSave}
-        onDiscard={handleDiscard}
-        onReset={handleReset}
-        confirmTitle="Save component styling?"
-        confirmDescription="Card borders, corner radius, button styles, shadows, and colours will be saved and applied live everywhere."
-        confirmLabel="Save & Apply"
-        confirmDetails={[
-          `Card: ${draft.cardAppearance}`,
-          `Radius: ${draft.cardRadius}px`,
-          `Border: ${draft.cardBorderWidth}px (${draft.cardBorderOpacity}%)`,
-          `Buttons: ${draft.buttonAppearance}`,
-          `Shadow: ${draft.shadowStrength}%`,
-        ]}
+    <div
+      data-preview-scope="true"
+      className="relative min-h-[260px] overflow-hidden p-4 lg:min-h-[300px]"
+    >
+      <BackdropSurface
+        mode={settings.backgroundMode}
+        color={settings.backgroundColor}
+        pattern={settings.backgroundPattern}
+        imageUrl={settings.backgroundImage}
+        brightness={settings.backdropBrightness}
+        tone={settings.backdropTone}
       />
 
+      {/* Outer frosted stage frame */}
       <div
-        data-preview-scope="true"
-        className="relative overflow-hidden rounded-[20px] border border-white/40 p-3.5"
+        className="relative z-10 rounded-[18px] border border-white/50 p-3.5 backdrop-blur-xl transition-all"
+        style={{ background: previewStageBg }}
       >
-        {/* Studio wallpaper behind preview */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={settings.backgroundImage || "/images/room-backdrop.jpg"}
-          alt=""
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-          style={{ filter: "brightness(0.9) saturate(1.1)" }}
-        />
-
-        {/* Outer frosted stage frame */}
-        <div
-          className="relative z-10 rounded-[18px] border border-white/50 p-3.5 backdrop-blur-xl transition-all"
-          style={{ background: previewStageBg }}
-        >
           {/* Preview Card */}
           <div
             className="mx-auto max-w-[660px] p-4 backdrop-blur-lg transition-all"
@@ -530,13 +494,12 @@ export function ComponentStylingPanel() {
                 </div>
               </div>
             </div>
-          </div>
         </div>
-      </>
+    </div>
   );
 
   return (
-    <PreviewSplitLayout preview={previewContent}>
+    <PreviewSplitLayout header={previewHeader} preview={previewContent}>
       {/* 2. CUSTOM BARS FOR CARD, BORDER, BUTTON & SHADOW */}
       <section className="glass-card divide-y divide-[var(--line)] p-6">
         {/* Card Appearance + Surface Depth Custom Bar */}
@@ -628,7 +591,7 @@ export function ComponentStylingPanel() {
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-3">
             <CustomRangeSlider
               label="Card corner radius"
               valueLabel={`${draft.cardRadius}px`}
@@ -998,7 +961,7 @@ export function ComponentStylingPanel() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2">
           {componentColorControls.map((ctrl) => (
             <ColorDensityCard key={ctrl.id} ctrl={ctrl} />
           ))}
